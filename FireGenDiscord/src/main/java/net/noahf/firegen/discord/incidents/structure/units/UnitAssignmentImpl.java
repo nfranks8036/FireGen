@@ -13,6 +13,7 @@ import net.noahf.firegen.api.incidents.units.*;
 import net.noahf.firegen.discord.Main;
 import net.noahf.firegen.discord.config.files.ConfigAssignmentStatuses;
 import net.noahf.firegen.discord.utilities.Log;
+import net.noahf.firegen.discord.utilities.Time;
 import net.noahf.firegen.discord.utilities.errors.ErrorCode;
 import net.noahf.firegen.discord.utilities.errors.FireGenError;
 import net.noahf.firegen.discord.web.serializers.UnitAssignmentSerializer;
@@ -99,6 +100,7 @@ public class UnitAssignmentImpl implements UnitAssignment {
         }
 
         this.assignments.add(newEvent);
+        ((UnitImpl)unit).timestampUpdate();
 
         AssignmentStatusPurpose purpose = newEvent.getStatus().getPurpose();
         Log.info("Purpose of " + newEvent.getStatus().getName() + ": " + purpose);

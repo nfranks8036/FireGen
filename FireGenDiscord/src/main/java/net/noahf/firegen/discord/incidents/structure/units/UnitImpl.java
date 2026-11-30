@@ -22,7 +22,7 @@ import java.util.*;
 @RequiredArgsConstructor @NoArgsConstructor(force = true)
 @Getter
 @JsonSerialize(using = UnitSerializer.class)
-@EqualsAndHashCode(of = {"id", "shorthand", "number"})
+@EqualsAndHashCode(of = {"shorthand", "number"})
 public class UnitImpl implements Unit {
 
     private final Long id = -1L;
@@ -96,7 +96,7 @@ public class UnitImpl implements Unit {
         this.previousAssignments.add(assignment);
 
         this.operationalStatus = Main.config.get(ConfigOperationalStatuses.class).purposeIs(purpose);
-        this.statusLastUpdate = Time.getUnix();
+        this.timestampUpdate();
     }
 
     @Override
@@ -127,6 +127,10 @@ public class UnitImpl implements Unit {
         }
 
         return returned;
+    }
+
+    public void timestampUpdate() {
+        this.statusLastUpdate = Time.getUnix();
     }
 
     @Override

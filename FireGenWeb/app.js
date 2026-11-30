@@ -10,7 +10,7 @@ const API_BASE = "127.0.0.1:8080";
 // "name" -> e.g. "cyberedcake"      "login" -> e.g. "noah"
 const USER_NAME_FIELD = "name";
 
-const REFRESH_MS = 5000;
+const REFRESH_MS = 2000;
 // -------------------------------------------------------------------------
 
 const cfg = {

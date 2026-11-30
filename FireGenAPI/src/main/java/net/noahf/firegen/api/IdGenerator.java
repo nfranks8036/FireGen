@@ -19,7 +19,7 @@ public class IdGenerator<T extends Identifiable> {
         return id(incident, 8);
     }
 
-    public static long generateContributorId(Contributor contributor) { return id(contributor, 7); }
+    public static long generateContributorId(Contributor<?> contributor) { return id(contributor, 7); }
 
     public static long generateTypeId(IncidentType type) { return id(type, 6); }
 
@@ -28,7 +28,7 @@ public class IdGenerator<T extends Identifiable> {
     }
 
     public static long generateUnitId(Unit unit) {
-        return id(unit, 4);
+        return id(unit, 7);
     }
 
     public static long generateVenueId(LocationVenue venue) { return id(venue, 2); }
