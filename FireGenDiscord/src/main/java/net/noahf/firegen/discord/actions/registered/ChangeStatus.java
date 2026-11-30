@@ -2,6 +2,7 @@ package net.noahf.firegen.discord.actions.registered;
 
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.noahf.firegen.api.incidents.Incident;
+import net.noahf.firegen.api.incidents.IncidentLogEntry;
 import net.noahf.firegen.api.incidents.status.IncidentStatus;
 import net.noahf.firegen.discord.actions.ActionsContext;
 import net.noahf.firegen.discord.actions.ButtonAction;
@@ -71,7 +72,7 @@ public class ChangeStatus implements ButtonAction {
         if (parameterStatus != null) {
             narrative = "Changed Incident Status: " + oldStatus.name() + " --> " + newStatus.name();
         }
-        incident.addLog(user, IncidentLogEntryImpl.EntryType.UPDATE, narrative);
+        incident.addLog(user, IncidentLogEntryImpl.EntryType.STATUS, narrative);
 
         incident.getMessagingService().sendAll();
         incident.getMessagingService().notifyPublishChange();

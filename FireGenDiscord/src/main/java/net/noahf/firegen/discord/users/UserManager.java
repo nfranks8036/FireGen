@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Getter
 public class UserManager extends Manager<UserManager> {
@@ -76,7 +77,6 @@ public class UserManager extends Manager<UserManager> {
     }
 
     public FireGenUser<?> getByLoginUsername(String name, @Nullable String password) {
-        Log.info("Get Login: " + name + " :: " + password);
         for (FireGenUser<?> user : this.users) {
             if (!user.getLoginUsername().equals(name)) {
                 continue;
@@ -89,15 +89,14 @@ public class UserManager extends Manager<UserManager> {
         throw new UnauthorizedException();
     }
 
-    public FireGenUser<?> get(String loginUsername) {
-        Log.info("Get: " + loginUsername);
+    public Optional<FireGenUser<?>> get(String loginUsername) {
         for (FireGenUser<?> user : this.users) {
             if (!user.getLoginUsername().equals(loginUsername)) {
                 continue;
             }
-            return user;
+            return Optional.of(user);
         }
-        return null;
+        return Optional.empty();
     }
 
     public boolean hasPermission(User user, Permission permission, Permission... andPermissions) {

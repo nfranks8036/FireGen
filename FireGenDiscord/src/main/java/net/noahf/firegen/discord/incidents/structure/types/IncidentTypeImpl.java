@@ -24,7 +24,7 @@ public class IncidentTypeImpl implements IncidentType, AutofilledCharSequence {
     private final int qualifierChoice;
 
     public IncidentTypeImpl(@NotNull String type, @NotNull IncidentTypeTag tag, int qualifierChoice) {
-        this.id = IdGenerator.generateTypeId(this);
+        this.id = IdGenerator.create(this, 6);
         this.type = type;
         this.tag = tag;
         this.qualifierChoice = qualifierChoice;

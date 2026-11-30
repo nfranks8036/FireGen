@@ -64,7 +64,7 @@ public class IncidentService {
 
             // ---------- incident contributors // begin list ----------
             incident.addContributor(user);
-            incident.addLog(user, IncidentLogEntry.EntryType.CREATE, "New Incident: " + incident.getType().getSelectedName());
+            incident.addLog(user, IncidentLogEntry.EntryType.STATUS, "New Incident: " + incident.getType().getSelectedName());
 
             response = ServiceResponse.returnAUnlessBFail(response, _editIncident(user, incident, new IncidentEditRequest(
                     null, request.location, request.units, request.timestamp,
@@ -267,7 +267,7 @@ public class IncidentService {
     public ServiceResponse<?> units(Incident incident, FireGenUser<?> user, String[] input) {
         if (input == null) { return ServiceResponse.successNone(); }
 
-        if (!user.hasPermission(Permission.CHANGE_UNITS)) {
+        if (!user.hasPermission(Permission.EDIT_ASSIGNMENT_UNIT_STATUS)) {
             return ServiceResponse.fail(user, "You don't have permission to change the incident units.");
         }
 

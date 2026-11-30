@@ -15,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
 @JsonSerialize(using = LocationVenueSerializer.class)
 public class LocationVenueImpl implements LocationVenue {
 
-    private final long id = IdGenerator.generateVenueId(this);
+    private final long id = IdGenerator.create(this, 3);
 
     private final String name, displayName;
 

@@ -31,7 +31,7 @@ public interface IncidentLogEntry extends Identifiable, Comparable<IncidentLogEn
 
 
     enum EntryType {
-        CREATE,
+        STATUS,
         UPDATE,
         UNIT,
         NARRATIVE,

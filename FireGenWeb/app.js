@@ -10,7 +10,7 @@ const API_BASE = "127.0.0.1:8080";
 // "name" -> e.g. "cyberedcake"      "login" -> e.g. "noah"
 const USER_NAME_FIELD = "name";
 
-const REFRESH_MS = 2000;
+const REFRESH_MS = 5000;
 // -------------------------------------------------------------------------
 
 const cfg = {
@@ -192,10 +192,24 @@ function clean(s) {
   return String(s ?? "").replace(/^\$/, "").replace(/_/g, " ");
 }
 
-// There is exactly one CREATE entry per incident, so show/group it as UPDATE.
-function logType(l) {
-  return l.type === "CREATE" ? "UPDATE" : l.type;
+// Colors for log entry types. Known types get a fixed hue; any other type (say a new one added
+// to the system) gets a stable hue worked out from its name, so it's colored automatically and
+// always the same color.
+const TYPE_HUES = { STATUS: 5, UPDATE: 40, UNIT: 140, NARRATIVE: 210 };
+function typeColor(type) {
+  const key = String(type || "").toUpperCase();
+  let hue = TYPE_HUES[key];
+  if (hue == null) {
+    let h = 0;
+    for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    hue = h % 360;
+    // keep clear of the known hues so tags stay easy to tell apart
+    const near = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b)) < 25;
+    for (let n = 0; n < 12 && Object.values(TYPE_HUES).some((x) => near(x, hue)); n++) hue = (hue + 31) % 360;
+  }
+  return `hsl(${hue} 75% 68%)`;
 }
+const logTag = (type) => `<span class="tag" style="--tc:${typeColor(type)}">${esc(type)}</span>`;
 
 // Entry text sometimes starts with a "<HH:MM>" stamp; remove it only when it matches exactly.
 function entryText(l) {
@@ -235,7 +249,7 @@ function gridTable(cols, rowsHtml, { minWidth = 800, empty = "Nothing to show." 
   return `
     <div class="table-wrap">
       <table class="grid" style="min-width:${minWidth}px">
-        <colgroup>${cols.map((c) => `<col style="width:${c[1]}%">`).join("")}</colgroup>
+        <colgroup>${cols.map((c) => c[1] == null ? "<col>" : `<col style="width:${typeof c[1] === "number" ? c[1] + "%" : c[1]}">`).join("")}</colgroup>
         <thead><tr>${cols.map((c) => `<th>${esc(c[0])}</th>`).join("")}</tr></thead>
         <tbody>${rowsHtml || `<tr class="empty-row"><td colspan="${cols.length}">${esc(empty)}</td></tr>`}</tbody>
       </table>
@@ -525,13 +539,19 @@ function incidentPage(id) {
 }
 
 // Narrative and Log share one table: small time / type / user columns, wide entry text.
-const ENTRY_COLS = [["Date/Time", 12], ["Type", 9], ["User", 12], ["Entry Text", 67]];
+// Time column has a fixed width and the entry text takes the rest, so each entry stays on one line.
+const ENTRY_COLS = [["Time", "6.5rem"], ["Type", "10rem"], ["User", 12], ["Entry Text", null]];
+
+// 24-hour time only; the full date is shown on hover
+function timeOnly(sec) {
+  return new Date(sec * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+}
 
 function entryRows(list) {
   return [...list].sort((a, b) => b.time - a.time).map((l) => `
     <tr>
-      <td class="meta mono">${esc(fullTime(l.time))}</td>
-      <td class="meta">${esc(logType(l))}</td>
+      <td class="meta mono nowrap" title="${esc(fullTime(l.time))}">${esc(timeOnly(l.time))}</td>
+      <td class="meta">${logTag(l.type)}</td>
       <td class="meta">${esc(userName(l.contributor))}</td>
       <td>${esc(entryText(l))}</td>
     </tr>`).join("");
@@ -593,15 +613,15 @@ function detailsTab(i) {
 function logGroup(i) {
   const allLog = i.log || [];
   const counts = {};
-  allLog.forEach((l) => { counts[logType(l)] = (counts[logType(l)] || 0) + 1; });
+  allLog.forEach((l) => { counts[l.type] = (counts[l.type] || 0) + 1; });
   const active = [...logFilter].filter((t) => counts[t]);
-  const shown = allLog.filter((l) => !active.length || active.includes(logType(l)));
+  const shown = allLog.filter((l) => !active.length || active.includes(l.type));
 
   const filters = `
     <div class="filters">
       <button class="${active.length ? "" : "on"}" data-filter="">All ${allLog.length}</button>
       ${Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b)).map((t) => `
-        <button class="${active.includes(t) ? "on" : ""}" data-filter="${esc(t)}">${esc(t)} ${counts[t]}</button>`).join("")}
+        <button class="${active.includes(t) ? "on" : ""}" data-filter="${esc(t)}" style="--tc:${typeColor(t)}">${esc(t)} ${counts[t]}</button>`).join("")}
     </div>`;
 
   return `

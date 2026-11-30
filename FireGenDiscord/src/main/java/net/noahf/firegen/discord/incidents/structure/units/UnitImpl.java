@@ -76,7 +76,7 @@ public class UnitImpl implements Unit {
 
     @Override
     public long getId() {
-        return IdGenerator.generateUnitId(this);
+        return IdGenerator.create(this, 8);
     }
 
     @Override

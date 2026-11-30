@@ -1,11 +1,5 @@
 package net.noahf.firegen.api;
 
-import net.noahf.firegen.api.incidents.Incident;
-import net.noahf.firegen.api.incidents.IncidentLogEntry;
-import net.noahf.firegen.api.incidents.location.LocationVenue;
-import net.noahf.firegen.api.incidents.types.IncidentType;
-import net.noahf.firegen.api.incidents.units.Unit;
-
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,24 +9,9 @@ public class IdGenerator<T extends Identifiable> {
     public static final int MAX_RETRIES = 500;
 
 
-    public static long generateIncidentId(Incident incident) {
-        return id(incident, 8);
+    public static long create(Identifiable object, int length) {
+        return id(object, length);
     }
-
-    public static long generateContributorId(Contributor<?> contributor) { return id(contributor, 7); }
-
-    public static long generateTypeId(IncidentType type) { return id(type, 6); }
-
-    public static long generateNarrativeId(IncidentLogEntry entry) {
-        return id(entry, 5);
-    }
-
-    public static long generateUnitId(Unit unit) {
-        return id(unit, 7);
-    }
-
-    public static long generateVenueId(LocationVenue venue) { return id(venue, 2); }
-
 
 
     private static final Map<Identifiable, Long> generatedIds = new ConcurrentHashMap<>();

@@ -196,7 +196,7 @@ public class AdminMessageSender extends MessageSender {
                                 "Data: " + String.join(", ", location.getData().stream().map(s -> "`" + s + "`").toList()) + "\n" +
                                 "Common Name: `" + (location.getCommonName() != null ? location.getCommonName() : " ") + "`\n" +
                                 "Venue: `" + (location.getVenue() != null ? location.getVenue() : " ") + "`\n" +
-                                "Cross-streets: `" + incident.formatCrossStreets() + "`",
+                                "Cross-streets: `" + (!incident.getCrossStreets().isEmpty() ? incident.formatCrossStreets() : " ") + "`",
                         true
                 )
                 .setColor(color)

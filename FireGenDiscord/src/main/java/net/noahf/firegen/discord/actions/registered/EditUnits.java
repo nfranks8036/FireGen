@@ -293,6 +293,7 @@ public class EditUnits implements ButtonAction, StringDropdownAction {
                 message = ServiceResponse.fail(user, ErrorCode.UNIT_HAS_CONTEXT_PREVENT_ADD,
                         "The unit '" + unit.toString() + "' contains additional context " +
                         "that means it cannot be added to the incident in its current form.");
+                continue;
             }
 
             incident.assignUnit(unit, user, status, input.secondary);

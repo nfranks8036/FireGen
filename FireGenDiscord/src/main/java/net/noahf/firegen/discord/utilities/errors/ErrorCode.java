@@ -10,11 +10,15 @@ public enum ErrorCode {
 
     NOT_CURRENTLY_EDITING("The signed in user is not currently in editing mode for their target."),
 
+    EXPECTED_INPUT("The signed in user attempted to perform an action that requires input that was not included in the request."),
+
     UNIT_ATTEMPT_SET_ZERO_UNITS("The signed in user attempted to set the unit status of zero units."),
 
     UNIT_ALREADY_ASSIGNED_TO_OTHER_INCIDENT("The requested unit is already attached to another incident."),
 
     UNIT_HAS_CONTEXT_PREVENT_ADD("The requested unit cannot be added to incidents because it has additional requirements."),
+
+    UNIT_NOT_EXIST("The requested unit does not exist."),
 
     INCIDENT_TYPE_NOT_VALID("The written incident type is not a valid incident type."),
 
@@ -22,5 +26,7 @@ public enum ErrorCode {
 
 
     private final String briefExplanation;
+
+    public int getCode() { return this.ordinal(); }
 
 }

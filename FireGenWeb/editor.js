@@ -367,7 +367,22 @@ function latestAssignment(u) {
 const isRemoved = (u) => latestAssignment(u)?.status === "REMOVED";
 const unitShort = (u) => u.short || String(u.unit ?? "");
 
-function logType(l) { return l.type === "CREATE" ? "UPDATE" : l.type; }
+// Colors for log entry types (same as the viewer). Known types get a fixed hue; any other type
+// gets a stable hue worked out from its name, so new types are colored automatically.
+const TYPE_HUES = { STATUS: 5, UPDATE: 40, UNIT: 140, NARRATIVE: 210 };
+function typeColor(type) {
+  const key = String(type || "").toUpperCase();
+  let hue = TYPE_HUES[key];
+  if (hue == null) {
+    let h = 0;
+    for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    hue = h % 360;
+    const near = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b)) < 25;
+    for (let n = 0; n < 12 && Object.values(TYPE_HUES).some((x) => near(x, hue)); n++) hue = (hue + 31) % 360;
+  }
+  return `hsl(${hue} 75% 68%)`;
+}
+const logTag = (type) => `<span class="tag" style="--tc:${typeColor(type)}">${esc(type)}</span>`;
 function entryText(l) { return String(l.text ?? "").replace(/^<\d{2}:\d{2}>\s*/, ""); }
 
 // Fixed-width table: cols = [[label, widthPercent], ...]
@@ -375,20 +390,26 @@ function gridTable(cols, rowsHtml, { minWidth = 800, empty = "Nothing to show." 
   return `
     <div class="table-wrap">
       <table class="grid" style="min-width:${minWidth}px">
-        <colgroup>${cols.map((c) => `<col style="width:${c[1]}%">`).join("")}</colgroup>
+        <colgroup>${cols.map((c) => c[1] == null ? "<col>" : `<col style="width:${typeof c[1] === "number" ? c[1] + "%" : c[1]}">`).join("")}</colgroup>
         <thead><tr>${cols.map((c) => `<th>${esc(c[0])}</th>`).join("")}</tr></thead>
         <tbody>${rowsHtml || `<tr class="empty-row"><td colspan="${cols.length}">${esc(empty)}</td></tr>`}</tbody>
       </table>
     </div>`;
 }
 
-const ENTRY_COLS = [["Date/Time", 12], ["Type", 9], ["User", 12], ["Entry Text", 67]];
+// Time column has a fixed width and the entry text takes the rest, so each entry stays on one line.
+const ENTRY_COLS = [["Time", "6.5rem"], ["Type", "10rem"], ["User", 12], ["Entry Text", null]];
+
+// 24-hour time only; the full date is shown on hover
+function timeOnly(sec) {
+  return new Date(sec * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+}
 
 function entryRows(list) {
   return [...list].sort((a, b) => b.time - a.time).map((l) => `
     <tr>
-      <td class="meta mono">${esc(fullTime(l.time))}</td>
-      <td class="meta">${esc(logType(l))}</td>
+      <td class="meta mono nowrap" title="${esc(fullTime(l.time))}">${esc(timeOnly(l.time))}</td>
+      <td class="meta">${logTag(l.type)}</td>
       <td class="meta">${esc(userName(l.contributor))}</td>
       <td>${esc(entryText(l))}</td>
     </tr>`).join("");

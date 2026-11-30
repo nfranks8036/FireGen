@@ -48,6 +48,8 @@ public class BotManager extends Manager<BotManager> {
 
     private @Getter final Map<Object, Object> properties;
 
+    private long lastWarnIncidentBoard = 0L;
+
     public BotManager() {
         super(BotManager.class, "BotManager");
 
@@ -153,11 +155,16 @@ public class BotManager extends Manager<BotManager> {
         try {
             this.incidentBoard.sendEdited();
         } catch (Exception exception) {
-            if (exception instanceof IllegalStateException &&
-                    exception.getMessage().contains("Expected messages to exist")) {
+            if (exception instanceof IllegalStateException
+                    && exception.getMessage().contains("Expected messages to exist")
+            ) {
+                if (System.currentTimeMillis() - lastWarnIncidentBoard > 300_000) return;
+
+                lastWarnIncidentBoard = System.currentTimeMillis();
                 Log.warn("Incident Board message does not exist. ");
                 return;
             }
+
             Log.error("Failed to reload Incident Board: " + exception, exception);
         }
     }

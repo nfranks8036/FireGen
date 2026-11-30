@@ -48,7 +48,7 @@ public class IncidentLogEntryImpl implements IncidentLogEntry {
             throw new IllegalArgumentException("Expected user to be of type " + FireGenUser.class + ": " + (user != null ? user.toString() : "<null>"));
         }
 
-        this.id = IdGenerator.generateNarrativeId(this);
+        this.id = IdGenerator.create(this, 8);
         this.time = time;
         this.user = fireGenUser;
         this.entry = entry

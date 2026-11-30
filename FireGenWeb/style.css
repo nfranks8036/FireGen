@@ -113,6 +113,19 @@ table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
 
 /* de-emphasised columns (log / narrative: time, type, user) */
 .grid td.meta { font-size: .85em; color: var(--soft); padding-top: .8em; }
+.grid td.nowrap { white-space: nowrap; }
+
+/* log entry type tags; --tc is set per type from the script */
+.tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  color: var(--tc, var(--soft));
+  background: color-mix(in srgb, var(--tc, #8b95a1) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tc, #8b95a1) 40%, transparent);
+}
 
 /* clickable rows */
 .grid tr.click { cursor: pointer; }
@@ -342,14 +355,14 @@ button.tile:hover { background: var(--panel-2); }
   font: inherit;
   font-size: .8em;
   font-weight: 700;
-  color: var(--label);
+  color: var(--tc, var(--label));
   background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 3px 11px;
   cursor: pointer;
 }
-.filters button.on { color: #111; background: var(--orange); border-color: var(--orange); }
+.filters button.on { color: #111; background: var(--tc, var(--orange)); border-color: var(--tc, var(--orange)); }
 
 @media (max-width: 640px) {
   .field { flex-direction: column; gap: 0; padding: 4px 0; }

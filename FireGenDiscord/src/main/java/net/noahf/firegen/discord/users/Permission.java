@@ -21,7 +21,9 @@ public enum Permission implements AutofilledCharSequence {
 
     CHANGE_TAGS,
 
-    CHANGE_UNITS,
+    EDIT_OPERATIONAL_UNIT_STATUS,
+
+    EDIT_ASSIGNMENT_UNIT_STATUS,
 
     ASSOCIATE_LINKS,
 
