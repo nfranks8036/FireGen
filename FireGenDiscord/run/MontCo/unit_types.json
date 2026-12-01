@@ -133,13 +133,6 @@
     "description": "A vehicle used by incident commanders to coordinate personnel, resources, and emergency operations."
   },
   {
-    "id": "EMS_BIKE_TEAM",
-    "short": "BIKE",
-    "long": "BIKE TEAM",
-    "format": "Bike Team",
-    "description": "No description provided."
-  },
-  {
     "id": "EMS_RUNNER",
     "short": "RUN",
     "long": "RUNNER",
@@ -199,6 +192,13 @@
     "description": "A passenger bus used for public transportation, typically operating along established routes or scheduled departures to transport passengers between designated areas."
   },
   {
+    "id": "TRANSIT_BOC",
+    "short": "BOC",
+    "long": null,
+    "format": null,
+    "description": "No description provided."
+  },
+  {
     "id": "TRANSIT_ADMIN",
     "short": null,
     "long": null,
@@ -224,7 +224,7 @@
   {
     "id": "TEST",
     "short": "TEST",
-    "long": "TEST UNIT",
+    "long": "UNIT",
     "format": "TEST UNIT",
     "description": "No description provided."
   },

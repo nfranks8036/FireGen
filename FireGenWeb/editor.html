@@ -8,16 +8,19 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="editor.css">
 </head>
-<body>
+<body data-page="editor">
   <header class="topbar">
+    <div class="topleft">
+    <span id="brand" class="brand" hidden></span>
     <nav class="tabs">
-      <button class="on">Incident Editor</button>
-      <a class="tablink" href="index.html">‹ Back to Viewer</a>
+      <button class="on" data-lang="nav.editorTab">Incident Editor</button>
+      <a id="viewerlink" class="tablink" href="index.html" data-lang="nav.backToViewer">‹ Back to Viewer</a>
     </nav>
+    </div>
     <div class="status">
       <span id="place"></span>
-      <span id="updated">Loading…</span>
-      <span id="live" class="live" title="Connection status"></span>
+      <span id="updated" data-lang="common.loading">Loading…</span>
+      <span id="live" class="live" title="Connection status" data-lang-title="status.connection"></span>
       <div id="userbox" class="userbox"></div>
     </div>
   </header>
@@ -26,8 +29,12 @@
 
   <main id="view"></main>
 
+  <footer id="footer" class="footer" hidden></footer>
+
   <div id="toast" class="toast" hidden></div>
 
+  <script src="settings.js"></script>
+  <script src="tables.js"></script>
   <script src="editor.js"></script>
 </body>
 </html>

@@ -1,24 +1,19 @@
 // ---- Settings ----------------------------------------------------------
-// Config prefix (the folder name in config file paths, e.g. "MontCo/units.json").
-// Change this one value if it ever changes.
-const CONFIG_PREFIX = "MontCo";
-
-// Base URL of your API. Leave empty if this page is served from the same host.
-const API_BASE = "127.0.0.1:8080";
-
-// Which field of /api/users/<id> to show as the username.
-// "name" -> e.g. "cyberedcake"      "login" -> e.g. "noah"
-const USER_NAME_FIELD = "name";
-
-const REFRESH_MS = 5000;
+// These all come from config.json (see settings.js) — edit that file, not this one.
+const CONFIG_PREFIX = SETTINGS.configPrefix;
+const API_BASE = SETTINGS.apiBase;
+const USER_NAME_FIELD = SETTINGS.userNameField;
+const REFRESH_MS = SETTINGS.refreshMs;
 // -------------------------------------------------------------------------
 
 const cfg = {
   unitsByLong: {},        // from config units.json: long name -> unit config
   statusShort: {},        // assignment status name -> abbreviation (ENROUTE -> ENR)
   opStatuses: [],         // operational status names, in config order
+  incidentStatuses: ["PENDING", "ACTIVE", "STALE", "CLOSED"], // order from incident_status.json
   agenciesByTitle: {},    // from /api/agencies (optional)
   agencyShort: {},        // agency long name -> short (built from /api/units)
+  venueDisplay: {},       // venue name -> "Blacksburg, VA" (config venues.json)
   municipality: null,
   loaded: false,
 };
@@ -37,6 +32,7 @@ let unitSearch = "";
 let seenIds = null;          // incident IDs from the previous refresh
 let freshIds = new Set();    // IDs that appeared in the latest refresh (row flashes once)
 const logFilter = new Set(); // empty = show all log types
+let incSearch = "";          // incidents tab search box
 
 // user id -> username (filled in from /api/users/<id>)
 const users = {};
@@ -65,7 +61,7 @@ async function api(path) {
       p + "[" + inner.replace(/\d{16,}/g, (d) => '"' + d + '"') + "]");
 
   const body = JSON.parse(text);
-  if (!body.success) throw new Error(`API error ${body.status ?? res.status}`);
+  if (!body.success) throw new Error(L("status.apiError", { status: body.status ?? res.status }));
   return body.response;
 }
 
@@ -84,6 +80,12 @@ async function loadConfig() {
   cfg.opStatuses = [...(get("operational_statuses.json") || [])]
     .sort((a, b) => a.ordinal - b.ordinal)
     .map((s) => s.name);
+
+  // incident_status.json sits at the top level of the config (no MontCo/ prefix): the order used to sort incidents
+  const incOrder = all["incident_status.json"];
+  if (Array.isArray(incOrder) && incOrder.length) cfg.incidentStatuses = incOrder.map((s) => (typeof s === "string" ? s : s.name));
+
+  (get("venues.json") || []).forEach((v) => { cfg.venueDisplay[v.name] = v.display || ""; });
 
   cfg.municipality = get("municipality.json");
   if (cfg.municipality) {
@@ -111,14 +113,18 @@ function setUnits(list) {
 
 // ---- Users -------------------------------------------------------------
 
+// contributor 0 is the System (not a person): shown as "System" in italics
+const isSystem = (id) => id != null && String(id) === "0";
 function userName(id) {
+  if (isSystem(id)) return L("user.system");
   return users[id] ?? String(id ?? "—");
 }
+const userHtml = (id) => isSystem(id) ? `<span class="sys">${esc(userName(id))}</span>` : esc(userName(id));
 
 // Look up the username for every user who appears in an incident log (once each).
 function ensureUsers(list) {
   const ids = new Set();
-  list.forEach((i) => (i.log || []).forEach((l) => { if (l.contributor != null) ids.add(String(l.contributor)); }));
+  list.forEach((i) => (i.log || []).forEach((l) => { if (l.contributor != null && !isSystem(l.contributor)) ids.add(String(l.contributor)); }));
 
   ids.forEach((id) => {
     if (id in users || userFetching.has(id)) return;
@@ -195,7 +201,7 @@ function clean(s) {
 // Colors for log entry types. Known types get a fixed hue; any other type (say a new one added
 // to the system) gets a stable hue worked out from its name, so it's colored automatically and
 // always the same color.
-const TYPE_HUES = { STATUS: 5, UPDATE: 40, UNIT: 140, NARRATIVE: 210 };
+const TYPE_HUES = SETTINGS.logTypeHues;   // from config.json
 function typeColor(type) {
   const key = String(type || "").toUpperCase();
   let hue = TYPE_HUES[key];
@@ -209,7 +215,7 @@ function typeColor(type) {
   }
   return `hsl(${hue} 75% 68%)`;
 }
-const logTag = (type) => `<span class="tag" style="--tc:${typeColor(type)}">${esc(type)}</span>`;
+const logTag = (type) => `<span class="tag" style="--tc:${typeColor(type)}">${esc(LX("logType", type))}</span>`;
 
 // Entry text sometimes starts with a "<HH:MM>" stamp; remove it only when it matches exactly.
 function entryText(l) {
@@ -218,10 +224,10 @@ function entryText(l) {
 
 function ago(unixSec) {
   const s = Math.max(0, Math.floor(Date.now() / 1000 - unixSec));
-  if (s < 60) return `${s}s ago`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m ago`;
-  return `${Math.floor(s / 86400)}d ago`;
+  if (s < 60) return L("time.agoSeconds", { n: s });
+  if (s < 3600) return L("time.agoMinutes", { n: Math.floor(s / 60) });
+  if (s < 86400) return L("time.agoHours", { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60) });
+  return L("time.agoDays", { n: Math.floor(s / 86400) });
 }
 
 function fullTime(sec) {
@@ -240,20 +246,26 @@ function splitLocation(loc = {}) {
   return { address, common };
 }
 
-function field(label, value) {
-  return `<div class="field"><span class="label">${esc(label)}</span><span class="value">${value}</span></div>`;
+// An incident's location as up to two lines:  common name / "address, place".
+// "format" is the whole text ("Common, address, Place"); the common name and the venue's place are
+// split off it, and whatever is left is the address. Empty parts are simply left out.
+function locationLines(loc = {}) {
+  const common = (loc.commonName || "").trim();
+  const place = (loc.venue ? cfg.venueDisplay[loc.venue] || "" : "").trim();
+  let rest = (loc.format || "").trim();
+  if (common) {
+    if (rest === common) rest = "";
+    else if (rest.startsWith(common + ", ")) rest = rest.slice(common.length + 2).trim();
+  }
+  if (place) {
+    if (rest === place) rest = "";
+    else if (rest.endsWith(", " + place)) rest = rest.slice(0, rest.length - place.length - 2).trim();
+  }
+  return [common, [rest, place].filter(Boolean).join(", ")].filter(Boolean);   // common name / "address, place"
 }
 
-// Fixed-width table: cols = [[label, widthPercent], ...]. Widths never change with content.
-function gridTable(cols, rowsHtml, { minWidth = 800, empty = "Nothing to show." } = {}) {
-  return `
-    <div class="table-wrap">
-      <table class="grid" style="min-width:${minWidth}px">
-        <colgroup>${cols.map((c) => c[1] == null ? "<col>" : `<col style="width:${typeof c[1] === "number" ? c[1] + "%" : c[1]}">`).join("")}</colgroup>
-        <thead><tr>${cols.map((c) => `<th>${esc(c[0])}</th>`).join("")}</tr></thead>
-        <tbody>${rowsHtml || `<tr class="empty-row"><td colspan="${cols.length}">${esc(empty)}</td></tr>`}</tbody>
-      </table>
-    </div>`;
+function field(label, value) {
+  return `<div class="field"><span class="label">${esc(label)}</span><span class="value">${value}</span></div>`;
 }
 
 // Which incident is this unit attached to? (looks through the active incidents first)
@@ -271,12 +283,12 @@ function attachedIncidentId(unit) {
   return /^\d+$/.test(String(id)) ? String(id) : null;
 }
 
-function notFound(kind, id, backKey, backLabel, why) {
+function notFound(kind, id, backKey) {   // kind: "incident" | "unit"
   return `
     <div class="group notfound">
-      <div class="big">${esc(kind)} Not Found</div>
-      <p>${esc(kind)} <b>${esc(id)}</b> ${esc(why)}</p>
-      <button class="back" data-back="${esc(backKey)}">‹ Back to ${esc(backLabel)}</button>
+      <div class="big">${LH(`notFound.${kind}Title`)}</div>
+      <p>${LB(`notFound.${kind}Body`, { id })}</p>
+      <button class="back" data-back="${esc(backKey)}">${LH(kind === "unit" ? "notFound.backToUnits" : "notFound.backToIncidents")}</button>
     </div>`;
 }
 
@@ -295,7 +307,10 @@ function route() {
   return { name: "incidents" };
 }
 
+let lastRouteKey = null, lastHtml = null;
+
 function render() {
+  if (Tables.busy()) return; // don't rebuild the table under a header being dragged
   const r = route();
 
   const activeTab = r.name === "incident" ? "incidents" : r.name === "unit" ? "units" : r.name;
@@ -305,19 +320,36 @@ function render() {
 
   // keep the search box focused while the page refreshes underneath it
   const a = document.activeElement;
-  const keep = a && a.id === "unitSearch" ? [a.selectionStart, a.selectionEnd] : null;
+  const keepId = a && (a.id === "unitSearch" || a.id === "incSearch") ? a.id : null;
+  const keep = keepId ? [a.selectionStart, a.selectionEnd] : null;
 
   let html;
-  if (r.name === "maps") html = `<div class="construction">Under construction</div>`;
+  if (r.name === "maps") html = `<div class="construction">${LH("maps.underConstruction")}</div>`;
   else if (r.name === "units") html = unitsView();
   else if (r.name === "unit") html = `<div class="page">${unitPage(r.id)}</div>`;
   else if (r.name === "incident") html = `<div class="page">${incidentPage(r.id)}</div>`;
   else html = incidentTable();
 
-  $("view").innerHTML = html;
+  // Rebuilding the view empties the page for a moment, which makes the browser
+  // throw the scroll position back to the top. Remember it and put it back.
+  // (A different page/route starts at the top, as before.)
+  const sameRoute = lastRouteKey === location.hash;
+  lastRouteKey = location.hash;
+  const sx = window.scrollX, sy = window.scrollY;
+  const wrapScroll = [...document.querySelectorAll("#view .table-wrap")].map((w) => w.scrollLeft);
+
+  if (html !== lastHtml) {
+    $("view").innerHTML = html;
+    lastHtml = html;
+  }
+
+  if (sameRoute) {
+    document.querySelectorAll("#view .table-wrap").forEach((w, i) => { if (wrapScroll[i]) w.scrollLeft = wrapScroll[i]; });
+    if (window.scrollY !== sy || window.scrollX !== sx) window.scrollTo(sx, sy);
+  }
 
   if (keep) {
-    const el = $("unitSearch");
+    const el = $(keepId);
     if (el) { el.focus(); el.setSelectionRange(keep[0], keep[1]); }
   }
 }
@@ -336,62 +368,86 @@ function category(i) {
 }
 
 function statusPill(s) {
-  return `<span class="pill ${esc(s)}">${esc(s)}</span>`;
+  return `<span class="pill ${esc(s)}">${esc(LX("incidentStatus", s))}</span>`;
 }
 
-// Clickable summary tiles above the table: click one to filter by status, click again to clear.
-function statTiles() {
-  const counts = { ALL: incidents.length };
+// Same bar as the Units tab: status chips (click to filter, click again to clear), search, count.
+function incidentToolbar(shownCount) {
+  const counts = {};
   STATUSES.forEach((s) => { counts[s] = 0; });
   incidents.forEach((i) => { if (i.status in counts) counts[i.status]++; });
   const unitsOut = incidents.reduce((n, i) => n + (i.units || []).filter((u) => !isRemoved(u)).length, 0);
 
-  const tile = (key, label, n) => `
-    <button class="tile ${key} ${statusFilter === key ? "on" : ""}" data-status="${key}">
-      <span class="num">${n}</span><span class="lbl">${label}</span>
+  const chip = (key, label, n) => `
+    <button class="mini ${key} ${statusFilter === key ? "on" : ""}" data-status="${key}">
+      <span class="dot"></span><span class="n">${n}</span>${esc(label)}
     </button>`;
 
   return `
-    <div class="stats">
-      ${tile("ALL", "Total", counts.ALL)}
-      ${STATUSES.filter((s) => s !== "CLOSED" || counts.CLOSED).map((s) => tile(s, s, counts[s])).join("")}
-      <div class="tile UNITS"><span class="num">${unitsOut}</span><span class="lbl">Units out</span></div>
+    <div class="toolbar">
+      ${chip("ALL", L("common.total"), incidents.length)}
+      ${STATUSES.filter((s) => s !== "CLOSED" || counts.CLOSED).map((s) => chip(s, LX("incidentStatus", s), counts[s])).join("")}
+      <span class="mini static UNITS"><span class="dot"></span><span class="n">${unitsOut}</span>${LH("incidents.unitsOut")}</span>
+      ${Tables.tools("incidents")}
+      <input id="incSearch" class="search" type="search" placeholder="${LH("incidents.searchPlaceholder")}" value="${esc(incSearch)}" autocomplete="off">
+      <span class="gray">${LH("common.countOf", { shown: shownCount, total: incidents.length })}</span>
     </div>`;
 }
 
-const INCIDENT_COLS = [["Status", 11], ["Type", 22], ["Location", 24], ["Common Name", 20], ["Units", 23]];
+const unitChips = (i) => (i.units || []).filter((u) => !isRemoved(u)).map((u) => {
+  const a = latestAssignment(u);
+  return `<span class="chip" style="${styleAttr(a?.style)}" title="${esc(unitLong(u))}${a ? " – " + esc(a.status) : ""}"><b>${esc(unitShort(u))}</b>${a ? `<span class="st">${esc(statusAbbr(a.status))}</span>` : ""}</span>`;
+}).join("");
+
+const latestLog = (i, type) => [...(i.log || [])].filter((l) => !type || l.type === type).sort((a, b) => b.time - a.time)[0];
+const dash = '<span class="sub">—</span>';
+
+// Visible by default: Status, Type, Location, Common Name, Units. The rest are extra fields
+// that can be turned on from the "⚙ Columns" menu.
+Tables.define("incidents", [
+  { id: "status", label: L("columns.incidents.status"), width: 11, min: 110, cell: (i) => `<td>${statusPill(i.status)}</td>` },
+  { id: "type", label: L("columns.incidents.type"), width: 22, min: 200, cell: (i) => `<td>
+      <div class="typecell">
+        <span class="icon">${CATEGORY_ICON[category(i)]}</span>
+        <div><div class="tname">${esc(i.type?.name)}</div><div class="sub">${esc(ago(i.time))} · #${esc(i.id)}</div></div>
+      </div>
+    </td>` },
+  { id: "location", label: L("columns.incidents.location"), width: 24, min: 170, cell: (i) => { const { address } = splitLocation(i.location); return `<td>${address ? esc(address) : dash}</td>`; } },
+  { id: "common", label: L("columns.incidents.common"), width: 20, min: 140, cell: (i) => `<td>${esc(splitLocation(i.location).common)}</td>` },
+  { id: "units", label: L("columns.incidents.units"), width: 23, min: 180, cell: (i) => `<td><div class="chips">${unitChips(i)}</div></td>` },
+  // ---- extra fields (hidden until turned on)
+  { id: "number", label: L("columns.incidents.number"), width: 9, min: 100, show: false, cell: (i) => `<td class="mono">#${esc(i.id)}</td>` },
+  { id: "time", label: L("columns.incidents.time"), width: 14, min: 150, show: false, cell: (i) => `<td class="mono">${esc(fullTime(i.time))}</td>` },
+  { id: "age", label: L("columns.incidents.age"), width: 8, min: 90, show: false, cell: (i) => `<td>${esc(ago(i.time))}</td>` },
+  { id: "category", label: L("columns.incidents.category"), width: 9, min: 100, show: false, cell: (i) => `<td>${esc(CATEGORY_ICON[category(i)])} ${esc(i.type?.tag ?? "")}</td>` },
+  { id: "venue", label: L("columns.incidents.venue"), width: 14, min: 130, show: false, cell: (i) => `<td>${i.location?.venue ? esc(i.location.venue) : dash}</td>` },
+  { id: "loctype", label: L("columns.incidents.loctype"), width: 11, min: 120, show: false, cell: (i) => `<td>${i.location?.type ? esc(String(i.location.type).replace(/_/g, " ")) : dash}</td>` },
+  { id: "unitcount", label: L("columns.incidents.unitcount"), width: 8, min: 90, show: false, cell: (i) => `<td>${(i.units || []).filter((u) => !isRemoved(u)).length}</td>` },
+  { id: "published", label: L("columns.incidents.published"), width: 10, min: 110, show: false, cell: (i) => `<td>${esc(String(i.publishStatus ?? "").replace(/_/g, " "))}</td>` },
+  { id: "contributors", label: L("columns.incidents.contributors"), width: 10, min: 110, show: false, cell: (i) => `<td>${(i.contributors || []).length}</td>` },
+  { id: "narrative", label: L("columns.incidents.narrative"), width: 24, min: 220, show: false, cell: (i) => { const l = latestLog(i, "NARRATIVE"); return `<td>${l ? esc(entryText(l)) : dash}</td>`; } },
+  { id: "lastlog", label: L("columns.incidents.lastlog"), width: 24, min: 220, show: false, cell: (i) => { const l = latestLog(i); return `<td>${l ? `<span class="sub">${esc(timeOnly(l.time))}</span> ${esc(entryText(l))}` : dash}</td>`; } },
+]);
+
+Tables.addSort("incidents", Tables.incidentSorting);
+
+const incidentRowAttrs = (i) =>
+  `class="click cat-${category(i)} ${i.status === "PENDING" ? "pending" : ""} ${freshIds.has(String(i.id)) ? "fresh" : ""}" data-id="${esc(i.id)}" tabindex="0"`;
 
 function incidentTable() {
+  const q = incSearch.trim().toLowerCase();
   const sorted = [...incidents]
     .filter((i) => statusFilter === "ALL" || i.status === statusFilter)
-    .sort((a, b) => b.time - a.time);
+    .filter((i) => {
+      if (!q) return true;
+      const { address, common } = splitLocation(i.location);
+      return [i.type?.name, i.status, i.id, address, common, i.location?.venue, ...(i.units || []).filter((u) => !isRemoved(u)).map(unitShort)]
+        .some((v) => String(v ?? "").toLowerCase().includes(q));
+    });
 
-  const rows = sorted.map((i) => {
-    const { address, common } = splitLocation(i.location);
-    const cat = category(i);
-    const chips = (i.units || []).filter((u) => !isRemoved(u)).map((u) => {
-      const a = latestAssignment(u);
-      return `<span class="chip" style="${styleAttr(a?.style)}" title="${esc(unitLong(u))}${a ? " – " + esc(a.status) : ""}"><b>${esc(unitShort(u))}</b>${a ? `<span class="st">${esc(statusAbbr(a.status))}</span>` : ""}</span>`;
-    }).join("");
+  const empty = !loadedOnce ? L("common.loading") : !incidents.length ? L("incidents.noActive") : L("incidents.noMatch");
 
-    return `
-      <tr class="click cat-${cat} ${i.status === "PENDING" ? "pending" : ""} ${freshIds.has(String(i.id)) ? "fresh" : ""}" data-id="${esc(i.id)}" tabindex="0">
-        <td>${statusPill(i.status)}</td>
-        <td>
-          <div class="typecell">
-            <span class="icon">${CATEGORY_ICON[cat]}</span>
-            <div><div class="tname">${esc(i.type?.name)}</div><div class="sub">${esc(ago(i.time))} · #${esc(i.id)}</div></div>
-          </div>
-        </td>
-        <td>${address ? esc(address) : '<span class="sub">—</span>'}</td>
-        <td>${esc(common)}</td>
-        <td><div class="chips">${chips}</div></td>
-      </tr>`;
-  }).join("");
-
-  const empty = !loadedOnce ? "Loading…" : incidents.length ? "No incidents with this status." : "No active incidents.";
-
-  return statTiles() + gridTable(INCIDENT_COLS, rows, { minWidth: 900, empty });
+  return incidentToolbar(sorted.length) + Tables.table("incidents", sorted, incidentRowAttrs, { empty });
 }
 
 // ---- Units tab ---------------------------------------------------------
@@ -401,10 +457,50 @@ function unitStatusText(u) {
   return (s.status || "—") + (s.secondary ? " → " + s.secondary : "");
 }
 
-const UNIT_COLS = [["Unit", 9], ["Name", 25], ["Agency", 11], ["Status", 22], ["Last Updated", 21], ["Incident", 12]];
+Tables.define("units", [
+  { id: "unit", label: L("columns.units.unit"), width: 9, min: 90, cell: (u) => `<td><b>${esc(u.short)}</b></td>` },
+  { id: "name", label: L("columns.units.name"), width: 25, min: 200, cell: (u) => `<td>${esc(u.long)}</td>` },
+  { id: "agency", label: L("columns.units.agency"), width: 11, min: 100, cell: (u) => `<td>${esc(cfg.agencyShort[u.parentAgency] || u.parentAgency)}</td>` },
+  { id: "status", label: L("columns.units.status"), width: 22, min: 170, cell: (u) => `<td>${esc(unitStatusText(u))}</td>` },
+  { id: "updated", label: L("columns.units.updated"), width: 21, min: 170, cell: (u) => `<td class="mono">${u.currentStatus?.lastUpdate ? esc(fullTime(u.currentStatus.lastUpdate)) : "—"}</td>` },
+  { id: "incident", label: L("columns.units.incident"), width: 12, min: 100, cell: (u) => { const iid = attachedIncidentId(u); return `<td>${iid ? `<a class="link" href="#incident=${esc(iid)}">#${esc(iid)}</a>` : "—"}</td>`; } },
+  // ---- extra fields (hidden until turned on)
+  { id: "elapsed", label: L("columns.units.elapsed"), width: 9, min: 110, show: false, cell: (u) => `<td>${u.currentStatus?.lastUpdate ? esc(ago(u.currentStatus.lastUpdate)) : "—"}</td>` },
+  { id: "secondary", label: L("columns.units.secondary"), width: 12, min: 110, show: false, cell: (u) => `<td>${u.currentStatus?.secondary ? esc(u.currentStatus.secondary) : dash}</td>` },
+  { id: "agencyfull", label: L("columns.units.agencyfull"), width: 18, min: 180, show: false, cell: (u) => `<td>${esc(u.parentAgency ?? "")}</td>` },
+  { id: "utype", label: L("columns.units.utype"), width: 9, min: 90, show: false, cell: (u) => `<td>${esc(String(u.type ?? "").replace(/^\$/, "").replace(/_/g, " "))}</td>` },
+  { id: "uid", label: L("columns.units.uid"), width: 9, min: 90, show: false, cell: (u) => `<td class="mono">${esc(u.id)}</td>` },
+]);
+
+// Units list: newest status change first by default. Status sorts by how many units share that
+// status (fewest first); Agency sorts in the order of /api/agencies.
+const unitStatusName = (u) => u.currentStatus?.status || "UNKNOWN";
+const agencyKey = (u) => [cfg.agenciesByTitle[u.parentAgency]?.ordinal ?? 1e9, cfg.agencyShort[u.parentAgency] || u.parentAgency || ""];
+const lastUpdateOf = (u) => u.currentStatus?.lastUpdate ?? null;
+Tables.addSort("units", {
+  defaultSort: [{ id: "updated", dir: -1 }],
+  cols: {
+    unit: { sortKey: (u) => u.short },
+    name: { sortKey: (u) => u.long },
+    agency: { sortKey: agencyKey },
+    agencyfull: { sortKey: agencyKey },
+    status: {
+      prepare: () => { const n = {}; unitsList.forEach((u) => { n[unitStatusName(u)] = (n[unitStatusName(u)] || 0) + 1; }); return n; },
+      sortKey: (u, n) => [n[unitStatusName(u)] || 0, unitStatusName(u)],
+    },
+    updated: { sortKey: lastUpdateOf, firstDir: -1 },
+    incident: { sortKey: (u) => { const x = attachedIncidentId(u); return x == null ? null : Number(x); } },
+    elapsed: { sortKey: (u) => (lastUpdateOf(u) == null ? null : Date.now() / 1000 - lastUpdateOf(u)) },
+    secondary: { sortKey: (u) => u.currentStatus?.secondary || null },
+    utype: { sortKey: (u) => u.type || null },
+    uid: { sortKey: (u) => Number(u.id) },
+  },
+});
+
+const unitRowAttrs = (u) => `class="click styled" data-uid="${esc(u.id)}" tabindex="0" style="${styleAttr(u.currentStatus?.style)}"`;
 
 function unitsView() {
-  if (!unitsLoaded) return `<div class="group gray">Loading…</div>`;
+  if (!unitsLoaded) return `<div class="group gray">${LH("common.loading")}</div>`;
 
   const counts = {};
   unitsList.forEach((u) => {
@@ -423,7 +519,7 @@ function unitsView() {
         <span class="dot"></span><span class="n">${n}</span>${esc(label)}
       </button>`;
   };
-  const chips = chip("ALL", "TOTAL", unitsList.length, null)
+  const chips = chip("ALL", L("common.total"), unitsList.length, null)
     + names.map((s) => chip(s, s, counts[s], unitsList.find((u) => u.currentStatus?.status === s))).join("");
 
   const q = unitSearch.trim().toLowerCase();
@@ -434,41 +530,28 @@ function unitsView() {
       .some((v) => String(v ?? "").toLowerCase().includes(q));
   });
 
-  const rows = shown.map((u) => {
-    const s = u.currentStatus || {};
-    const iid = attachedIncidentId(u);
-    return `
-      <tr class="click styled" data-uid="${esc(u.id)}" tabindex="0" style="${styleAttr(s.style)}">
-        <td><b>${esc(u.short)}</b></td>
-        <td>${esc(u.long)}</td>
-        <td>${esc(cfg.agencyShort[u.parentAgency] || u.parentAgency)}</td>
-        <td>${esc(unitStatusText(u))}</td>
-        <td class="mono">${s.lastUpdate ? esc(fullTime(s.lastUpdate)) : "—"}</td>
-        <td>${iid ? `<a class="link" href="#incident=${esc(iid)}">#${esc(iid)}</a>` : "—"}</td>
-      </tr>`;
-  }).join("");
-
   return `
     <div class="toolbar">
       ${chips}
-      <input id="unitSearch" class="search" type="search" placeholder="Search units, agencies, statuses…" value="${esc(unitSearch)}" autocomplete="off">
-      <span class="gray">${shown.length} of ${unitsList.length}</span>
+      ${Tables.tools("units")}
+      <input id="unitSearch" class="search" type="search" placeholder="${LH("units.searchPlaceholder")}" value="${esc(unitSearch)}" autocomplete="off">
+      <span class="gray">${LH("common.countOf", { shown: shown.length, total: unitsList.length })}</span>
     </div>
-    ${gridTable(UNIT_COLS, rows, { minWidth: 950, empty: "No units match." })}`;
+    ${Tables.table("units", shown, unitRowAttrs, { empty: L("units.noMatch") })}`;
 }
 
 // ---- Single unit page --------------------------------------------------
 
 function unitPage(id) {
-  if (!unitsLoaded) return `<div class="group gray">Loading…</div>`;
+  if (!unitsLoaded) return `<div class="group gray">${LH("common.loading")}</div>`;
 
   const u = unitsById[id];
-  if (!u) return notFound("Unit", id, "units", "Units", "does not exist.");
+  if (!u) return notFound("unit", id, "units");
 
   const head = `
     <div class="subhead">
-      <button class="back" data-back="units">‹ Units</button>
-      <span class="gray">Unit #${esc(id)}</span>
+      <button class="back" data-back="units">${LH("unit.back")}</button>
+      <span class="gray">${LH("unit.heading", { id })}</span>
     </div>`;
 
   const s = u.currentStatus || {};
@@ -480,25 +563,25 @@ function unitPage(id) {
   const incAddress = inc ? splitLocation(inc.location).address : "";
   const incText = iid
     ? `<a class="link" href="#incident=${esc(iid)}">#${esc(iid)}${inc ? ` · ${esc(inc.type?.name)}${incAddress ? " · " + esc(incAddress) : ""}` : ""}</a>`
-    : `<span class="gray">None</span>`;
+    : `<span class="gray">${LH("unit.none")}</span>`;
 
   // 1. Unit
   const g1 = `
     <div class="group">
       <div class="big orange">${esc(u.long)}</div>
-      ${field("Agency", esc(agency?.formatted || cfg.agencyShort[u.parentAgency] || u.parentAgency))}
+      ${field(L("unit.agency"), esc(agency?.formatted || cfg.agencyShort[u.parentAgency] || u.parentAgency))}
     </div>`;
 
   // 2. Status
   const g2 = `
     <div class="group">
       <div class="big"><span class="statline${cssColor(s.style?.background, BG_COLORS) ? " filled" : ""}" style="${styleAttr(s.style)}">${esc(unitStatusText(u))}</span></div>
-      ${field("Short Name", esc(u.short))}
-      ${field("Unit ID", esc(u.id))}
-      ${field("Type", esc(clean(u.type)))}
-      ${u.number !== -999999 && u.number != null ? field("Number", esc(u.number)) : ""}
-      ${field("Last Updated", s.lastUpdate ? `${esc(fullTime(s.lastUpdate))} <span class="gray">(${esc(ago(s.lastUpdate))})</span>` : "—")}
-      ${field("Current Incident", incText)}
+      ${field(L("unit.shortName"), esc(u.short))}
+      ${field(L("unit.unitId"), esc(u.id))}
+      ${field(L("unit.type"), esc(clean(u.type)))}
+      ${u.number !== -999999 && u.number != null ? field(L("unit.number"), esc(u.number)) : ""}
+      ${field(L("unit.lastUpdated"), s.lastUpdate ? `${esc(fullTime(s.lastUpdate))} <span class="gray">(${esc(ago(s.lastUpdate))})</span>` : "—")}
+      ${field(L("unit.currentIncident"), incText)}
     </div>`;
 
   // 3. Agency
@@ -506,10 +589,10 @@ function unitPage(id) {
   const g3 = `
     <div class="group">
       <div class="big">${esc(u.parentAgency)}</div>
-      ${field("Short Name", esc(cfg.agencyShort[u.parentAgency] || agency?.short || "—"))}
-      ${agency?.type ? field("Agency Type", esc(clean(agency.type))) : ""}
-      ${station ? field("Station", station) : ""}
-      ${field("Units", String(agencyUnits))}
+      ${field(L("unit.shortName"), esc(cfg.agencyShort[u.parentAgency] || agency?.short || "—"))}
+      ${agency?.type ? field(L("unit.agencyType"), esc(clean(agency.type))) : ""}
+      ${station ? field(L("unit.station"), station) : ""}
+      ${field(L("unit.units"), String(agencyUnits))}
     </div>`;
 
   return head + g1 + g2 + g3;
@@ -518,93 +601,101 @@ function unitPage(id) {
 // ---- Single incident page ----------------------------------------------
 
 function incidentPage(id) {
-  if (!loadedOnce) return `<div class="group gray">Loading…</div>`;
+  if (!loadedOnce) return `<div class="group gray">${LH("common.loading")}</div>`;
 
   const i = incidents.find((x) => String(x.id) === id);
-  if (!i) return notFound("Incident", id, "incidents", "Incidents", "is not in the active incident list. It may have been closed, or the link may be wrong.");
+  if (!i) return notFound("incident", id, "incidents");
 
   const head = `
     <div class="subhead">
-      <button class="back" data-back="incidents">‹ Incidents</button>
-      <span class="gray">Incident #${esc(id)}</span>
+      <button class="back" data-back="incidents">${LH("incident.back")}</button>
+      <span class="gray">${LH("incident.heading", { id })}</span>
     </div>`;
 
   const tabs = `
     <nav class="subtabs">
-      <button data-sub="details" class="${detailTab === "details" ? "on" : ""}">Incident Details</button>
-      <button data-sub="log" class="${detailTab === "log" ? "on" : ""}">Incident Log</button>
+      <button data-sub="details" class="${detailTab === "details" ? "on" : ""}">${LH("incident.tabDetails")}</button>
+      <button data-sub="log" class="${detailTab === "log" ? "on" : ""}">${LH("incident.tabLog")}</button>
     </nav>`;
 
   return head + tabs + (detailTab === "log" ? logGroup(i) : detailsTab(i));
 }
 
 // Narrative and Log share one table: small time / type / user columns, wide entry text.
-// Time column has a fixed width and the entry text takes the rest, so each entry stays on one line.
-const ENTRY_COLS = [["Time", "6.5rem"], ["Type", "10rem"], ["User", 12], ["Entry Text", null]];
-
 // 24-hour time only; the full date is shown on hover
 function timeOnly(sec) {
   return new Date(sec * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 }
 
-function entryRows(list) {
-  return [...list].sort((a, b) => b.time - a.time).map((l) => `
-    <tr>
-      <td class="meta mono nowrap" title="${esc(fullTime(l.time))}">${esc(timeOnly(l.time))}</td>
-      <td class="meta">${logTag(l.type)}</td>
-      <td class="meta">${esc(userName(l.contributor))}</td>
-      <td>${esc(entryText(l))}</td>
-    </tr>`).join("");
-}
+// Units on one incident (the table on the incident page)
+const lastAssign = (u) => latestAssignment(u);
+const assignText = (u) => { const a = lastAssign(u); return a ? a.status + (a.secondary ? " → " + a.secondary : "") : "—"; };
+const incUnitRowAttrs = (u) => { const a = lastAssign(u); return `class="styled ${a?.status === "REMOVED" ? "removed" : ""}" style="${styleAttr(a?.style)}"`; };
+
+Tables.define("incidentUnits", [
+  { id: "unit", label: L("columns.incidentUnits.unit"), width: 12, min: 90, cell: (u) => { const short = esc(unitShort(u)); return `<td><b>${unitsById[u.unit] ? `<a class="link" href="#unit=${esc(u.unit)}">${short}</a>` : short}</b></td>`; } },
+  { id: "name", label: L("columns.incidentUnits.name"), width: 30, min: 180, cell: (u) => `<td>${esc(unitLong(u))}</td>` },
+  { id: "status", label: L("columns.incidentUnits.status"), width: 28, min: 160, cell: (u) => `<td>${esc(assignText(u))}</td>` },
+  { id: "updated", label: L("columns.incidentUnits.updated"), width: 30, min: 200, cell: (u) => { const a = lastAssign(u); return `<td class="mono">${a ? `${esc(fullTime(a.timestamp))} <span class="gray">(${esc(ago(a.timestamp))})</span>` : "—"}</td>`; } },
+  // ---- extra fields (hidden until turned on)
+  { id: "agency", label: L("columns.incidentUnits.agency"), width: 12, min: 100, show: false, cell: (u) => { const x = unitsById[u.unit]; return `<td>${x ? esc(cfg.agencyShort[x.parentAgency] || x.parentAgency) : "—"}</td>`; } },
+  { id: "channel", label: L("columns.incidentUnits.channel"), width: 12, min: 110, show: false, cell: (u) => `<td>${esc(u.channel ?? "—")}</td>` },
+  { id: "assigned", label: L("columns.incidentUnits.assigned"), width: 14, min: 160, show: false, cell: (u) => { const first = (u.assignments || [])[0]; return `<td class="mono">${first ? esc(fullTime(first.timestamp)) : "—"}</td>`; } },
+  { id: "changes", label: L("columns.incidentUnits.changes"), width: 9, min: 110, show: false, cell: (u) => `<td>${(u.assignments || []).length}</td>` },
+  { id: "by", label: L("columns.incidentUnits.by"), width: 12, min: 110, show: false, cell: (u) => { const a = lastAssign(u); return `<td>${a?.contributor != null ? userHtml(a.contributor) : "—"}</td>`; } },
+]);
+
+Tables.addSort("incidentUnits", {
+  cols: {
+    unit: { sortKey: (u) => unitShort(u) },
+    name: { sortKey: (u) => unitLong(u) },
+    status: { sortKey: (u) => lastAssign(u)?.status ?? null },
+    updated: { sortKey: (u) => lastAssign(u)?.timestamp ?? null, firstDir: -1 },
+    agency: { sortKey: (u) => { const x = unitsById[u.unit]; return x ? [cfg.agenciesByTitle[x.parentAgency]?.ordinal ?? 1e9, cfg.agencyShort[x.parentAgency] || x.parentAgency || ""] : null; } },
+    channel: { sortKey: (u) => u.channel ?? null },
+    assigned: { sortKey: (u) => (u.assignments || [])[0]?.timestamp ?? null, firstDir: -1 },
+    changes: { sortKey: (u) => (u.assignments || []).length },
+    by: { sortKey: (u) => { const a = lastAssign(u); return a?.contributor != null ? userName(a.contributor) : null; } },
+  },
+});
 
 function detailsTab(i) {
   const loc = i.location || {};
-  const address = (loc.format || "").trim();
+  const lines = locationLines(loc);
 
   // 1. Location
   const g1 = `
     <div class="group">
-      <div class="big orange">${address ? esc(address) : '<span class="gray">No location set</span>'}</div>
-      ${loc.venue ? field("Venue", esc(loc.venue)) : ""}
+      ${lines.length
+        ? `<div class="big orange">${lines.map((t) => `<div>${esc(t)}</div>`).join("")}</div>`
+        : `<div class="big orange"><span class="gray">${LH("incident.noLocation")}</span></div>`}
+      ${loc.venue ? field(L("incident.venue"), esc(loc.venue)) : ""}
     </div>`;
 
   // 2. Incident type
   const g2 = `
     <div class="group">
       <div class="big">${esc(i.type?.name)}</div>
-      ${field("Incident Number", esc(i.id))}
-      ${field("Status", statusPill(i.status))}
-      ${field("Timestamp", `${esc(fullTime(i.time))} <span class="gray">(${esc(ago(i.time))})</span>`)}
-      ${field("Contributor Count", String((i.contributors || []).length))}
-      ${field("Published", esc(i.publishStatus))}
+      ${field(L("incident.number"), esc(i.id))}
+      ${field(L("incident.status"), statusPill(i.status))}
+      ${field(L("incident.timestamp"), `${esc(fullTime(i.time))} <span class="gray">(${esc(ago(i.time))})</span>`)}
+      ${field(L("incident.contributorCount"), String((i.contributors || []).length))}
+      ${field(L("incident.published"), esc(i.publishStatus))}
     </div>`;
 
   // 3. Narrative
   const narrative = (i.log || []).filter((l) => l.type === "NARRATIVE");
   const g3 = `
     <div class="group flush">
-      <h3 class="group-title">Narrative</h3>
-      ${gridTable(ENTRY_COLS, entryRows(narrative), { minWidth: 720, empty: "No narrative entries." })}
+      <h3 class="group-title"><span>${LH("incident.narrativeTitle")}</span>${Tables.tools("narrative")}</h3>
+      ${Tables.entryTable("narrative", narrative, { empty: L("incident.noNarrative") })}
     </div>`;
 
   // 4. Units (rows take the color of their status style)
-  const units = i.units || [];
-  const unitRows = units.map((u) => {
-    const a = latestAssignment(u);
-    const status = a ? a.status + (a.secondary ? " → " + a.secondary : "") : "—";
-    const short = esc(unitShort(u));
-    return `
-      <tr class="styled ${a?.status === "REMOVED" ? "removed" : ""}" style="${styleAttr(a?.style)}">
-        <td><b>${unitsById[u.unit] ? `<a class="link" href="#unit=${esc(u.unit)}">${short}</a>` : short}</b></td>
-        <td>${esc(unitLong(u))}</td>
-        <td>${esc(status)}</td>
-        <td class="mono">${a ? `${esc(fullTime(a.timestamp))} <span class="gray">(${esc(ago(a.timestamp))})</span>` : "—"}</td>
-      </tr>`;
-  }).join("");
   const g4 = `
     <div class="group flush">
-      <h3 class="group-title">Units</h3>
-      ${gridTable([["Unit", 12], ["Name", 30], ["Status", 28], ["Last Updated", 30]], unitRows, { minWidth: 700, empty: "No units assigned." })}
+      <h3 class="group-title"><span>${LH("incident.unitsTitle")}</span>${Tables.tools("incidentUnits")}</h3>
+      ${Tables.table("incidentUnits", i.units || [], incUnitRowAttrs, { empty: L("incident.noUnits") })}
     </div>`;
 
   return g1 + g2 + g3 + g4;
@@ -619,16 +710,16 @@ function logGroup(i) {
 
   const filters = `
     <div class="filters">
-      <button class="${active.length ? "" : "on"}" data-filter="">All ${allLog.length}</button>
+      <button class="${active.length ? "" : "on"}" data-filter="">${LH("incident.logFilterAll", { n: allLog.length })}</button>
       ${Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b)).map((t) => `
-        <button class="${active.includes(t) ? "on" : ""}" data-filter="${esc(t)}" style="--tc:${typeColor(t)}">${esc(t)} ${counts[t]}</button>`).join("")}
+        <button class="${active.includes(t) ? "on" : ""}" data-filter="${esc(t)}" style="--tc:${typeColor(t)}">${esc(LX("logType", t))} ${counts[t]}</button>`).join("")}
     </div>`;
 
   return `
     <div class="group flush">
-      <h3 class="group-title">Log (${shown.length}${active.length ? " of " + allLog.length : ""})</h3>
+      <h3 class="group-title"><span>${LH(active.length ? "incident.logTitleFiltered" : "incident.logTitle", { shown: shown.length, total: allLog.length })}</span>${Tables.tools("log")}</h3>
       ${filters}
-      ${gridTable(ENTRY_COLS, entryRows(shown), { minWidth: 720, empty: "No log entries." })}
+      ${Tables.entryTable("log", shown, { empty: L("incident.noLogEntries") })}
     </div>`;
 }
 
@@ -664,10 +755,10 @@ async function refresh() {
 
     $("error").hidden = true;
     $("live").className = "live ok";
-    $("updated").textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })}`;
+    $("updated").textContent = L("status.updated", { time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }) });
   } catch (err) {
     $("error").hidden = false;
-    $("error").textContent = `Could not refresh: ${err.message}. Retrying…`;
+    $("error").textContent = L("status.couldNotRefresh", { message: err.message });
     $("live").className = "live bad";
   } finally {
     busy = false;
@@ -729,7 +820,9 @@ $("view").addEventListener("keydown", (e) => {
 
 $("view").addEventListener("input", (e) => {
   if (e.target.id === "unitSearch") { unitSearch = e.target.value; render(); }
+  if (e.target.id === "incSearch") { incSearch = e.target.value; render(); }
 });
+
 
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
@@ -738,11 +831,27 @@ document.addEventListener("keydown", (e) => {
   else if (r.name === "unit") location.hash = "units";
 });
 
+Tables.onChange = () => render();
+
+// Remember where you were on a list page, so coming back from an incident/unit
+// (the ‹ back arrow or the browser's own back button) puts you in the same spot.
+history.scrollRestoration = "manual"; // we do it ourselves; the browser's guess is wrong after a redraw
+const listScroll = {};
+const isDetail = (n) => n === "incident" || n === "unit";
+let prevRouteName = route().name;
+
 window.addEventListener("hashchange", () => {
+  const leaving = prevRouteName;
+  if (!isDetail(leaving)) listScroll[leaving] = window.scrollY; // (scroll is still the old page's here)
+  const now = route().name;
+  prevRouteName = now;
+
+  Tables.closeMenu();
   detailTab = "details";
-  window.scrollTo(0, 0);
   refresh(); // make sure the page you just opened has fresh data (e.g. units)
   render();
+  const target = isDetail(leaving) && !isDetail(now) ? listScroll[now] || 0 : 0;
+  window.scrollTo(0, target);
 });
 
 render();

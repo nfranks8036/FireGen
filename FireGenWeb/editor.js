@@ -10,17 +10,19 @@
 // =========================================================================
 
 // ---- Settings ----------------------------------------------------------
-const CONFIG_PREFIX = "MontCo";
-const API_BASE = "127.0.0.1:8080";
-const USER_NAME_FIELD = "name";              // which /api/users/<id> field to show as a username
-const CREATE_PATH = "/api/incidents/create";
-const REFRESH_MS = 5000;
+// These all come from config.json (see settings.js) — edit that file, not this one.
+const CONFIG_PREFIX = SETTINGS.configPrefix;
+const API_BASE = SETTINGS.apiBase;
+const USER_NAME_FIELD = SETTINGS.userNameField;   // which /api/users/<id> field to show as a username
+const CREATE_PATH = SETTINGS.createPath;
+const REFRESH_MS = SETTINGS.refreshMs;
 
 const TOKEN_KEY = "incidentEditor.token";
 const USER_KEY = "incidentEditor.user";
 // -------------------------------------------------------------------------
 
 const cfg = {
+  incidentStatuses: ["PENDING", "ACTIVE", "STALE", "CLOSED"],   // sort order, from incident_status.json
   loaded: false,
   types: [],          // [{value, label, sub}]  incident types
   defaultType: "",    // first type tagged NEW_INCIDENT
@@ -82,10 +84,10 @@ function el(tag, attrs = {}, ...kids) {
 
 function ago(unixSec) {
   const s = Math.max(0, Math.floor(Date.now() / 1000 - unixSec));
-  if (s < 60) return `${s}s ago`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m ago`;
-  return `${Math.floor(s / 86400)}d ago`;
+  if (s < 60) return L("time.agoSeconds", { n: s });
+  if (s < 3600) return L("time.agoMinutes", { n: Math.floor(s / 60) });
+  if (s < 86400) return L("time.agoHours", { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60) });
+  return L("time.agoDays", { n: Math.floor(s / 86400) });
 }
 
 function fullTime(sec) {
@@ -145,7 +147,7 @@ function errMessage(body, status) {
   if (r?.message) return r.message;
   if (body?.message) return body.message;
   if (body?.error) return String(body.error);
-  return `Request failed (HTTP ${body?.status ?? status})`;
+  return L("editor.requestFailed", { status: body?.status ?? status });
 }
 
 // Sends a request. Normally returns the "response" part of the usual
@@ -170,13 +172,13 @@ async function request(path, { method = "GET", json, auth = false, raw = false }
       p + "[" + inner.replace(/\d{16,}/g, (d) => '"' + d + '"') + "]");
 
   let body;
-  try { body = JSON.parse(text); } catch { throw new Error(`Unexpected response from the server (HTTP ${res.status})`); }
+  try { body = JSON.parse(text); } catch { throw new Error(L("editor.unexpectedResponse", { status: res.status })); }
 
   if (res.status === 401 && auth) {
-    logout("Your session expired. Please log in again.");
-    throw new Error("Your session expired. Please log in again.");
+    logout(L("editor.sessionExpired"));
+    throw new Error(L("editor.sessionExpired"));
   }
-  if (res.status === 403 && auth) throw new Error(errMessage(body, res.status) || "You don't have permission to do that.");
+  if (res.status === 403 && auth) throw new Error(errMessage(body, res.status) || L("editor.noPermission"));
   if (body.success === false || !res.ok) throw new Error(errMessage(body, res.status));
   if (raw) return body;
   return body.response !== undefined ? body.response : body;
@@ -237,6 +239,9 @@ async function loadConfig() {
     cfg.statusShort[s.name] = s.short;
     cfg.secondaries[s.short.toUpperCase()] = (s.secondaries || []).map((x) => ({ value: x.short, label: x.short, sub: x.long }));
   });
+  // incident_status.json is at the top level of the config: the order used to sort incidents
+  const incOrder = all["incident_status.json"];
+  if (Array.isArray(incOrder) && incOrder.length) cfg.incidentStatuses = incOrder.map((s) => (typeof s === "string" ? s : s.name));
   cfg.removeShort = cfg.statusShort["REMOVED"] || "REM";
   cfg.addShort = cfg.statusShort["ADDED"] || "ADD";
 
@@ -251,7 +256,7 @@ async function loadConfig() {
 async function doLogin(username, password) {
   // the login response is just {"token": "..."} (no wrapper)
   const res = await request("/api/auth/login", { method: "POST", json: { username, password }, raw: true });
-  if (!res?.token) throw new Error("Login worked, but the server didn't return a token.");
+  if (!res?.token) throw new Error(L("editor.noToken"));
   token = res.token;
   loginName = username;
   localStorage.setItem(TOKEN_KEY, token);
@@ -269,9 +274,9 @@ function logout(notice = "") {
 
 function updateUserBox() {
   $("userbox").replaceChildren(...(token
-    ? [el("span", { class: "userchip" }, "👤 ", el("b", {}, loginName || "user")),
-       el("button", { class: "btn small", onclick: () => logout() }, "Log out")]
-    : [el("span", { class: "gray" }, "Not logged in")]));
+    ? [el("span", { class: "userchip" }, "👤 ", el("b", {}, loginName || L("editor.userFallback"))),
+       el("button", { class: "btn small", onclick: () => logout() }, L("editor.logOut"))]
+    : [el("span", { class: "gray" }, L("editor.notLoggedIn"))]));
 }
 
 function showLogin() {
@@ -279,10 +284,10 @@ function showLogin() {
   const notice = loginNotice;
   loginNotice = "";
 
-  const user = el("input", { class: "text", type: "text", autocomplete: "username", placeholder: "Username" });
-  const pass = el("input", { class: "text", type: "password", autocomplete: "current-password", placeholder: "Password" });
+  const user = el("input", { class: "text", type: "text", autocomplete: "username", placeholder: L("editor.username") });
+  const pass = el("input", { class: "text", type: "password", autocomplete: "current-password", placeholder: L("editor.password") });
   const err = el("div", { class: "formerr", hidden: !notice }, notice);
-  const btn = el("button", { class: "btn primary", type: "submit" }, "Log in");
+  const btn = el("button", { class: "btn primary", type: "submit" }, L("editor.logIn"));
 
   const form = el("form", {
     class: "group login",
@@ -302,11 +307,11 @@ function showLogin() {
       }
     },
   },
-  el("div", { class: "big orange" }, "Editor Login"),
-  el("p", { class: "gray" }, "Log in to create or edit incidents."),
+  el("div", { class: "big orange" }, L("editor.loginTitle")),
+  el("p", { class: "gray" }, L("editor.loginIntro")),
   err,
-  el("div", { class: "frow" }, el("label", {}, "Username"), el("div", { class: "ctl" }, user)),
-  el("div", { class: "frow" }, el("label", {}, "Password"), el("div", { class: "ctl" }, pass)),
+  el("div", { class: "frow" }, el("label", {}, L("editor.username")), el("div", { class: "ctl" }, user)),
+  el("div", { class: "frow" }, el("label", {}, L("editor.password")), el("div", { class: "ctl" }, pass)),
   el("div", { style: "margin-top:12px" }, btn));
 
   $("view").replaceChildren(form);
@@ -315,13 +320,17 @@ function showLogin() {
 
 // ---- Users (usernames shown in the narrative list) ---------------------
 
+// contributor 0 is the System (not a person): shown as "System" in italics
+const isSystem = (id) => id != null && String(id) === "0";
 function userName(id) {
+  if (isSystem(id)) return L("user.system");
   return users[id] ?? String(id ?? "—");
 }
+const userHtml = (id) => isSystem(id) ? `<span class="sys">${esc(userName(id))}</span>` : esc(userName(id));
 
 function ensureUsers(list) {
   const ids = new Set();
-  list.forEach((i) => (i.log || []).forEach((l) => { if (l.contributor != null) ids.add(String(l.contributor)); }));
+  list.forEach((i) => (i.log || []).forEach((l) => { if (l.contributor != null && !isSystem(l.contributor)) ids.add(String(l.contributor)); }));
   ids.forEach((id) => {
     if (id in users || userFetching.has(id)) return;
     if (userFailedAt[id] && Date.now() - userFailedAt[id] < 60000) return;
@@ -369,7 +378,7 @@ const unitShort = (u) => u.short || String(u.unit ?? "");
 
 // Colors for log entry types (same as the viewer). Known types get a fixed hue; any other type
 // gets a stable hue worked out from its name, so new types are colored automatically.
-const TYPE_HUES = { STATUS: 5, UPDATE: 40, UNIT: 140, NARRATIVE: 210 };
+const TYPE_HUES = SETTINGS.logTypeHues;   // from config.json
 function typeColor(type) {
   const key = String(type || "").toUpperCase();
   let hue = TYPE_HUES[key];
@@ -382,37 +391,12 @@ function typeColor(type) {
   }
   return `hsl(${hue} 75% 68%)`;
 }
-const logTag = (type) => `<span class="tag" style="--tc:${typeColor(type)}">${esc(type)}</span>`;
+const logTag = (type) => `<span class="tag" style="--tc:${typeColor(type)}">${esc(LX("logType", type))}</span>`;
 function entryText(l) { return String(l.text ?? "").replace(/^<\d{2}:\d{2}>\s*/, ""); }
-
-// Fixed-width table: cols = [[label, widthPercent], ...]
-function gridTable(cols, rowsHtml, { minWidth = 800, empty = "Nothing to show." } = {}) {
-  return `
-    <div class="table-wrap">
-      <table class="grid" style="min-width:${minWidth}px">
-        <colgroup>${cols.map((c) => c[1] == null ? "<col>" : `<col style="width:${typeof c[1] === "number" ? c[1] + "%" : c[1]}">`).join("")}</colgroup>
-        <thead><tr>${cols.map((c) => `<th>${esc(c[0])}</th>`).join("")}</tr></thead>
-        <tbody>${rowsHtml || `<tr class="empty-row"><td colspan="${cols.length}">${esc(empty)}</td></tr>`}</tbody>
-      </table>
-    </div>`;
-}
-
-// Time column has a fixed width and the entry text takes the rest, so each entry stays on one line.
-const ENTRY_COLS = [["Time", "6.5rem"], ["Type", "10rem"], ["User", 12], ["Entry Text", null]];
 
 // 24-hour time only; the full date is shown on hover
 function timeOnly(sec) {
   return new Date(sec * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
-}
-
-function entryRows(list) {
-  return [...list].sort((a, b) => b.time - a.time).map((l) => `
-    <tr>
-      <td class="meta mono nowrap" title="${esc(fullTime(l.time))}">${esc(timeOnly(l.time))}</td>
-      <td class="meta">${logTag(l.type)}</td>
-      <td class="meta">${esc(userName(l.contributor))}</td>
-      <td>${esc(entryText(l))}</td>
-    </tr>`).join("");
 }
 
 // ---- Autocomplete dropdown ---------------------------------------------
@@ -459,8 +443,8 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
   function paint() {
     list.replaceChildren();
     if (!items.length) {
-      if (allowCustom && input.value.trim()) list.append(el("li", { class: "empty" }, "Press Enter to use this text"));
-      else if (!allowCustom) list.append(el("li", { class: "empty" }, "No matches"));
+      if (allowCustom && input.value.trim()) list.append(el("li", { class: "empty" }, L("editor.comboUseText")));
+      else if (!allowCustom) list.append(el("li", { class: "empty" }, L("editor.comboNoMatches")));
       else list.hidden = true;
       return;
     }
@@ -546,9 +530,9 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
 
 // A unit's status box + secondary box. The secondary takes any text; for some statuses
 // (e.g. LEF/ARR) the config's list is offered as suggestions.
-function statusPair({ status = "", secondary = "", statusPlaceholder = "Status", onChange = () => {}, onStatusCommit = () => {}, onSecCommit = () => {}, onCancel = () => {} }) {
+function statusPair({ status = "", secondary = "", statusPlaceholder = L("editor.statusPlaceholder"), onChange = () => {}, onStatusCommit = () => {}, onSecCommit = () => {}, onCancel = () => {} }) {
   const st = makeCombo({ options: cfg.assignOptions, value: status, placeholder: statusPlaceholder, compact: true, onChange, onCommit: onStatusCommit, onCancel });
-  const sec = makeCombo({ options: () => secFor(st.get()), value: secondary, allowCustom: true, placeholder: "Secondary (optional)", compact: true, onChange, onCommit: onSecCommit, onCancel });
+  const sec = makeCombo({ options: () => secFor(st.get()), value: secondary, allowCustom: true, placeholder: L("editor.secondaryPlaceholder"), compact: true, onChange, onCommit: onSecCommit, onCancel });
   return { st, sec };
 }
 
@@ -602,7 +586,7 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
 
   const typeCombo = makeCombo({
     options: cfg.locTypes.map((t) => ({ value: t.title, label: t.title, sub: t.shortName })),
-    placeholder: "Select a location type…",
+    placeholder: L("location.typePlaceholder"),
     onChange: (v) => {
       const t = locTypeByTitle(v);
       if (t && t !== type) switchType(t);
@@ -613,7 +597,7 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
 
   const known = makeCombo({
     options: cfg.locations,
-    placeholder: "Search known locations to fill in the fields below…",
+    placeholder: L("location.quickPlaceholder"),
     onCommit: (v) => {
       const o = cfg.locations.find((x) => x.value === v);
       if (!o) return;
@@ -640,7 +624,7 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
     const r = read();
     if (!type || !r.data.length) { previewEl.textContent = ""; return; }
     const text = [r.commonName, r.data.join(type.defaultDataDelimiter), r.venue ? cfg.venueDisplay[r.venue] || "" : ""].filter(Boolean).join(", ");
-    previewEl.textContent = `Will read as: ${text}`;
+    previewEl.textContent = L("location.willRead", { text });
   }
 
   const labelOf = (f) => f.title + (f.required && (f.minLength > 0 || f.autofillIndex === 0) ? " *" : "");
@@ -672,7 +656,7 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
       venueCombo = makeCombo({
         options: cfg.venues.map((n) => ({ value: n, label: n, sub: cfg.venueDisplay[n] })),
         value: vals.venue || "",
-        placeholder: "(none)",
+        placeholder: L("location.none"),
         onChange: (v) => { vals.venue = v; refreshPreview(); onChange(); },
       });
       fieldsBox.append(frow(venueField.title, venueCombo.el, venueField.description));
@@ -706,29 +690,29 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
   function validate() {
     const errors = [];
     if (!type || !locTypeByTitle(typeCombo.get())) {
-      errors.push("Pick a location type from the list.");
+      errors.push(L("location.errPickType"));
       return errors;
     }
     for (const f of dataFieldsOf(type)) {
       const v = (vals[f.id] || "").trim();
       if (!v) {
-        if (f.required && f.minLength > 0) errors.push(`${f.title} is required.`);
+        if (f.required && f.minLength > 0) errors.push(L("location.errRequired", { field: f.title }));
         continue;
       }
-      if (f.minLength > 0 && v.length < f.minLength) errors.push(`${f.title} must be at least ${f.minLength} characters.`);
-      if (f.maxLength > 0 && v.length > f.maxLength) errors.push(`${f.title} can be at most ${f.maxLength} characters.`);
-      if (type.id === "LATITUDE_LONGITUDE" && (f.id === "latitude" || f.id === "longitude") && isNaN(Number(v))) errors.push(`${f.title} must be a number (decimal degrees).`);
+      if (f.minLength > 0 && v.length < f.minLength) errors.push(L("location.errMin", { field: f.title, n: f.minLength }));
+      if (f.maxLength > 0 && v.length > f.maxLength) errors.push(L("location.errMax", { field: f.title, n: f.maxLength }));
+      if (type.id === "LATITUDE_LONGITUDE" && (f.id === "latitude" || f.id === "longitude") && isNaN(Number(v))) errors.push(L("location.errNumber", { field: f.title }));
     }
-    if (!read().data.length) errors.push("Enter the location details.");
+    if (!read().data.length) errors.push(L("location.errEnter"));
     const common = type.fields.find((f) => f.id === "common");
-    if (common && common.maxLength > 0 && (vals.common || "").trim().length > common.maxLength) errors.push(`${common.title} can be at most ${common.maxLength} characters.`);
-    if (venueCombo && !venueCombo.valid()) errors.push("Venue must be chosen from the list.");
+    if (common && common.maxLength > 0 && (vals.common || "").trim().length > common.maxLength) errors.push(L("location.errMax", { field: common.title, n: common.maxLength }));
+    if (venueCombo && !venueCombo.valid()) errors.push(L("location.errVenue"));
     return errors;
   }
 
   const root = el("div", { class: "loc-editor" },
-    showQuickFill ? frow("Quick fill", known.el) : null,
-    frow("Location Type", typeCombo.el),
+    showQuickFill ? frow(L("location.quickFill"), known.el) : null,
+    frow(L("location.type"), typeCombo.el),
     fieldsBox,
     previewEl);
 
@@ -747,6 +731,7 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
 // ---- Views -------------------------------------------------------------
 
 function showView() {
+  Tables.closeMenu();
   updateUserBox();
   repaintNarrative = null;
   liveSync = null;
@@ -769,8 +754,6 @@ function route() {
 
 const STATUSES = ["PENDING", "ACTIVE", "STALE", "CLOSED"];
 const CATEGORY_ICON = { FIRE: "🔥", EMS: "🚑", POLICE: "🚓", OTHER: "📋" };
-const LIST_COLS = [["Status", 10], ["Type", 20], ["Location", 22], ["Common Name", 17], ["Units", 21], ["", 10]];
-
 function category(i) {
   const t = i.type?.tag;
   if (t === "FIRE") return "FIRE";
@@ -779,65 +762,109 @@ function category(i) {
   return "OTHER";
 }
 
-const statusPill = (s) => `<span class="pill ${esc(s)}">${esc(s)}</span>`;
+const statusPill = (s) => `<span class="pill ${esc(s)}">${esc(LX("incidentStatus", s))}</span>`;
 
-function statTiles() {
-  const counts = { ALL: incidents.length };
+let incSearch = "";   // search box on the list
+
+const dash = '<span class="sub">—</span>';
+const unitChips = (i) => (i.units || []).filter((u) => !isRemoved(u)).map((u) => {
+  const a = latestAssignment(u);
+  return `<span class="chip" style="${styleAttr(a?.style)}" title="${a ? esc(a.status) : ""}"><b>${esc(unitShort(u))}</b>${a ? `<span class="st">${esc(cfg.statusShort[a.status] || a.status)}</span>` : ""}</span>`;
+}).join("");
+const latestLog = (i, type) => [...(i.log || [])].filter((l) => !type || l.type === type).sort((a, b) => b.time - a.time)[0];
+
+// Same columns as the viewer's Incidents page plus the Edit / Re-open button.
+// Extra fields (hidden until turned on from "⚙ Columns") are the same as in the viewer.
+Tables.define("editList", [
+  { id: "status", label: L("columns.incidents.status"), width: 10, min: 110, cell: (i) => `<td>${statusPill(i.status)}</td>` },
+  { id: "type", label: L("columns.incidents.type"), width: 20, min: 200, cell: (i) => `<td>
+      <div class="typecell">
+        <span class="icon">${CATEGORY_ICON[category(i)]}</span>
+        <div><div class="tname">${esc(i.type?.name)}</div><div class="sub">${esc(ago(i.time))} · #${esc(i.id)}</div></div>
+      </div>
+    </td>` },
+  { id: "location", label: L("columns.incidents.location"), width: 22, min: 170, cell: (i) => { const { address } = splitLocation(i.location); return `<td>${address ? esc(address) : dash}</td>`; } },
+  { id: "common", label: L("columns.incidents.common"), width: 17, min: 140, cell: (i) => `<td>${esc(splitLocation(i.location).common)}</td>` },
+  { id: "units", label: L("columns.incidents.units"), width: 21, min: 180, cell: (i) => `<td><div class="chips">${unitChips(i)}</div></td>` },
+  { id: "actions", label: L("columns.incidents.actions"), width: 10, min: 110, locked: true, cell: (i) => `<td>${i.status === "CLOSED" ? `<button class="btn small" data-reopen="${esc(i.id)}">${LH("editor.reopen")}</button>` : `<button class="btn small" data-edit="${esc(i.id)}">${LH("editor.edit")}</button>`}</td>` },
+  // ---- extra fields
+  { id: "number", label: L("columns.incidents.number"), width: 9, min: 100, show: false, cell: (i) => `<td class="mono">#${esc(i.id)}</td>` },
+  { id: "time", label: L("columns.incidents.time"), width: 14, min: 150, show: false, cell: (i) => `<td class="mono">${esc(fullTime(i.time))}</td>` },
+  { id: "age", label: L("columns.incidents.age"), width: 8, min: 90, show: false, cell: (i) => `<td>${esc(ago(i.time))}</td>` },
+  { id: "category", label: L("columns.incidents.category"), width: 9, min: 100, show: false, cell: (i) => `<td>${esc(CATEGORY_ICON[category(i)])} ${esc(i.type?.tag ?? "")}</td>` },
+  { id: "venue", label: L("columns.incidents.venue"), width: 14, min: 130, show: false, cell: (i) => `<td>${i.location?.venue ? esc(i.location.venue) : dash}</td>` },
+  { id: "loctype", label: L("columns.incidents.loctype"), width: 11, min: 120, show: false, cell: (i) => `<td>${i.location?.type ? esc(String(i.location.type).replace(/_/g, " ")) : dash}</td>` },
+  { id: "unitcount", label: L("columns.incidents.unitcount"), width: 8, min: 90, show: false, cell: (i) => `<td>${(i.units || []).filter((u) => !isRemoved(u)).length}</td>` },
+  { id: "published", label: L("columns.incidents.published"), width: 10, min: 110, show: false, cell: (i) => `<td>${esc(String(i.publishStatus ?? "").replace(/_/g, " "))}</td>` },
+  { id: "contributors", label: L("columns.incidents.contributors"), width: 10, min: 110, show: false, cell: (i) => `<td>${(i.contributors || []).length}</td>` },
+  { id: "narrative", label: L("columns.incidents.narrative"), width: 24, min: 220, show: false, cell: (i) => { const l = latestLog(i, "NARRATIVE"); return `<td>${l ? esc(entryText(l)) : dash}</td>`; } },
+  { id: "lastlog", label: L("columns.incidents.lastlog"), width: 24, min: 220, show: false, cell: (i) => { const l = latestLog(i); return `<td>${l ? `<span class="sub">${esc(timeOnly(l.time))}</span> ${esc(entryText(l))}` : dash}</td>`; } },
+]);
+
+Tables.addSort("editList", Tables.incidentSorting);
+
+const listRowAttrs = (i) => {
+  const closed = i.status === "CLOSED";   // closed incidents can't be edited
+  return `class="click cat-${category(i)} ${i.status === "PENDING" ? "pending" : ""} ${closed ? "closed" : ""}" ${closed ? "" : `data-edit="${esc(i.id)}" tabindex="0"`}`;
+};
+
+// Status chips + search + count: same bar as the viewer's Incidents / Units pages.
+function listToolbar(shownCount) {
+  const counts = {};
   STATUSES.forEach((s) => { counts[s] = 0; });
   incidents.forEach((i) => { if (i.status in counts) counts[i.status]++; });
   const unitsOut = incidents.reduce((n, i) => n + (i.units || []).filter((u) => !isRemoved(u)).length, 0);
-  const tile = (key, label, n) => `
-    <button class="tile ${key} ${statusFilter === key ? "on" : ""}" data-status="${key}">
-      <span class="num">${n}</span><span class="lbl">${label}</span>
+  const chip = (key, label, n) => `
+    <button class="mini ${key} ${statusFilter === key ? "on" : ""}" data-status="${key}">
+      <span class="dot"></span><span class="n">${n}</span>${esc(label)}
     </button>`;
   return `
-    <div class="stats">
-      ${tile("ALL", "Total", counts.ALL)}
-      ${STATUSES.filter((s) => s !== "CLOSED" || counts.CLOSED).map((s) => tile(s, s, counts[s])).join("")}
-      <div class="tile UNITS"><span class="num">${unitsOut}</span><span class="lbl">Units out</span></div>
+    <div class="toolbar">
+      ${chip("ALL", L("common.total"), incidents.length)}
+      ${STATUSES.filter((s) => s !== "CLOSED" || counts.CLOSED).map((s) => chip(s, LX("incidentStatus", s), counts[s])).join("")}
+      <span class="mini static UNITS"><span class="dot"></span><span class="n">${unitsOut}</span>${LH("incidents.unitsOut")}</span>
+      ${Tables.tools("editList")}
+      <input id="incSearch" class="search" type="search" placeholder="${LH("incidents.searchPlaceholder")}" value="${esc(incSearch)}" autocomplete="off">
+      <span class="gray">${LH("common.countOf", { shown: shownCount, total: incidents.length })}</span>
+      <button class="btn primary" data-new>${LH("editor.newIncident")}</button>
     </div>`;
 }
 
 function renderList() {
+  const wasList = view === "list";   // a redraw of the list you're already on keeps your scroll position
+  const sx = window.scrollX, sy = window.scrollY;
+  const wrapScroll = [...document.querySelectorAll("#view .table-wrap")].map((w) => w.scrollLeft);
   view = "list";
+  const q = incSearch.trim().toLowerCase();
   const sorted = [...incidents]
     .filter((i) => statusFilter === "ALL" || i.status === statusFilter)
-    .sort((a, b) => b.time - a.time);
+    .filter((i) => {
+      if (!q) return true;
+      const { address, common } = splitLocation(i.location);
+      return [i.type?.name, i.status, i.id, address, common, i.location?.venue, ...(i.units || []).filter((u) => !isRemoved(u)).map(unitShort)]
+        .some((v) => String(v ?? "").toLowerCase().includes(q));
+    });
 
-  const rows = sorted.map((i) => {
-    const { address, common } = splitLocation(i.location);
-    const cat = category(i);
-    const chips = (i.units || []).filter((u) => !isRemoved(u)).map((u) => {
-      const a = latestAssignment(u);
-      return `<span class="chip" style="${styleAttr(a?.style)}" title="${a ? esc(a.status) : ""}"><b>${esc(unitShort(u))}</b>${a ? `<span class="st">${esc(cfg.statusShort[a.status] || a.status)}</span>` : ""}</span>`;
-    }).join("");
+  const empty = !loadedOnce ? L("common.loading") : !incidents.length ? L("incidents.noActive") : L("incidents.noMatch");
 
-    const closed = i.status === "CLOSED";   // closed incidents can't be edited
-    return `
-      <tr class="click cat-${cat} ${i.status === "PENDING" ? "pending" : ""} ${closed ? "closed" : ""}" ${closed ? "" : `data-edit="${esc(i.id)}" tabindex="0"`}>
-        <td>${statusPill(i.status)}</td>
-        <td>
-          <div class="typecell">
-            <span class="icon">${CATEGORY_ICON[cat]}</span>
-            <div><div class="tname">${esc(i.type?.name)}</div><div class="sub">${esc(ago(i.time))} · #${esc(i.id)}</div></div>
-          </div>
-        </td>
-        <td>${address ? esc(address) : '<span class="sub">—</span>'}</td>
-        <td>${esc(common)}</td>
-        <td><div class="chips">${chips}</div></td>
-        <td>${closed ? `<button class="btn small" data-reopen="${esc(i.id)}">↺ Re-open</button>` : `<button class="btn small" data-edit="${esc(i.id)}">✎ Edit</button>`}</td>
-      </tr>`;
-  }).join("");
-
-  const empty = !loadedOnce ? "Loading…" : incidents.length ? "No incidents with this status." : "No active incidents.";
+  // keep the search box focused (and the cursor where it was) while the list redraws
+  const a = document.activeElement;
+  const keep = a && a.id === "incSearch" ? [a.selectionStart, a.selectionEnd] : null;
 
   $("view").innerHTML = `
-    <div class="toolbar">
-      <span class="gray">Pick an incident to edit it, or create a new one.</span>
-      <button class="btn primary" data-new style="margin-left:auto">＋ New Incident</button>
-    </div>
-    ${statTiles()}
-    ${gridTable(LIST_COLS, rows, { minWidth: 900, empty })}`;
+    <div class="hint" style="margin:0 0 8px">${LH("editor.listHint")}</div>
+    ${listToolbar(sorted.length)}
+    ${Tables.table("editList", sorted, listRowAttrs, { empty })}`;
+
+  if (wasList) {
+    document.querySelectorAll("#view .table-wrap").forEach((w, i) => { if (wrapScroll[i]) w.scrollLeft = wrapScroll[i]; });
+    if (window.scrollY !== sy || window.scrollX !== sx) window.scrollTo(sx, sy);
+  }
+
+  if (keep) {
+    const el2 = $("incSearch");
+    if (el2) { el2.focus(); el2.setSelectionRange(keep[0], keep[1]); }
+  }
 }
 
 $("view").addEventListener("click", (e) => {
@@ -855,6 +882,16 @@ $("view").addEventListener("click", (e) => {
   if (ed) location.hash = `edit=${ed.dataset.edit}`;
 });
 
+$("view").addEventListener("input", (e) => {
+  if (view === "list" && e.target.id === "incSearch") { incSearch = e.target.value; renderList(); }
+});
+
+// A table setting changed (columns shown/moved/resized, menu opened): redraw whichever table is on screen
+Tables.onChange = () => {
+  if (view === "list") renderList();
+  else if (repaintNarrative) repaintNarrative();
+};
+
 $("view").addEventListener("keydown", (e) => {
   if (view !== "list" || (e.key !== "Enter" && e.key !== " ")) return;
   const ed = e.target.closest("tr[data-edit]");
@@ -866,7 +903,7 @@ $("view").addEventListener("keydown", (e) => {
 function openForm(r) {
   if (!cfg.loaded || !loadedOnce) {
     view = "loading";
-    $("view").replaceChildren(el("div", { class: "group gray" }, "Loading…"));
+    $("view").replaceChildren(el("div", { class: "group gray" }, L("common.loading")));
     return;
   }
   if (r.name === "new") { buildCreateForm(); return; }
@@ -875,9 +912,9 @@ function openForm(r) {
   if (!inc) {
     view = "form";
     $("view").replaceChildren(el("div", { class: "page" }, el("div", { class: "group notfound" },
-      el("div", { class: "big" }, "Incident Not Found"),
-      el("p", {}, `Incident ${r.id} is not in the active incident list. It may have been closed, or the link may be wrong.`),
-      el("button", { class: "btn", onclick: () => { location.hash = "list"; } }, "‹ Back to Incidents"))));
+      el("div", { class: "big" }, L("notFound.incidentTitle")),
+      el("p", {}, L("notFound.incidentBody", { id: r.id })),
+      el("button", { class: "btn", onclick: () => { location.hash = "list"; } }, L("notFound.backToIncidents")))));
     return;
   }
   buildEditPage(inc);
@@ -888,23 +925,23 @@ function openForm(r) {
 function buildCreateForm() {
   view = "form";
 
-  const typeCombo = makeCombo({ options: cfg.types, value: cfg.defaultType, placeholder: "Search incident types…", onChange: () => update() });
+  const typeCombo = makeCombo({ options: cfg.types, value: cfg.defaultType, placeholder: L("editor.typeSearch"), onChange: () => update() });
   const locEditor = makeLocationEditor({ onChange: () => update() });
-  const tsInput = el("input", { class: "text", type: "text", placeholder: "YYYY-MM-DD HH:MM:SS", oninput: () => update() });
-  const tsNow = el("button", { class: "btn small", type: "button", onclick: () => { tsInput.value = fmtTs(Math.floor(Date.now() / 1000)); update(); } }, "Now");
-  const narrative = el("input", { class: "text", type: "text", placeholder: "Initial narrative (optional)", oninput: () => update() });
+  const tsInput = el("input", { class: "text", type: "text", placeholder: L("editor.timestampFormat"), oninput: () => update() });
+  const tsNow = el("button", { class: "btn small", type: "button", onclick: () => { tsInput.value = fmtTs(Math.floor(Date.now() / 1000)); update(); } }, L("editor.now"));
+  const narrative = el("input", { class: "text", type: "text", placeholder: L("create.narrativePlaceholder"), oninput: () => update() });
 
   // validation messages float over the page, so they never push anything around
   const errBox = el("div", { class: "formerr floating", hidden: true });
   const summary = el("div", { class: "grow" });
   const preview = el("pre", {});
-  const saveBtn = el("button", { class: "btn primary", type: "button" }, "Create Incident");
-  const resetBtn = el("button", { class: "btn", type: "button", onclick: () => buildCreateForm() }, "Reset");
+  const saveBtn = el("button", { class: "btn primary", type: "button" }, L("create.submit"));
+  const resetBtn = el("button", { class: "btn", type: "button", onclick: () => buildCreateForm() }, L("create.reset"));
 
   // units
   const rows = [];
   const unitsBox = el("div", {});
-  const addUnit = makeCombo({ options: cfg.unitOptions, allowCustom: true, placeholder: "Add a unit…", compact: true, onCommit: () => addPair.st.focus() });
+  const addUnit = makeCombo({ options: cfg.unitOptions, allowCustom: true, placeholder: L("editor.addUnit"), compact: true, onCommit: () => addPair.st.focus() });
   const addPair = statusPair({ onStatusCommit: () => addPair.sec.focus(), onSecCommit: () => addRow() });
 
   function paintUnits() {
@@ -914,7 +951,7 @@ function buildCreateForm() {
         el("div", { class: "uname" }, el("b", {}, row.short), el("span", { class: "gray" }, row.long)),
         row.pair.st.el,
         row.pair.sec.el,
-        el("button", { class: "btn small", type: "button", onclick: () => { rows.splice(rows.indexOf(row), 1); paintUnits(); update(); } }, "Remove")));
+        el("button", { class: "btn small", type: "button", onclick: () => { rows.splice(rows.indexOf(row), 1); paintUnits(); update(); } }, L("editor.remove"))));
     });
   }
 
@@ -924,10 +961,10 @@ function buildCreateForm() {
     const known = cfg.unitOptions.find((u) => u.value.toLowerCase() === typed.toLowerCase());
     const short = known ? known.value : typed;
     if (rows.some((r) => r.short.toLowerCase() === short.toLowerCase())) {
-      toast(`${short} is already in the list.`, "error");
+      toast(L("create.unitDup", { unit: short }), "error");
       return;
     }
-    if (!addPair.st.valid()) { toast("That unit status isn't in the list.", "error"); return; }
+    if (!addPair.st.valid()) { toast(L("editor.unitStatusBad"), "error"); return; }
     const pair = statusPair({ status: addPair.st.get(), secondary: addPair.sec.get(), onChange: () => update() });
     rows.push({ short, long: cfg.unitLong[short] || "", pair });
     addUnit.set("");
@@ -943,14 +980,14 @@ function buildCreateForm() {
     const errors = [];
 
     const t = typeCombo.get();
-    if (!typeCombo.valid()) errors.push("Type must be chosen from the list.");
-    else if (!t) errors.push("Pick an incident type.");
+    if (!typeCombo.valid()) errors.push(L("create.errTypeList"));
+    else if (!t) errors.push(L("create.errTypePick"));
     else p.type = t;                                   // the only required field
 
     if (rows.length) {
       p.units = [];
       for (const r of rows) {
-        if (!r.pair.st.valid()) { errors.push(`Unknown status for ${r.short}.`); continue; }
+        if (!r.pair.st.valid()) { errors.push(L("create.errStatus", { unit: r.short })); continue; }
         p.units.push(unitItem(r.short, r.pair.st.get(), r.pair.sec.get()));
       }
     }
@@ -958,7 +995,7 @@ function buildCreateForm() {
     const ts = tsInput.value.trim();
     if (ts) {
       const s = apiTs(ts);
-      if (!s) errors.push("Timestamp must look like 2026-11-21 17:41:00 (24-hour).");
+      if (!s) errors.push(L("editor.errTimestamp"));
       else p.timestamp = s;
     }
 
@@ -981,7 +1018,7 @@ function buildCreateForm() {
     errBox.hidden = !errors.length;
     errBox.textContent = errors.join(" ");
     saveBtn.disabled = errors.length > 0 || !p.type;
-    summary.textContent = `Will send: ${Object.keys(p).join(", ") || "nothing yet"}${locBody ? " + location" : ""}`;
+    summary.textContent = L("create.willSend", { fields: Object.keys(p).join(", ") || L("create.willSendNothing"), location: locBody ? L("create.willSendLocation") : "" });
     preview.textContent = `POST ${CREATE_PATH}\n${JSON.stringify(p, null, 2)}`
       + (locBody ? `\n\nthen PATCH /api/incidents/{new id}/location\n${JSON.stringify(locBody, null, 2)}` : "");
   }
@@ -994,7 +1031,7 @@ function buildCreateForm() {
     try {
       const before = new Set(incidents.map((i) => String(i.id)));
       const res = await request(CREATE_PATH, { method: "POST", json: p, auth: true });
-      toast("Incident created.");
+      toast(L("create.created"));
       incidents = await request("/api/incidents");
 
       // find the new incident: use the response if it has a numeric id, otherwise the one that just appeared
@@ -1007,13 +1044,13 @@ function buildCreateForm() {
       }
 
       if (locBody) {
-        if (!nid) toast("Incident created, but I couldn't tell which one it is, so the location wasn't set. Set it from the edit page.", "error");
+        if (!nid) toast(L("create.createdUnknown"), "error");
         else {
           try {
             await request(`/api/incidents/${nid}/location`, { method: "PATCH", json: locBody, auth: true });
             incidents = await request("/api/incidents");
           } catch (ex) {
-            toast(`Incident created, but the location wasn't set: ${ex.message}`, "error");
+            toast(L("create.createdNoLocation", { message: ex.message }), "error");
           }
         }
       }
@@ -1028,25 +1065,25 @@ function buildCreateForm() {
 
   const page = el("div", { class: "page" },
     el("div", { class: "subhead" },
-      el("button", { class: "back", onclick: () => { location.hash = "list"; } }, "‹ Incidents"),
-      el("span", { class: "gray" }, "New incident")),
-    el("div", { class: "page-title" }, el("div", { class: "big orange" }, "Create Incident")),
+      el("button", { class: "back", onclick: () => { location.hash = "list"; } }, L("editor.backToList")),
+      el("span", { class: "gray" }, L("create.crumb"))),
+    el("div", { class: "page-title" }, el("div", { class: "big orange" }, L("create.title"))),
 
-    group("Incident",
-      frow("Type", typeCombo.el, "Required. Starts as the new-incident type; type to search."),
-      frow("Timestamp", el("div", { class: "inline" }, tsInput, tsNow), "Leave blank for the current time. 24-hour, your local time."),
-      frow("Initial Narrative", narrative)),
+    group(L("create.groupIncident"),
+      frow(L("editor.type"), typeCombo.el, L("create.typeHint")),
+      frow(L("editor.timestamp"), el("div", { class: "inline" }, tsInput, tsNow), L("create.timestampHint")),
+      frow(L("create.initialNarrative"), narrative)),
 
-    group("Location (optional)",
+    group(L("create.groupLocation"),
       locEditor.el,
-      el("div", { class: "hint" }, "Set right after the incident is created. Needs the CHANGE_LOCATION permission (USE_CUSTOM_LOCATION for the custom type).")),
+      el("div", { class: "hint" }, L("create.locationHint"))),
 
-    group("Units",
+    group(L("editor.groupUnits"),
       unitsBox,
-      el("div", { class: "add-unit-row" }, addUnit.el, addPair.st.el, addPair.sec.el, el("button", { class: "btn small", type: "button", onclick: addRow }, "Add")),
-      el("div", { class: "hint" }, "Sent as e.g. 101, 101:ENR or 101:LEF>LGHM. The status and secondary are optional, and the secondary can be any text.")),
+      el("div", { class: "add-unit-row" }, addUnit.el, addPair.st.el, addPair.sec.el, el("button", { class: "btn small", type: "button", onclick: addRow }, L("editor.add"))),
+      el("div", { class: "hint" }, L("create.unitsHint"))),
 
-    el("details", { class: "preview" }, el("summary", {}, "Request preview"), preview),
+    el("details", { class: "preview" }, el("summary", {}, L("create.preview")), preview),
     errBox,
     el("div", { class: "savebar" }, summary, resetBtn, saveBtn));
 
@@ -1071,7 +1108,7 @@ function buildEditPage(inc) {
   let base = snapshot();            // what the server had the last time we synced
 
   // Send one change (PATCH), then reload so the page shows what the server now has.
-  async function send(body, okMsg = "Saved", sub = "") {
+  async function send(body, okMsg = L("editor.saved"), sub = "") {
     try {
       await request(path + sub, { method: "PATCH", json: body, auth: true });
       toast(okMsg);
@@ -1096,9 +1133,9 @@ function buildEditPage(inc) {
   };
 
   const typeCombo = makeCombo({
-    options: cfg.types, value: base.type, placeholder: "Search incident types…",
+    options: cfg.types, value: base.type, placeholder: L("editor.typeSearch"),
     onChange: flagAll,
-    onCommit: (v) => { if (v && v !== base.type) send({ type: v }, "Type updated"); },
+    onCommit: (v) => { if (v && v !== base.type) send({ type: v }, L("editor.typeUpdated")); },
     onCancel: () => { typeCombo.set(base.type); flagAll(); },
   });
 
@@ -1111,7 +1148,7 @@ function buildEditPage(inc) {
   const disarm = () => {
     confirming = false;
     clearTimeout(confirmTimer);
-    closeBtn.textContent = "Close Incident";
+    closeBtn.textContent = L("editor.closeIncident");
     closeBtn.classList.remove("armed");
   };
   const closeBtn = el("button", {
@@ -1120,7 +1157,7 @@ function buildEditPage(inc) {
     onclick: async () => {
       if (!confirming) {           // first click arms it, a second click confirms
         confirming = true;
-        closeBtn.textContent = "Click again to close";
+        closeBtn.textContent = L("editor.clickAgain");
         closeBtn.classList.add("armed");
         confirmTimer = setTimeout(disarm, 4000);
         return;
@@ -1129,7 +1166,7 @@ function buildEditPage(inc) {
       closeBtn.disabled = true;
       try {
         const res = await request(`${path}/status`, { method: "PATCH", auth: true });
-        toast(`Incident ${res?.incident ?? id} is now ${res?.newStatus ?? "updated"}.`);
+        toast(L("editor.nowStatus", { id: res?.incident ?? id, status: res?.newStatus ?? L("editor.statusUpdatedWord") }));
         incidents = await request("/api/incidents");
         if (String(res?.newStatus).toUpperCase() === "CLOSED") location.hash = "list";
         else apply();
@@ -1138,23 +1175,23 @@ function buildEditPage(inc) {
       }
       closeBtn.disabled = false;
     },
-  }, "Close Incident");
+  }, L("editor.closeIncident"));
 
   // A closed incident is locked. The only thing you can do is re-open it, with a reason:
   // the status is toggled back, then "Reopen Reason: <text>" is added as a narrative.
-  const reopenBtn = el("button", { class: "btn small", type: "button", onclick: () => openReopen() }, "↺ Re-open");
+  const reopenBtn = el("button", { class: "btn small", type: "button", onclick: () => openReopen() }, L("editor.reopen"));
   const reasonInput = el("input", {
-    class: "text", type: "text", placeholder: "Reason for re-opening (required)",
+    class: "text", type: "text", placeholder: L("editor.reasonPlaceholder"),
     onkeydown: (e) => {
       if (e.key === "Enter") { e.preventDefault(); doReopen(); }
       else if (e.key === "Escape") closeReopen();
     },
   });
-  const reasonConfirm = el("button", { class: "btn primary small", type: "button", onclick: () => doReopen() }, "Confirm Re-open");
-  const reasonCancel = el("button", { class: "btn small", type: "button", onclick: () => closeReopen() }, "Cancel");
+  const reasonConfirm = el("button", { class: "btn primary small", type: "button", onclick: () => doReopen() }, L("editor.confirmReopen"));
+  const reasonCancel = el("button", { class: "btn small", type: "button", onclick: () => closeReopen() }, L("editor.cancel"));
   const reasonRow = el("div", { class: "reopen-row", hidden: true }, reasonInput, reasonConfirm, reasonCancel);
   const lockNote = el("div", { class: "locknote", hidden: true, "data-keep": "" },
-    el("div", { class: "lock-line" }, el("span", {}, "🔒 This incident is closed and can't be edited."), reopenBtn),
+    el("div", { class: "lock-line" }, el("span", {}, L("editor.closedLocked")), reopenBtn),
     reasonRow);
 
   function openReopen() { reopenBtn.hidden = true; reasonRow.hidden = false; reasonInput.focus(); }
@@ -1162,17 +1199,17 @@ function buildEditPage(inc) {
 
   async function doReopen() {
     const reason = reasonInput.value.trim();
-    if (!reason) { toast("Enter a reason for re-opening.", "error"); reasonInput.focus(); return; }
+    if (!reason) { toast(L("editor.errReason"), "error"); reasonInput.focus(); return; }
     reasonConfirm.disabled = true;
     try {
       const res = await request(`${path}/status`, { method: "PATCH", auth: true });
-      if (String(res?.newStatus).toUpperCase() === "CLOSED") throw new Error("The incident is still closed. Nothing was changed.");
-      toast(`Incident ${res?.incident ?? id} re-opened.`);
+      if (String(res?.newStatus).toUpperCase() === "CLOSED") throw new Error(L("editor.stillClosed"));
+      toast(L("editor.reopened", { id: res?.incident ?? id }));
       // separate request: the reason goes into the narrative
       try {
-        await request(path, { method: "PATCH", json: { narrative: `Reopen Reason: ${reason}` }, auth: true });
+        await request(path, { method: "PATCH", json: { narrative: L("editor.reopenReasonPrefix", { reason }) }, auth: true });
       } catch (ex) {
-        toast(`Re-opened, but the reason wasn't saved: ${ex.message}`, "error");
+        toast(L("editor.reasonNotSaved", { message: ex.message }), "error");
       }
       closeReopen();
       await pull().catch(() => {});
@@ -1202,37 +1239,37 @@ function buildEditPage(inc) {
     const t = tsInput.value.trim();
     if (!t || t === base.ts) return;
     const s = apiTs(t);
-    if (!s) { toast("Timestamp must look like 2026-11-21 17:41:00 (24-hour).", "error"); return; }
-    send({ timestamp: s }, "Timestamp updated");
+    if (!s) { toast(L("editor.errTimestamp"), "error"); return; }
+    send({ timestamp: s }, L("editor.timestampUpdated"));
   };
   const tsInput = el("input", {
-    class: "text", type: "text", value: base.ts, placeholder: "YYYY-MM-DD HH:MM:SS",
+    class: "text", type: "text", value: base.ts, placeholder: L("editor.timestampFormat"),
     oninput: flagAll,
     onkeydown: (e) => {
       if (e.key === "Enter") { e.preventDefault(); commitTs(); }
       else if (e.key === "Escape") { tsInput.value = base.ts; flagAll(); }
     },
   });
-  const tsNow = el("button", { class: "btn small", type: "button", onclick: () => { tsInput.value = fmtTs(Math.floor(Date.now() / 1000)); commitTs(); } }, "Now");
+  const tsNow = el("button", { class: "btn small", type: "button", onclick: () => { tsInput.value = fmtTs(Math.floor(Date.now() / 1000)); commitTs(); } }, L("editor.now"));
 
-  const pub = el("input", { type: "checkbox", onchange: () => send({ published: pub.checked }, pub.checked ? "Published" : "Unpublished") });
+  const pub = el("input", { type: "checkbox", onchange: () => send({ published: pub.checked }, L(pub.checked ? "editor.published" : "editor.unpublished")) });
   pub.checked = cur.publishStatus === "PUBLISHED";
 
   // ----- location (applies as a whole: Enter in a field, or the Update Location button) -----
   let baseLoc = locSigOf(cur.location);
   const locState = el("span", { class: "hint" });
-  const locApply = el("button", { class: "btn primary small", type: "button", disabled: true, onclick: () => applyLocation() }, "Update Location");
+  const locApply = el("button", { class: "btn primary small", type: "button", disabled: true, onclick: () => applyLocation() }, L("editor.updateLocation"));
   const locEditor = makeLocationEditor({ initial: cur.location, onChange: () => updateLocState(), onEnter: () => applyLocation() });
-  const locGroup = group("Location",
+  const locGroup = group(L("editor.groupLocation"),
     locEditor.el,
     el("div", { class: "loc-actions" }, locApply, locState),
-    el("div", { class: "hint" }, "Needs the CHANGE_LOCATION permission (USE_CUSTOM_LOCATION for the custom type). Asterisk (*) = required."));
+    el("div", { class: "hint" }, L("editor.locationHint")));
 
   function locDirty() { return locEditor.sig() !== baseLoc; }
   function updateLocState() {
     const dirty = locDirty();
     if (cur.status !== "CLOSED") locApply.disabled = !dirty;
-    locState.textContent = dirty ? "Unapplied changes — press Enter in a field, or click Update Location." : "";
+    locState.textContent = dirty ? L("editor.unapplied") : "";
     locGroup.classList.toggle("dirty-group", dirty);
   }
   async function applyLocation() {
@@ -1241,7 +1278,7 @@ function buildEditPage(inc) {
     if (errors.length) { toast(errors[0], "error"); return; }
     const r = locEditor.read();
     locApply.disabled = true;
-    await send({ data: r.data, type: r.type, commonName: r.commonName, venue: r.venue }, "Location updated", "/location");
+    await send({ data: r.data, type: r.type, commonName: r.commonName, venue: r.venue }, L("editor.locationUpdated"), "/location");
     updateLocState();
   }
 
@@ -1257,7 +1294,7 @@ function buildEditPage(inc) {
     unitSig = sigOf(cur);
     unitsBox.replaceChildren();
     const list = cur.units || [];
-    if (!list.length) unitsBox.append(el("div", { class: "gray", style: "padding:4px 0" }, "No units on this incident."));
+    if (!list.length) unitsBox.append(el("div", { class: "gray", style: "padding:4px 0" }, L("editor.noUnits")));
     list.forEach((u) => {
       const a = latestAssignment(u);
       const short = unitShort(u);
@@ -1273,9 +1310,9 @@ function buildEditPage(inc) {
         const s = pair.st.get();
         const c = pair.sec.get();
         if (!s) return;
-        if (!pair.st.valid()) { toast("That unit status isn't in the list.", "error"); return; }
+        if (!pair.st.valid()) { toast(L("editor.unitStatusBad"), "error"); return; }
         if (s === origStatus && c === origSec) return;
-        send({ units: [unitItem(short, s, c)] }, `${short} updated`);
+        send({ units: [unitItem(short, s, c)] }, L("editor.unitUpdated", { unit: short }));
       };
       const pair = statusPair({
         status: origStatus, secondary: origSec, onChange: mark, onStatusCommit: commit, onSecCommit: commit,
@@ -1283,8 +1320,8 @@ function buildEditPage(inc) {
       });
 
       const btn = removed
-        ? el("button", { class: "btn small", type: "button", onclick: () => send({ units: [`${short}:${cfg.addShort}`] }, `${short} re-added`) }, "Re-add")
-        : el("button", { class: "btn small", type: "button", onclick: () => send({ units: [`${short}:${cfg.removeShort}`] }, `${short} removed`) }, "Remove");
+        ? el("button", { class: "btn small", type: "button", onclick: () => send({ units: [`${short}:${cfg.addShort}`] }, L("editor.unitReadded", { unit: short })) }, L("editor.readd"))
+        : el("button", { class: "btn small", type: "button", onclick: () => send({ units: [`${short}:${cfg.removeShort}`] }, L("editor.unitRemoved", { unit: short })) }, L("editor.remove"));
 
       unitsBox.append(el("div", { class: "unit-edit-row" + (removed ? " removed" : "") },
         el("div", { class: "uname" }, el("b", {}, short), el("span", { class: "gray" }, cfg.unitLong[short] || "")),
@@ -1294,16 +1331,16 @@ function buildEditPage(inc) {
     });
   }
 
-  const addUnit = makeCombo({ options: cfg.unitOptions, allowCustom: true, placeholder: "Add a unit…", compact: true, onCommit: () => addPair.st.focus() });
+  const addUnit = makeCombo({ options: cfg.unitOptions, allowCustom: true, placeholder: L("editor.addUnit"), compact: true, onCommit: () => addPair.st.focus() });
   const addPair = statusPair({ onStatusCommit: () => addPair.sec.focus(), onSecCommit: () => addNow() });
   async function addNow() {
     const typed = addUnit.get();
     if (!typed) return;
-    if (!addPair.st.valid()) { toast("That unit status isn't in the list.", "error"); return; }
+    if (!addPair.st.valid()) { toast(L("editor.unitStatusBad"), "error"); return; }
     const known = cfg.unitOptions.find((u) => u.value.toLowerCase() === typed.toLowerCase());
     const short = known ? known.value : typed;
     if ((cur.units || []).some((u) => unitShort(u).toLowerCase() === short.toLowerCase() && !isRemoved(u))) {
-      toast(`${short} is already on this incident — change its status in the list above.`, "error");
+      toast(L("editor.unitOnIncident", { unit: short }), "error");
       return;
     }
     if (await send({ units: [unitItem(short, addPair.st.get(), addPair.sec.get())] }, `${short} added`)) {
@@ -1316,23 +1353,25 @@ function buildEditPage(inc) {
 
   // ----- narrative: type, press Enter, it is sent right away -----
   const narrInput = el("input", {
-    class: "text", type: "text", placeholder: "Add a narrative entry — press Enter to send",
+    class: "text", type: "text", placeholder: L("editor.narrativePlaceholder"),
     onkeydown: async (e) => {
       if (e.key !== "Enter") return;
       e.preventDefault();
       const text = narrInput.value.trim();
       if (!text) return;
       narrInput.disabled = true;
-      const ok = await send({ narrative: text }, "Narrative added");
+      const ok = await send({ narrative: text }, L("editor.narrativeAdded"));
       narrInput.disabled = false;
       if (ok) narrInput.value = "";
       narrInput.focus();
     },
   });
   const narrTable = el("div", {});
+  const narrTools = el("span", {});
   repaintNarrative = () => {
     const list = (cur.log || []).filter((l) => l.type === "NARRATIVE");
-    narrTable.innerHTML = gridTable(ENTRY_COLS, entryRows(list), { minWidth: 720, empty: "No narrative entries yet." });
+    narrTools.innerHTML = Tables.tools("narrative");
+    narrTable.innerHTML = Tables.entryTable("narrative", list, { empty: L("editor.noNarrative") });
   };
 
   // ----- keep the page in step with the server -----
@@ -1349,7 +1388,7 @@ function buildEditPage(inc) {
     base = nb;
     statusBox.innerHTML = statusPill(cur.status);
     pub.checked = cur.publishStatus === "PUBLISHED";
-    title.textContent = `Edit ${nb.type || "Incident"}`;
+    title.textContent = L("editor.editTitle", { type: nb.type || L("editor.incidentFallback") });
     flagAll();
 
     // location: follow the server unless you've changed something
@@ -1366,33 +1405,33 @@ function buildEditPage(inc) {
 
   const page = el("div", { class: "page" },
     el("div", { class: "subhead", "data-keep": "" },
-      el("button", { class: "back", onclick: () => { location.hash = "list"; } }, "‹ Incidents"),
-      el("span", { class: "gray" }, `Incident #${id}`),
-      el("a", { class: "link", href: `index.html#incident=${id}`, target: "_blank", rel: "noopener" }, "View in viewer ↗")),
+      el("button", { class: "back", onclick: () => { location.hash = "list"; } }, L("editor.backToList")),
+      el("span", { class: "gray" }, L("editor.crumbIncident", { id })),
+      el("a", { class: "link", href: `index.html#incident=${id}`, target: "_blank", rel: "noopener" }, L("editor.viewInViewer"))),
     el("div", { class: "page-title" }, title),
-    el("div", { class: "live-note" }, "Live edit — changes are sent the moment you pick a value or press Enter. An orange outline means it's typed but not applied yet (Esc undoes it)."),
+    el("div", { class: "live-note" }, L("editor.liveNote")),
     lockNote,
 
-    group("Details",
-      frow("Type", typeCombo.el),
-      frow("Status", el("div", { class: "inline" }, statusBox, closeBtn), "Status can't be edited. Closing is final — a closed incident can't be edited."),
-      frow("Published", el("label", { class: "check" }, pub, "Published")),
-      frow("Timestamp", el("div", { class: "inline" }, tsInput, tsNow))),
+    group(L("editor.groupDetails"),
+      frow(L("editor.type"), typeCombo.el),
+      frow(L("editor.status"), el("div", { class: "inline" }, statusBox, closeBtn), L("editor.statusHint")),
+      frow(L("editor.publishedLabel"), el("label", { class: "check" }, pub, L("editor.publishedLabel"))),
+      frow(L("editor.timestamp"), el("div", { class: "inline" }, tsInput, tsNow))),
 
     locGroup,
 
-    group("Units",
+    group(L("editor.groupUnits"),
       unitsBox,
-      el("div", { class: "add-unit-row" }, addUnit.el, addPair.st.el, addPair.sec.el, el("button", { class: "btn small", type: "button", onclick: addNow }, "Add")),
-      el("div", { class: "hint" }, "Change a unit's status or secondary and press Enter. The secondary can be any text. Remove sends REM.")),
+      el("div", { class: "add-unit-row" }, addUnit.el, addPair.st.el, addPair.sec.el, el("button", { class: "btn small", type: "button", onclick: addNow }, L("editor.add"))),
+      el("div", { class: "hint" }, L("editor.unitsHint"))),
 
     el("div", { class: "group flush" },
-      el("h3", { class: "group-title" }, "Narrative"),
+      el("h3", { class: "group-title" }, el("span", {}, L("editor.narrativeTitle")), narrTools),
       el("div", { class: "narr-add" }, narrInput),
       narrTable));
 
   $("view").replaceChildren(page);
-  title.textContent = `Edit ${base.type || "Incident"}`;
+  title.textContent = L("editor.editTitle", { type: base.type || L("editor.incidentFallback") });
   paintUnits();
   repaintNarrative();
   flagAll();
@@ -1419,17 +1458,26 @@ async function refresh() {
 
     $("error").hidden = true;
     $("live").className = "live ok";
-    $("updated").textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })}`;
+    $("updated").textContent = L("status.updated", { time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }) });
   } catch (err) {
     $("error").hidden = false;
-    $("error").textContent = `Could not refresh: ${err.message}. Retrying…`;
+    $("error").textContent = L("status.couldNotRefresh", { message: err.message });
     $("live").className = "live bad";
   } finally {
     busy = false;
   }
 }
 
-window.addEventListener("hashchange", () => { window.scrollTo(0, 0); showView(); });
+// Coming back to the list (‹ Incidents or the browser's back button) returns you to where you were.
+history.scrollRestoration = "manual";
+let listY = 0, prevRouteName = route().name;
+window.addEventListener("hashchange", () => {
+  const leaving = prevRouteName, now = route().name;
+  if (leaving === "list") listY = window.scrollY;
+  prevRouteName = now;
+  showView();
+  window.scrollTo(0, leaving !== "list" && now === "list" ? listY : 0);
+});
 
 showView();
 refresh();

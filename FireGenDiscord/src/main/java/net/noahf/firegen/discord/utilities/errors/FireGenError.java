@@ -8,12 +8,12 @@ public class FireGenError extends RuntimeException {
     private final ErrorCode errorCode;
 
     public FireGenError(ErrorCode errorCode, String message) {
-        super(message + " (EC" + errorCode.getCode() + ")");
+        super(errorCode.name() + ": " + message + " (code " + errorCode.getCode() + ")");
         this.errorCode = errorCode;
     }
 
     public FireGenError(ErrorCode errorCode, String message, Throwable cause) {
-        super(message + " (EC" + errorCode.getCode() + ")", cause);
+        super(errorCode.name() + ": " + message + " (code " + errorCode.getCode() + ")", cause);
         this.errorCode = errorCode;
     }
 

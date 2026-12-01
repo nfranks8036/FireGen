@@ -1,0 +1,30 @@
+{
+  "_readme": "Edit this file, save it, then refresh the page. Keys starting with an underscore are notes and are ignored. Anything you leave out uses the built-in default. Must be valid JSON: double quotes, no trailing commas.",
+  "_language": "Which language file in the lang folder to use, without .json (e.g. \"en-us\" uses lang/en-us.json). All on-screen text, plus the branding (heading, footer, page titles, accent colour), lives in that file.",
+  "language": "en-us",
+  "_languages": "Languages the user can switch between from the top bar (shown only when there are two or more). List the file names from the lang folder, without .json. Each file's meta.language is its display name. The user's pick is remembered in their browser; \"language\" above is the default.",
+  "languages": [
+    "en-us", "en-pt"
+  ],
+  "_apiBase": "Where your API lives. Leave empty (\"\") if the pages are served from the same host as the API. A missing http:// is added for you.",
+  "apiBase": "127.0.0.1:8080",
+  "_configPrefix": "Folder name used in config file paths, e.g. MontCo/units.json",
+  "configPrefix": "MontCo",
+  "_userNameField": "Which field of /api/users/<id> is shown as the username, e.g. \"name\" or \"login\".",
+  "userNameField": "name",
+  "_refreshMs": "How often the pages re-pull data, in milliseconds (minimum 1000).",
+  "refreshMs": 5000,
+  "_createPath": "Editor only: the endpoint used to create an incident.",
+  "createPath": "/api/incidents/create",
+  "_links": "Links between the two pages. Set showEditorLink to false to hide the 'Editor' link on the viewer.",
+  "showEditorLink": true,
+  "editorUrl": "editor.html",
+  "viewerUrl": "index.html",
+  "_logTypeHues": "Colour (hue, 0-359) of log entry tags by type. Any type not listed gets a colour worked out from its name automatically.",
+  "logTypeHues": {
+    "STATUS": 5,
+    "UPDATE": 40,
+    "UNIT": 140,
+    "NARRATIVE": 210
+  }
+}

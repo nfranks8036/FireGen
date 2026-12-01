@@ -143,7 +143,7 @@ public class EditUnits implements ButtonAction, StringDropdownAction {
      */
     @Override
     public void execute(ActionsContext ctx, FireGenUser<?> user, ButtonInteractionEvent event) {
-        if (!this.checkUserPermission(event.getUser(), Permission.CHANGE_UNITS)) {
+        if (!this.checkUserPermission(event.getUser(), Permission.EDIT_ASSIGNMENT_UNIT_STATUS)) {
             DiscordMessages.error(event, "You don't have permission to change unit statuses on an incident.");
             return;
         }
@@ -260,14 +260,17 @@ public class EditUnits implements ButtonAction, StringDropdownAction {
         }
     }
 
-    public ServiceResponse<?> onSubmit(Incident incidentValue, FireGenUser<?> user, @Nullable EditUnits.UnitsChangeInput inputUnits) {
-        if (!user.hasPermission(Permission.CHANGE_UNITS)) {
+    public ServiceResponse<?> onSubmit(Incident incidentValue, FireGenUser<?> user, @Nullable EditUnits.UnitsChangeInput input) {
+        if (!user.hasPermission(Permission.EDIT_ASSIGNMENT_UNIT_STATUS)) {
             return ServiceResponse.fail(user, ErrorCode.NO_PERMISSION, "You don't have permission to change unit statuses on an incident.");
         }
 
-        UnitsChangeInput input = (inputUnits == null ? selectedUnits.get(user) : inputUnits);
         if (input == null) {
-            return ServiceResponse.fail(user, ErrorCode.NOT_CURRENTLY_EDITING, "You are not currently editing incident units.");
+            input = selectedUnits.get(user);
+        }
+
+        if (input == null) {
+            return ServiceResponse.fail(user, ErrorCode.NOT_CURRENTLY_EDITING, "You are not currently editing the incident's units.");
         }
 
         IncidentImpl incident = (IncidentImpl) incidentValue;

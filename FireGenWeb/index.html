@@ -7,18 +7,21 @@
   <title>Incidents</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-page="viewer">
   <header class="topbar">
+    <div class="topleft">
+    <span id="brand" class="brand" hidden></span>
     <nav id="tabs" class="tabs">
-      <button data-view="incidents">Incidents</button>
-      <button data-view="units">Units</button>
-      <button data-view="maps">Maps</button>
+      <button data-view="incidents" data-lang="nav.incidents">Incidents</button>
+      <button data-view="units" data-lang="nav.units">Units</button>
+      <button data-view="maps" data-lang="nav.maps">Maps</button>
     </nav>
+    </div>
     <div class="status">
-      <a class="editlink" href="editor.html">Editor ✎</a>
+      <a id="editlink" class="editlink" href="editor.html" data-lang="nav.editor">Editor ✎</a>
       <span id="place"></span>
-      <span id="updated">Loading…</span>
-      <span id="live" class="live" title="Connection status"></span>
+      <span id="updated" data-lang="common.loading">Loading…</span>
+      <span id="live" class="live" title="Connection status" data-lang-title="status.connection"></span>
     </div>
   </header>
 
@@ -26,6 +29,10 @@
 
   <main id="view"></main>
 
+  <footer id="footer" class="footer" hidden></footer>
+
+  <script src="settings.js"></script>
+  <script src="tables.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

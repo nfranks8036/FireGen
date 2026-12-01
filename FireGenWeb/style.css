@@ -14,6 +14,10 @@
 
 body {
   margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -39,6 +43,11 @@ body {
   border-bottom: 1px solid var(--line);
 }
 
+.topleft { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.brand { font-weight: 700; font-size: 1.1em; color: var(--text); align-self: center; padding-bottom: 2px; }
+.brand[hidden], .footer[hidden] { display: none; }
+.footer { flex: none; text-align: center; color: var(--label); font-size: .85em; padding: 24px 16px 32px; }
+
 .tabs { display: flex; gap: 4px; }
 .tabs button {
   font: inherit;
@@ -52,6 +61,17 @@ body {
 }
 .tabs button:hover { color: var(--text); }
 .tabs button.on { color: var(--text); border-bottom-color: var(--orange); }
+
+.langpick {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: .15em .4em;
+  cursor: pointer;
+}
+.langpick:focus { outline: none; border-color: var(--orange); }
 
 .status {
   display: flex;
@@ -76,6 +96,7 @@ body {
 
 /* full-width pages */
 main {
+  flex: 1 0 auto;           /* takes the spare height, so the footer sits at the bottom */
   width: 100%;
   padding: 16px clamp(12px, 2vw, 32px) calc(32px + env(safe-area-inset-bottom));
 }
@@ -116,6 +137,8 @@ table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .grid td.nowrap { white-space: nowrap; }
 
 /* log entry type tags; --tc is set per type from the script */
+.sys { font-style: italic; }
+
 .tag {
   display: inline-block;
   padding: 1px 8px;
@@ -239,6 +262,62 @@ button.tile:hover { background: var(--panel-2); }
 .mini .n { font-weight: 700; color: var(--sc, var(--orange)); }
 .mini.on { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange) inset; }
 
+/* non-clickable chip (e.g. "units out") */
+.mini.static { cursor: default; }
+.mini.static:hover { background: var(--panel); }
+
+/* draggable column headers */
+.grid th.movable { cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; position: relative; }
+.grid th.movable:hover { color: var(--text); }
+.grid th.drag-src { opacity: .45; }
+.grid th.drop-before { box-shadow: inset 3px 0 0 var(--orange); }
+.grid th.drop-after { box-shadow: inset -3px 0 0 var(--orange); }
+body.col-dragging, body.col-dragging .grid th.movable { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+
+/* column resize handle: the right edge of every header */
+.grid th.movable { padding-right: 1.1em; }
+.grid th .rz {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.grid th .rz::after { content: ""; position: absolute; top: 22%; bottom: 22%; right: 4px; width: 2px; border-radius: 1px; background: var(--line); }
+.grid th:hover .rz::after, body.col-resizing .grid th .rz::after { background: var(--orange); }
+body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none; -webkit-user-select: none; }
+
+/* "⚙ Columns" button and its menu */
+.tbl-tools { position: relative; display: inline-block; text-transform: none; letter-spacing: normal; font-weight: 400; }
+.tbl-tools .mini { position: relative; }
+.tm-mod { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
+.tbl-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 290px;
+  max-width: 86vw;
+  padding: 10px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid #36404f;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .55);
+  text-align: left;
+}
+.group-title .tbl-menu { left: auto; right: 0; }
+.tm-note { font-size: .8em; color: var(--label); padding: 2px 4px 8px; }
+.tm-list { max-height: 300px; overflow-y: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 4px 0; }
+.tm-row { display: flex; align-items: center; gap: 10px; padding: .3em .4em; border-radius: 6px; cursor: pointer; }
+.tm-row:hover { background: #2a3342; }
+.tm-row input { accent-color: var(--orange); width: 1.05em; height: 1.05em; }
+.tm-row input:disabled + span { opacity: .6; }
+.tm-extra { margin-left: auto; font-size: .7em; letter-spacing: .05em; text-transform: uppercase; color: var(--label); }
+.tm-actions { display: flex; justify-content: space-between; gap: 8px; padding-top: 10px; }
+
 /* link to the editor in the top bar */
 .editlink { color: var(--orange); font-weight: 600; text-decoration: none; }
 .editlink:hover { text-decoration: underline; }
@@ -315,8 +394,13 @@ button.tile:hover { background: var(--panel-2); }
   padding: 16px 18px;
   margin-bottom: 14px;
 }
-.group.flush { padding: 0; overflow: hidden; }
+.group.flush { padding: 0; overflow: visible; }
 .group-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 10px 10px 0 0;
   margin: 0;
   padding: 12px 18px;
   font-size: .78em;
@@ -368,3 +452,15 @@ button.tile:hover { background: var(--panel-2); }
   .field { flex-direction: column; gap: 0; padding: 4px 0; }
   .field .label { width: auto; font-size: .8em; }
 }
+
+/* buttons inside the column menu (the editor has its own, identical .btn) */
+.tbl-menu .btn { font: inherit; font-size: .85em; font-weight: 600; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .25em .8em; cursor: pointer; }
+.tbl-menu .btn:hover { background: #252c38; }
+.tbl-menu .btn:disabled { opacity: .4; cursor: not-allowed; }
+.pill { white-space: nowrap; }
+
+/* sortable headers */
+.grid th.sortable { cursor: pointer; }
+.grid th.sortable:hover { color: var(--text); }
+.grid th.sorted { color: var(--text); }
+.sort-ind { margin-left: .45em; font-size: .85em; color: var(--orange); }

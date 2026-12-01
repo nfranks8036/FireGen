@@ -9,6 +9,7 @@ import net.noahf.firegen.api.incidents.units.OperationalStatusPurpose;
 import net.noahf.firegen.api.style.StatusStyle;
 import net.noahf.firegen.discord.config.MultiObjectConfiguration;
 import net.noahf.firegen.discord.incidents.structure.units.OperationalStatusImpl;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -46,13 +47,15 @@ public class ConfigOperationalStatuses extends MultiObjectConfiguration<Operatio
         log("Imported unit statuses " + String.join(", ", this.get()));
     }
 
-    public OperationalStatus fromName(String name) {
+    public OperationalStatus fromName(String name) { return fromName(name, null); }
+
+    public OperationalStatus fromName(String name, @Nullable OperationalStatus def) {
         for (OperationalStatus status : this.get()) {
             if (status.getName().equalsIgnoreCase(name)) {
                 return status;
             }
         }
-        return null;
+        return def;
     }
 
     public OperationalStatus fromShortName(String shortName) {

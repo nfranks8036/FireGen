@@ -1,0 +1,187 @@
+// settings.js — reads config.json and the chosen language file, and applies the branding.
+// Load it FIRST (before tables.js and app.js / editor.js).
+//   config.json        technical settings, and which language file to use ("language": "en-us")
+//   lang/<name>.json   every piece of text shown on screen, plus the branding (heading, footer, titles, accent colour)
+
+const SETTINGS = (() => {
+  const defaults = {
+    language: "en-us",
+    languages: ["en-us"],
+    apiBase: "127.0.0.1:8080",
+    configPrefix: "MontCo",
+    userNameField: "name",
+    refreshMs: 5000,
+    createPath: "/api/incidents/create",
+    showEditorLink: true,
+    editorUrl: "editor.html",
+    viewerUrl: "index.html",
+    logTypeHues: { STATUS: 5, UPDATE: 40, UNIT: 140, NARRATIVE: 210 },
+  };
+  const problems = [];
+
+  // synchronous on purpose: the page scripts need the values straight away
+  function readJson(url, what, quiet) {
+    const note = (m) => { if (!quiet) problems.push(m); };
+    try {
+      const x = new XMLHttpRequest();
+      x.open("GET", url + "?" + Date.now(), false);
+      x.send();
+      if (x.status >= 200 && x.status < 300) {
+        const v = JSON.parse(x.responseText);
+        if (v && typeof v === "object" && !Array.isArray(v)) return v;
+        note(`${what} must be a JSON object.`);
+      } else {
+        note(`${what} not found (HTTP ${x.status}).`);
+      }
+    } catch (e) {
+      note(`${what} could not be read: ${e.message}`);
+    }
+    return null;
+  }
+
+  const user = readJson("config.json", "config.json") || {};
+  const s = { ...defaults };
+  Object.keys(defaults).forEach((k) => { if (k in user && !k.startsWith("_")) s[k] = user[k]; });
+  if (!user.logTypeHues || typeof user.logTypeHues !== "object") s.logTypeHues = defaults.logTypeHues;
+  s.apiBase = String(s.apiBase ?? "");
+  s.refreshMs = Math.max(1000, Number(s.refreshMs) || defaults.refreshMs);
+
+  // ---- language ------------------------------------------------------------
+  // lang/en-us.json is always loaded as the fallback, so a translation can leave out anything it doesn't change.
+  const okName = (n) => /^[A-Za-z0-9_-]+$/.test(String(n));
+  const defaultLang = okName(s.language) ? String(s.language) : "en-us";
+  if (defaultLang !== String(s.language)) problems.push(`"language" must be a file name from the lang folder, such as "en-us" (got "${s.language}").`);
+
+  // Languages the user can switch between: the names listed in config.json "languages" (plus the default).
+  // A browser can't list a folder, so the list lives in the config. Each file's meta.language is its display name.
+  const LANG_KEY = "incdash.language";
+  const wanted = [...new Set([defaultLang, ...(Array.isArray(s.languages) ? s.languages : []).map(String).filter(okName)])];
+  const available = [];
+  wanted.forEach((id) => {
+    const f = id === "en-us" ? readJson("lang/en-us.json", "lang/en-us.json", true) : readJson(`lang/${id}.json`, `lang/${id}.json`, true);
+    if (f) available.push({ id, name: (f.meta && f.meta.language) || id });
+    else if (id === defaultLang) problems.push(`lang/${id}.json could not be loaded.`);
+  });
+  s.languages = available;
+
+  // the user's own choice (saved in the browser) wins over the default, if it is still available
+  let langName = defaultLang;
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved && available.some((l) => l.id === saved)) langName = saved;
+  } catch { /* storage blocked: use the default */ }
+  s.languageId = langName;
+  const base = readJson("lang/en-us.json", "lang/en-us.json") || {};
+  const chosen = langName === "en-us" ? base : (readJson(`lang/${langName}.json`, `lang/${langName}.json`) || {});
+
+  // flatten { a: { b: "x" } } -> { "a.b": "x" } (keys starting with "_" are notes)
+  const flat = {};
+  (function walk(o, p) {
+    Object.keys(o).forEach((k) => {
+      if (k.startsWith("_")) return;
+      if (o[k] && typeof o[k] === "object") walk(o[k], p + k + ".");
+      else flat[p + k] = String(o[k]);
+    });
+  })(base, "");
+  const own = {};
+  (function walk(o, p) {
+    Object.keys(o).forEach((k) => {
+      if (k.startsWith("_")) return;
+      if (o[k] && typeof o[k] === "object") walk(o[k], p + k + ".");
+      else own[p + k] = String(o[k]);
+    });
+  })(chosen, "");
+  Object.assign(flat, own);
+
+  const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fill = (key, vars) => {
+    const t = key in flat ? flat[key] : key;       // a missing key shows its own name, so it is easy to spot
+    return t.replace(/\{(\w+)\}/g, (m, n) => (vars && n in vars ? String(vars[n]) : m));
+  };
+
+  s.lang = flat;
+  s.t = fill;
+  s.tHtml = (key, vars) => escHtml(fill(key, vars));                       // for text placed inside HTML
+  s.tBold = (key, vars) => {                                               // like tHtml, but every {value} is shown in bold
+    const t = key in flat ? flat[key] : key;
+    return escHtml(t).replace(/\{(\w+)\}/g, (m, n) => (vars && n in vars ? `<b>${escHtml(vars[n])}</b>` : m));
+  };
+  // a name from the API (a status, a log type …) with an optional nicer label from the language file
+  s.label = (group, name) => (`${group}.${name}` in flat ? flat[`${group}.${name}`] : name);
+
+  // branding lives in the language file
+  const b = {
+    viewerTitle: flat["branding.viewerTitle"] || "",
+    editorTitle: flat["branding.editorTitle"] || "",
+    heading: flat["branding.heading"] || "",
+    footer: flat["branding.footer"] || "",
+    accentColor: flat["branding.accentColor"] || "",
+  };
+  s.branding = b;
+
+  // ---- apply to the page -----------------------------------------------------
+  function apply() {
+    const page = document.body.dataset.page;      // "viewer" | "editor"
+    const title = page === "editor" ? b.editorTitle : b.viewerTitle;
+    if (title) document.title = title;
+
+    const accent = b.accentColor.trim();
+    if (accent && window.CSS && CSS.supports("color", accent)) document.documentElement.style.setProperty("--orange", accent);
+    else if (accent) problems.push(`branding.accentColor "${accent}" isn't a valid colour; using the default.`);
+
+    const set = (id, text) => { const n = document.getElementById(id); if (n) { n.textContent = text || ""; n.hidden = !text; } };
+    set("brand", b.heading);
+    set("footer", b.footer);
+
+    // text in the page files: <x data-lang="key"> sets the text, data-lang-title="key" sets the tooltip
+    document.querySelectorAll("[data-lang]").forEach((n) => { n.textContent = fill(n.dataset.lang); });
+    document.querySelectorAll("[data-lang-title]").forEach((n) => { n.title = fill(n.dataset.langTitle); });
+    document.documentElement.lang = flat["meta.htmlLang"] || "en";
+
+    // language picker: only when there is more than one language to choose from
+    const bar = document.querySelector(".topbar .status");
+    if (bar && s.languages.length > 1) {
+      const sel = document.createElement("select");
+      sel.id = "langpick";
+      sel.className = "langpick";
+      sel.title = fill("meta.languageLabel");
+      sel.setAttribute("aria-label", fill("meta.languageLabel"));
+      s.languages.forEach((l) => {
+        const o = document.createElement("option");
+        o.value = l.id;
+        o.textContent = l.name;
+        if (l.id === langName) o.selected = true;
+        sel.append(o);
+      });
+      sel.addEventListener("change", () => {
+        try { localStorage.setItem(LANG_KEY, sel.value); } catch { /* ignore */ }
+        location.reload();
+      });
+      bar.prepend(sel);
+    }
+
+    const ed = document.getElementById("editlink");
+    if (ed) { ed.href = s.editorUrl; ed.hidden = !s.showEditorLink; }
+    const vw = document.getElementById("viewerlink");
+    if (vw) vw.href = s.viewerUrl;
+
+    if (problems.length) {
+      console.warn("[settings] " + problems.join(" "));
+      const n = document.createElement("div");
+      n.className = "error";
+      n.textContent = "Settings: " + problems.join(" ");
+      document.body.prepend(n);
+    }
+  }
+  apply();
+  return s;
+})();
+
+// short names for use everywhere:  L("key", { name: value })  — plain text
+//                                   LH("key")                  — text that goes inside HTML
+//                                   LB("key", { id })          — like LH, but the {values} are bold
+//                                   LX("incidentStatus", name) — nicer label for an API name, or the name itself
+const L = SETTINGS.t;
+const LH = SETTINGS.tHtml;
+const LB = SETTINGS.tBold;
+const LX = SETTINGS.label;

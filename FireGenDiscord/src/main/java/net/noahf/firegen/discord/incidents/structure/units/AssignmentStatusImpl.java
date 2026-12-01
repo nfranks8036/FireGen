@@ -52,6 +52,15 @@ public class AssignmentStatusImpl implements AutofilledCharSequence, net.noahf.f
 
     private @Getter final List<Secondary> secondaries;
 
+    public Secondary organizeSecondary(String text) {
+        for (Secondary s : this.secondaries) {
+            if (s.longName().equalsIgnoreCase(text) || s.shortName().equalsIgnoreCase(text)) {
+                return s;
+            }
+        }
+        return new SecondaryImpl(text, text, null);
+    }
+
     public Emoji getEmoji() {
         if (emoji == null) {
             if (emojiString == null) return null;

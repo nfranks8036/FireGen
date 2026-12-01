@@ -16,6 +16,8 @@ import net.noahf.firegen.discord.incidents.structure.units.UnitTypeImpl;
 import net.noahf.firegen.discord.utilities.IntList;
 import net.noahf.firegen.discord.utilities.JsonUtilities;
 import net.noahf.firegen.discord.utilities.Log;
+import net.noahf.firegen.discord.utilities.errors.ErrorCode;
+import net.noahf.firegen.discord.utilities.errors.FireGenError;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -49,12 +51,22 @@ public class ConfigUnits extends MultiObjectConfiguration<Unit> {
         OperationalStatus availableForCalls = statuses.purposeIs(OperationalStatusPurpose.UNIT_AVAILABLE_FOR_CALLS);
 
         List<JsonElement> agencyElements = array.asList();
+        List<String> seenAgencyShorts = new ArrayList<>();
+        List<String> seenUnitShorts = new ArrayList<>();
         int lastUnitCount = 0;
         for (int i = 0; i < agencyElements.size(); i++) {
             JsonObject agencyObj = agencyElements.get(i).getAsJsonObject();
 
             JsonElement element = agencyObj.get("emoji");
             Emoji emoji = element != null && !element.isJsonNull() ? Emoji.fromFormatted(element.getAsString()) : null;
+            String agencyShortName = asStr(agencyObj, "short");
+            if (seenAgencyShorts.contains(agencyShortName)) {
+                throw new FireGenError(
+                        ErrorCode.ALREADY_EXISTS,
+                        "Agency already exists with name '" + agencyShortName + "'"
+                );
+            }
+            seenAgencyShorts.add(agencyShortName);
             Agency agency = new AgencyImpl(
                     asStr(agencyObj, "title"),
                     asStr(agencyObj, "short"),
@@ -68,7 +80,7 @@ public class ConfigUnits extends MultiObjectConfiguration<Unit> {
             );
 
             List<JsonElement> unitElements = element(agencyObj, "units").getAsJsonArray().asList();
-            this.findUnits(unitElements, types, availableForCalls, lastUnitCount, agency, emoji);
+            this.findUnits(unitElements, types, availableForCalls, lastUnitCount, agency, emoji, seenUnitShorts);
 
             this.addAll(agency.getUnits());
             this.agencies.add(agency);
@@ -95,7 +107,7 @@ public class ConfigUnits extends MultiObjectConfiguration<Unit> {
         log("Imported " + this.count() + " units (" + agencies.size() + " agencies).");
     }
 
-    private void findUnits(List<JsonElement> unitElements, ConfigUnitTypes types, OperationalStatus status, int lastUnitCount, Agency agency, Emoji emoji) {
+    private void findUnits(List<JsonElement> unitElements, ConfigUnitTypes types, OperationalStatus status, int lastUnitCount, Agency agency, Emoji emoji, List<String> seenUnits) {
         for (int j = 0; j < unitElements.size(); j++) {
             JsonObject unitObj = unitElements.get(j).getAsJsonObject();
 
@@ -141,6 +153,22 @@ public class ConfigUnits extends MultiObjectConfiguration<Unit> {
                     formatted = formatted.replace(s.getKey(), s.getValue());
                 }
             }
+
+            if (seenUnits.contains(shorthand)) {
+                String finalShorthand = shorthand;
+
+                String inAgency = "<unknown>";
+                Unit existing = this.fromShorthand(finalShorthand);
+                if (existing != null) inAgency = existing.getAgency().getTitle();
+                if (agency.getUnits().stream().anyMatch(u -> u.getShorthand().equalsIgnoreCase(finalShorthand))) inAgency = agency.getTitle();
+
+                throw new FireGenError(
+                        ErrorCode.ALREADY_EXISTS,
+                        "Unit already exists with short name '" + finalShorthand + "' in agency " + inAgency + ". Attempted to load another in agency " + agency.getTitle()
+                );
+            }
+
+            seenUnits.add(shorthand);
 
             Unit unit = new UnitImpl(
                     shorthand, longhand, formatted, unitEmoji, agency,

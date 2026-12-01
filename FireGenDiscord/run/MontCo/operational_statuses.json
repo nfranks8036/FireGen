@@ -1,9 +1,9 @@
 {
   "statuses": [
     {
-      "name": "AVAILABLE FOR CALLS",
-      "short": "AFC",
-      "emoji": "<:AVAILABLE FOR CALLS:1499196518475890818>",
+      "name": "IN SERVICE",
+      "short": "AVL",
+      "emoji": "<:IN SERVICE:1499196518475890818>",
       "style": "WHITE",
       "purpose": "UNIT_AVAILABLE_FOR_CALLS"
     },
