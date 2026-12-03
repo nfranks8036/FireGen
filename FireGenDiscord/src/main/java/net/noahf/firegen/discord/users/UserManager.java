@@ -37,8 +37,8 @@ public class UserManager extends Manager<UserManager> {
 
     public void addUser(Contributor<User> contributor) {
         this.users.add(new DiscordUser(
-                contributor.getId(), contributor.getUsername(), contributor.getLoginUsername(), contributor.getUserObject(),
-                false
+                contributor.getId(), contributor.getUsername(), contributor.getUserObject(),
+                false, (contributor instanceof FireGenUser<?> user ? user.getPassword() : null)
         ));
     }
 
@@ -61,27 +61,20 @@ public class UserManager extends Manager<UserManager> {
         if (u != null) {
             return u;
         }
-        u = new DiscordUser(user.getIdLong(), user.getName(), user.getEffectiveName(), user, false);
+        u = new DiscordUser(user.getIdLong(), user.getName(), user, false, null);
         this.users.add(u);
         return u;
     }
 
-    public FireGenUser<?> getByUsername(String name) {
+    public FireGenUser<?> get(String name, @Nullable String password) {
+        Log.info("From users: " + this.users.stream().map(FireGenUser::getUsername).toList());
+        Log.info("Checking: [" + name + " @ " + password + "]");
         for (FireGenUser<?> user : this.users) {
             if (!user.getUsername().equals(name)) {
                 continue;
             }
-            return user;
-        }
-        throw new UnauthorizedException();
-    }
-
-    public FireGenUser<?> getByLoginUsername(String name, @Nullable String password) {
-        for (FireGenUser<?> user : this.users) {
-            if (!user.getLoginUsername().equals(name)) {
-                continue;
-            }
-            if (user.getPassword() != null && !user.getPassword().equalsIgnoreCase(password)) {
+            Log.info("> Username: " + user.getUsername() + " @ " + user.getPassword() + " (token: " + user.getToken() + ")");
+            if (user.getPassword() != null && (!user.getPassword().equalsIgnoreCase(password) && !user.getToken().equals(password))) {
                 throw new UnauthorizedException();
             }
             return user;
@@ -91,7 +84,7 @@ public class UserManager extends Manager<UserManager> {
 
     public Optional<FireGenUser<?>> get(String loginUsername) {
         for (FireGenUser<?> user : this.users) {
-            if (!user.getLoginUsername().equals(loginUsername)) {
+            if (!user.getUsername().equals(loginUsername)) {
                 continue;
             }
             return Optional.of(user);
@@ -115,25 +108,32 @@ public class UserManager extends Manager<UserManager> {
     private void importUsers(JDA jda, ConfigManager config) {
         FireGenVariables vars = config.getFireGenVariables();
         JsonUtilities.stream(Main.bot, null, vars.usersFile(), (e) -> {
-            Log.info("Importing and searching for users...");
-            long start = System.currentTimeMillis();
-            JsonArray array = e.getAsJsonArray();
-            for (JsonElement element : array.asList()) {
-                JsonObject userObject = element.getAsJsonObject();
+            Thread thread = new Thread(() -> {
+                Log.info("Importing and searching for users...");
+                long start = System.currentTimeMillis();
+                JsonArray array = e.getAsJsonArray();
+                int index = 0;
+                for (JsonElement element : array.asList()) {
+                    JsonObject userObject = element.getAsJsonObject();
 
-                String name = userObject.get("login_username").getAsString();
-                long id = userObject.get("id").getAsLong();
-                Permission[] permissions = this.getPermissionArray(userObject.get("permissions").getAsJsonArray());
-                User discordUser = jda.getUserById(id);
+                    String name = userObject.get("login_username").getAsString();
+                    String pass = userObject.get("login_password").getAsString();
+                    long id = userObject.get("id").getAsLong();
+                    Permission[] permissions = this.getPermissionArray(userObject.get("permissions").getAsJsonArray());
+                    User discordUser = jda.retrieveUserById(id).complete();
+                    Log.debug(UserManager.class, "#" + index + ":Import:" + discordUser + " as '" + name + "'");
 
-                DiscordUser user = new DiscordUser(id, name, name, discordUser, true);
-                user.togglePermissions(permissions);
-                user.togglePermissions(Permission.DEFAULT);
+                    DiscordUser user = new DiscordUser(id, discordUser.getName(), discordUser, true, pass);
+                    user.togglePermissions(permissions);
+                    user.togglePermissions(Permission.DEFAULT);
 
-                this.addUser(user);
-            }
+                    this.addUser(user);
+                    index++;
+                }
 
-            Log.info("Imported " + this.users.size() + " users in " + (System.currentTimeMillis() - start) + "ms.");
+                Log.info("Imported " + this.users.size() + " users in " + (System.currentTimeMillis() - start) + "ms.");
+            });
+            thread.start();
         });
     }
 

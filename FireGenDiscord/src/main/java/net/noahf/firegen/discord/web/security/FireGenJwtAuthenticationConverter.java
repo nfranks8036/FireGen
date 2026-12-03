@@ -19,7 +19,7 @@ public class FireGenJwtAuthenticationConverter implements Converter<Jwt, Abstrac
 
     @Override
     public AbstractAuthenticationToken convert(Jwt source) {
-        FireGenUser<?> user = users.get(source.getSubject()).orElse(users.getByUsername(source.getSubject()));
+        FireGenUser<?> user = users.get(source.getSubject()).orElse(users.get(source.getSubject(), source.getTokenValue()));
         if (user == null) {
             throw new IllegalStateException("User " + source.getSubject() + " does not exist.");
         }

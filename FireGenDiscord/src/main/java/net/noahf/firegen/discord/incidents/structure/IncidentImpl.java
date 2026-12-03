@@ -248,7 +248,7 @@ public class IncidentImpl implements net.noahf.firegen.api.incidents.Incident {
         Main.incidents.getAssignments().removeIf(ua -> ua.getUnit().equals(unit) && ua.getIncident().equals(this));
         this.unitAssignments.removeIf(a -> a.getUnit().equals(unit));
         this.refreshStatus();
-        unit.getPreviousAssignments().removeIf(a -> a.getIncident().equals(this));
+        unit.getPreviousAssignments().removeIf(a -> a != null && a.getIncident().equals(this));
 
         if (unit.getCurrentAssignment() == null || unit.getCurrentAssignment().getIncident() != this) {
             return;
@@ -288,7 +288,7 @@ public class IncidentImpl implements net.noahf.firegen.api.incidents.Incident {
 
     @Override
     public String formatCrossStreets() {
-        return String.join(" / ", this.getCrossStreets());
+        return String.join(" & ", this.getCrossStreets());
     }
 
     public String createInteractionIdString(String... commands) {

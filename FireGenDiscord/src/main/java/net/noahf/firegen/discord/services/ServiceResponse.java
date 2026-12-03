@@ -16,7 +16,9 @@ public record ServiceResponse<T>(
         return new ServiceResponse<>(false, response);
     }
 
-    public static <T> ServiceResponse<T> fail(T response) { return new ServiceResponse<>(false, response); }
+    public static <T> ServiceResponse<T> fail(T response) {
+        return new ServiceResponse<>(false, response);
+    }
 
     public static ServiceResponse<ErrorBolus> fail(Contributor<?> contributor, ErrorCode code, String message) { return fail(contributor, ErrorBolus.of(code, message)); }
 

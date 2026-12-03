@@ -6,15 +6,13 @@ public interface Contributor<T> extends Identifiable, AutofilledCharSequence, St
 
     String getUsername();
 
-    String getLoginUsername();
-
     long getId();
 
     T getUserObject();
 
     @Override
     default List<String> asStringSelectors() {
-        return List.of(getUsername(), getLoginUsername(), String.valueOf(getId()));
+        return List.of(getUsername(), String.valueOf(getId()));
     }
 
 }

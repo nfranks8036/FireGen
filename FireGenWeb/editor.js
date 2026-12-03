@@ -2,8 +2,10 @@
 // Incident editor (editor.html)
 //   - log in:   POST  /api/auth/login               {"username","password"}  ->  {"token"}   (no wrapper)
 //   - create:   POST  /api/incidents/create         Bearer token; only "type" is required
-//   - edit:     PATCH /api/incidents/{id}           type / units / timestamp / narrative / published
+//   - edit:     PATCH /api/incidents/{id}           type / timestamp / narrative / published
+//   - units:    PATCH /api/units[?withIncident=id]  (statuses of units; see uniteditor.js)
 //   - location: PATCH /api/incidents/{id}/location  {"data","type","commonName","venue"}
+//   - cross-streets: PATCH /api/incidents/{id}/cross-streets  ["street 1", "street 2"]  ([] clears them)
 //   - close:    PATCH /api/incidents/{id}/status
 // The edit page is "live": each change is sent as soon as you apply it.
 // This page is self-contained; it repeats a few small helpers from app.js.
@@ -39,7 +41,19 @@ const cfg = {
   assignOptions: [],  // unit assignment statuses (short names, e.g. ENR)
   statusShort: {},    // assignment status name -> short (ENROUTE -> ENR)
   secondaries: {},    // status short -> [{value, label, sub}]  (suggestions only, e.g. LEF -> hospitals)
-  removeShort: "REM",
+  opStatuses: [],     // operational unit statuses: {value: short, label, sub: name, purpose, ordinal}
+  statusName: {},     // status short -> full name, for operational and assignment statuses (AVL -> IN SERVICE)
+  assignOrdinal: {},  // assignment status short -> ordinal (for the order in the status picker)
+  agenciesByTitle: {},// from /api/agencies (optional)
+  agencyShort: {},    // agency long name -> short (built from /api/units)
+  unitStatusSendAs: SETTINGS.unitStatusSendAs === "name" ? "name" : "short",   // what PATCH /api/units gets as "status"
+  // Status purposes (config field "purpose"): UNIT_REMOVED / UNIT_CLEAR / UNIT_ATTACHED on assignment statuses.
+  // These start as the usual names and are replaced by whatever the config says in loadConfig().
+  removedNames: new Set(["REMOVED"]),   // statuses that take a unit off an incident (purpose UNIT_REMOVED)
+  clearNames: new Set(["CLEAR"]),       // statuses meaning "clear, but still listed" (purpose UNIT_CLEAR)
+  removeShort: "REM",                   // first UNIT_REMOVED status
+  clearShort: "CLR",                    // first UNIT_CLEAR status
+  attachedShort: "ADD",                 // first UNIT_ATTACHED status: what a unit with no status is attached as
   addShort: "ADD",
 };
 
@@ -50,7 +64,7 @@ let loginNotice = "";
 let busy = false;
 let incidents = [];
 let loadedOnce = false;
-let view = "loading";        // loading | login | list | form
+let view = "loading";        // loading | login | list | form | units
 let statusFilter = "ALL";
 let repaintNarrative = null; // set while an incident page is open
 let liveSync = null;         // set while the live edit page is open
@@ -133,7 +147,7 @@ function toast(msg, kind = "ok") {
   t.className = "toast" + (kind === "error" ? " error" : "");
   t.hidden = false;
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { t.hidden = true; }, 4500);
+  toast.timer = setTimeout(() => { t.hidden = true; }, kind === "error" ? 9000 : 4500);
 }
 
 // secondary suggestions for a unit status short name (case-insensitive); any text is allowed too
@@ -145,13 +159,12 @@ function baseUrl() {
   return API_BASE && !/^https?:\/\//.test(API_BASE) ? "http://" + API_BASE : API_BASE;
 }
 
-function errMessage(body, status) {
-  const r = body?.response;
-  if (typeof r === "string" && r) return r;
-  if (r?.message) return r.message;
-  if (body?.message) return body.message;
-  if (body?.error) return String(body.error);
-  return L("editor.requestFailed", { status: body?.status ?? status });
+const errMessage = apiErrorText;   // see settings.js: shows a firegen error's error + code + description
+// an Error whose .apiCode is the API's own error name (e.g. "UNIT_ALREADY_ASSIGNED_TO_OTHER_INCIDENT")
+function apiFail(body, status) {
+  const e = new Error(errMessage(body, status));
+  e.apiCode = body?.response && typeof body.response === "object" ? String(body.response.error || "") : "";
+  return e;
 }
 
 // Sends a request. Normally returns the "response" part of the usual
@@ -182,8 +195,8 @@ async function request(path, { method = "GET", json, auth = false, raw = false }
     logout(L("editor.sessionExpired"));
     throw new Error(L("editor.sessionExpired"));
   }
-  if (res.status === 403 && auth) throw new Error(errMessage(body, res.status) || L("editor.noPermission"));
-  if (body.success === false || !res.ok) throw new Error(errMessage(body, res.status));
+  if (res.status === 403 && auth) throw apiFail(body, res.status);
+  if (body.success === false || !res.ok) throw apiFail(body, res.status);
   if (raw) return body;
   return body.response !== undefined ? body.response : body;
 }
@@ -241,13 +254,31 @@ async function loadConfig() {
   get("assignment_statuses.json").forEach((s) => {
     cfg.assignOptions.push({ value: s.short, label: s.short, sub: s.name });
     cfg.statusShort[s.name] = s.short;
+    cfg.statusName[s.short] = s.name;
+    cfg.assignOrdinal[s.short] = s.ordinal ?? 0;
     cfg.secondaries[s.short.toUpperCase()] = (s.secondaries || []).map((x) => ({ value: x.short, label: x.short, sub: x.long }));
   });
+  // operational unit statuses (IN SERVICE, OUT OF SERVICE, ...)
+  get("operational_statuses.json").slice().sort((a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0)).forEach((s) => {
+    cfg.opStatuses.push({ value: s.short, label: s.short, sub: s.name, purpose: s.purpose, ordinal: s.ordinal });
+    cfg.statusName[s.short] = s.name;
+  });
+  // agency details (optional): used to sort the unit list by agency
+  try { (await request("/api/agencies")).forEach((a) => { cfg.agenciesByTitle[a.title] = a; }); } catch { /* optional */ }
   // incident_status.json is at the top level of the config: the order used to sort incidents
   const incOrder = all["incident_status.json"];
   if (Array.isArray(incOrder) && incOrder.length) cfg.incidentStatuses = incOrder.map((s) => (typeof s === "string" ? s : s.name));
-  cfg.removeShort = cfg.statusShort["REMOVED"] || "REM";
   cfg.addShort = cfg.statusShort["ADDED"] || "ADD";
+  {
+    const list = get("assignment_statuses.json").slice().sort((a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0));
+    const withPurpose = (p) => list.filter((s) => s.purpose === p);
+    const removed = withPurpose("UNIT_REMOVED"), clear = withPurpose("UNIT_CLEAR"), attached = withPurpose("UNIT_ATTACHED");
+    if (removed.length) cfg.removedNames = new Set(removed.map((s) => s.name));
+    if (clear.length) cfg.clearNames = new Set(clear.map((s) => s.name));
+    cfg.removeShort = removed[0]?.short || cfg.statusShort["REMOVED"] || "REM";
+    cfg.clearShort = clear[0]?.short || cfg.statusShort["CLEAR"] || "CLR";
+    cfg.attachedShort = attached[0]?.short || cfg.addShort;
+  }
 
   const muni = all[`${CONFIG_PREFIX}/municipality.json`];
   if (muni) $("place").textContent = `${muni.name}, ${muni.state.abbreviation}`;
@@ -416,7 +447,7 @@ function latestAssignment(u) {
   const list = u.assignments || [];
   return list.length ? list.reduce((a, b) => (b.timestamp >= a.timestamp ? b : a)) : null;
 }
-const isRemoved = (u) => latestAssignment(u)?.status === "REMOVED";
+const isRemoved = (u) => cfg.removedNames.has(latestAssignment(u)?.status);
 const unitShort = (u) => u.short || String(u.unit ?? "");
 
 // Colors for log entry types (same as the viewer). Known types get a fixed hue; any other type
@@ -667,8 +698,13 @@ const locTypeById = (id) => cfg.locTypes.find((t) => t.id === id) || null;
 const locTypeByTitle = (title) => cfg.locTypes.find((t) => t.title.toLowerCase() === String(title || "").trim().toLowerCase()) || null;
 const dataFieldsOf = (t) => (t?.fields || []).filter((f) => !SPECIAL_FIELDS.includes(f.id)).sort((a, b) => a.autofillIndex - b.autofillIndex);
 
-// A stable text form of a location, to tell whether it changed.
-function locSigOf(loc) {
+// Cross-streets live on the incident itself (incident.crossStreets: a list of strings, or null), but they are
+// edited together with the location and sent with it. In the box they are one line, separated by commas.
+const crossList = (v) => (Array.isArray(v) ? v : String(v ?? "").split(","))
+  .map((s) => String(s).trim()).filter(Boolean);
+
+// A stable text form of a location, to tell whether it changed (the location part only, no cross-streets).
+function locPartSig(loc) {
   const data = [...(loc?.data || [])].map((s) => String(s).trim());
   while (data.length && data[data.length - 1] === "") data.pop();
   return JSON.stringify({
@@ -678,6 +714,13 @@ function locSigOf(loc) {
     venue: (loc?.venue || "").trim() || null,
   });
 }
+// ... and with the cross-streets added (same shape as JSON.stringify(locEditor.read()))
+function locSigOf(loc, cross) {
+  return JSON.stringify({ ...JSON.parse(locPartSig(loc)), crossStreets: crossList(cross) });
+}
+// the location part of what locEditor.read() returns
+const locPartOf = (r) => ({ type: r.type, data: r.data, commonName: r.commonName, venue: r.venue });
+const hasLocation = (r) => !!(r.data.length || r.commonName || r.venue);
 
 function frow(label, control, hint) {
   return el("div", { class: "frow" }, el("label", {}, label), el("div", { class: "ctl" }, control, hint ? el("div", { class: "hint" }, hint) : null));
@@ -687,7 +730,7 @@ function group(title, ...kids) {
   return el("div", { class: "group" }, title ? el("div", { class: "sub-label", style: "margin:0 0 8px" }, title) : null, ...kids);
 }
 
-function makeLocationEditor({ initial = null, showQuickFill = true, onChange = () => {}, onEnter = () => {} }) {
+function makeLocationEditor({ initial = null, initialCross = null, showQuickFill = true, onChange = () => {}, onEnter = () => {} }) {
   let type = locTypeById(initial?.type) || null;     // blank until a type is chosen
   const vals = {};                       // field id -> text
   let venueCombo = null;
@@ -717,6 +760,11 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
     },
   });
 
+  // cross-streets: one line, separated by commas (shown whatever the location type is)
+  const crossInput = el("input", { class: "text", type: "text", value: crossList(initialCross).join(", "), placeholder: L("location.crossStreetsPlaceholder"), autocomplete: "off" });
+  crossInput.addEventListener("input", () => { onChange(); });
+  crossInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); onEnter(); } });
+
   function read() {
     const data = dataFieldsOf(type).map((f) => (vals[f.id] || "").trim());
     while (data.length && data[data.length - 1] === "") data.pop();
@@ -727,6 +775,7 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
       data,
       commonName: hasCommon && (vals.common || "").trim() ? vals.common.trim() : null,
       venue: hasVenue && (vals.venue || "").trim() ? vals.venue.trim() : null,
+      crossStreets: crossList(crossInput.value),
     };
   }
 
@@ -774,8 +823,10 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
     refreshPreview();
   }
 
-  // load a location object: {type, data, commonName, venue}
-  function load(loc) {
+  // load a location object: {type, data, commonName, venue}. `cross` (a list) replaces the cross-streets;
+  // leave it out to keep what is typed (e.g. when a "known location" is picked).
+  function load(loc, cross) {
+    if (cross !== undefined) crossInput.value = crossList(cross).join(", ");
     type = locTypeById(loc?.type) || null;
     Object.keys(vals).forEach((k) => delete vals[k]);
     dataFieldsOf(type).forEach((f, i) => { vals[f.id] = String((loc?.data || [])[i] ?? ""); });
@@ -824,6 +875,7 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
     showQuickFill ? frow(L("location.quickFill"), known.el) : null,
     frow(L("location.type"), typeCombo.el),
     fieldsBox,
+    frow(L("location.crossStreets"), crossInput, L("location.crossStreetsHint")),
     previewEl);
 
   load(initial);
@@ -833,8 +885,9 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
     read,
     validate,
     set: load,
+    cross: crossInput,
     sig: () => JSON.stringify(read()),
-    isEmpty: () => { const r = read(); return !r.data.length && !r.commonName && !r.venue; },
+    isEmpty: () => { const r = read(); return !r.data.length && !r.commonName && !r.venue && !r.crossStreets.length; },
   };
 }
 
@@ -848,7 +901,11 @@ function showView() {
   liveSync = null;
   if (!token) { showLogin(); return; }
   const r = route();
+  $("tab-incidents").classList.toggle("on", r.name !== "units");
+  $("tab-units").classList.toggle("on", r.name === "units");
+  closePicker();
   if (r.name === "list") renderList();
+  else if (r.name === "units") renderUnits();
   else openForm(r);
 }
 
@@ -858,6 +915,7 @@ function route() {
   const m = h.match(/^edit=(.*)$/);
   if (m) return { name: "edit", id: dec(m[1]) };
   if (h === "new") return { name: "new" };
+  if (h === "units") return { name: "units" };
   return { name: "list" };
 }
 
@@ -941,7 +999,10 @@ function listToolbar(shownCount) {
     </div>`;
 }
 
+let lastListHtml = null;
+
 function renderList() {
+  if (Tables.busy()) return;                 // a column is being dragged / resized
   const wasList = view === "list";   // a redraw of the list you're already on keeps your scroll position
   const sx = window.scrollX, sy = window.scrollY;
   const wrapScroll = [...document.querySelectorAll("#view .table-wrap")].map((w) => w.scrollLeft);
@@ -962,10 +1023,14 @@ function renderList() {
   const a = document.activeElement;
   const keep = a && a.id === "incSearch" ? [a.selectionStart, a.selectionEnd] : null;
 
-  $("view").innerHTML = `
+  const html = `
     <div class="hint" style="margin:0 0 8px">${LH("editor.listHint")}</div>
     ${listToolbar(sorted.length)}
     ${Tables.table("editList", sorted, listRowAttrs, { empty })}`;
+  // nothing changed since the last redraw: leave the page alone (no flicker, scroll can't move)
+  if (wasList && html === lastListHtml) return;
+  lastListHtml = html;
+  $("view").innerHTML = html;
 
   if (wasList) {
     document.querySelectorAll("#view .table-wrap").forEach((w, i) => { if (wrapScroll[i]) w.scrollLeft = wrapScroll[i]; });
@@ -1000,6 +1065,7 @@ $("view").addEventListener("input", (e) => {
 // A table setting changed (columns shown/moved/resized, menu opened): redraw whichever table is on screen
 Tables.onChange = () => {
   if (view === "list") renderList();
+  else if (view === "units") renderUnits();
   else if (repaintNarrative) repaintNarrative();
 };
 
@@ -1130,28 +1196,32 @@ function buildCreateForm() {
     if (n) p.initialNarrative = n;
 
     // The location is optional. If filled in, it's set (PATCH .../location) right after the incident is created.
+    // The cross-streets are separate from the location and can be entered without one.
     let locBody = null;
-    if (!locEditor.isEmpty()) {
+    const lr = locEditor.read();
+    if (hasLocation(lr)) {
       const locErrors = locEditor.validate();
       errors.push(...locErrors);
-      if (!locErrors.length) locBody = locEditor.read();
+      if (!locErrors.length) locBody = locPartOf(lr);
     }
+    const crossBody = lr.crossStreets.length ? lr.crossStreets : null;
 
-    return { p, errors, locBody };
+    return { p, errors, locBody, crossBody };
   }
 
   function update() {
-    const { p, errors, locBody } = compute();
+    const { p, errors, locBody, crossBody } = compute();
     errBox.hidden = !errors.length;
     errBox.textContent = errors.join(" ");
     saveBtn.disabled = errors.length > 0 || !p.type;
-    summary.textContent = L("create.willSend", { fields: Object.keys(p).join(", ") || L("create.willSendNothing"), location: locBody ? L("create.willSendLocation") : "" });
+    summary.textContent = L("create.willSend", { fields: Object.keys(p).join(", ") || L("create.willSendNothing"), location: (locBody ? L("create.willSendLocation") : "") + (crossBody ? L("create.willSendCross") : "") });
     preview.textContent = `POST ${CREATE_PATH}\n${JSON.stringify(p, null, 2)}`
-      + (locBody ? `\n\nthen PATCH /api/incidents/{new id}/location\n${JSON.stringify(locBody, null, 2)}` : "");
+      + (locBody ? `\n\nthen PATCH /api/incidents/{new id}/location\n${JSON.stringify(locBody, null, 2)}` : "")
+      + (crossBody ? `\n\nthen PATCH /api/incidents/{new id}/cross-streets\n${JSON.stringify(crossBody)}` : "");
   }
 
   saveBtn.addEventListener("click", async () => {
-    const { p, errors, locBody } = compute();
+    const { p, errors, locBody, crossBody } = compute();
     if (errors.length || !p.type) return;
     saveBtn.disabled = true;
     resetBtn.disabled = true;
@@ -1164,21 +1234,26 @@ function buildCreateForm() {
       // find the new incident: use the response if it has a numeric id, otherwise the one that just appeared
       let nid = null;
       const rid = res && typeof res === "object" ? (res.id ?? res.incident?.id ?? res.incidentId) : null;
-      if (rid != null && /^\d+$/.test(String(rid))) nid = String(rid);
+      if (rid != null && /^(\d+|\d{4}-\d+)$/.test(String(rid))) nid = String(rid);
       else {
         const fresh = incidents.filter((i) => !before.has(String(i.id))).sort((a, b) => b.time - a.time);
         if (fresh.length) nid = String(fresh[0].id);
       }
 
-      if (locBody) {
+      if (locBody || crossBody) {
         if (!nid) toast(L("create.createdUnknown"), "error");
         else {
           try {
-            await request(`/api/incidents/${nid}/location`, { method: "PATCH", json: locBody, auth: true });
-            incidents = await request("/api/incidents");
+            if (locBody) await request(`/api/incidents/${nid}/location`, { method: "PATCH", json: locBody, auth: true });
           } catch (ex) {
             toast(L("create.createdNoLocation", { message: ex.message }), "error");
           }
+          try {
+            if (crossBody) await request(`/api/incidents/${nid}/cross-streets`, { method: "PATCH", json: crossBody, auth: true });
+          } catch (ex) {
+            toast(L("create.createdNoCross", { message: ex.message }), "error");
+          }
+          try { incidents = await request("/api/incidents"); } catch { /* the page refreshes anyway */ }
         }
       }
       location.hash = nid ? `edit=${nid}` : "list";
@@ -1218,7 +1293,7 @@ function buildCreateForm() {
 
   $("view").replaceChildren(page);
   jumpKeys = {
-    KeyT: () => typeCombo.input, KeyS: () => tsInput, KeyL: () => firstInput(locEditor.el),
+    KeyT: () => typeCombo.input, KeyS: () => tsInput, KeyL: () => firstInput(locEditor.el), KeyC: () => locEditor.cross,
     KeyU: () => addUnit.input, KeyQ: () => bulk.input, KeyN: () => narrative,
   };
   paintUnits();
@@ -1256,6 +1331,26 @@ function buildEditPage(inc) {
   async function pull() {
     incidents = await request("/api/incidents");
     apply();
+  }
+
+  // Unit changes go through PATCH /api/units (see uniteditor.js). A unit that isn't on this incident yet
+  // (or was removed from it) is sent with ?withIncident=<this incident>; one that already is doesn't need it.
+  const onThisIncident = (short) => (cur.units || []).some((u) => unitShort(u).toLowerCase() === short.toLowerCase() && !isRemoved(u));
+  const unitReq = (short, status, sec) => ({
+    short, status, sec,
+    withIncident: status === cfg.removeShort || onThisIncident(short) ? "" : String(cur.id),
+  });
+  async function sendUnits(items, okMsg) {
+    try {
+      await patchUnits(items);
+      toast(okMsg);
+    } catch (ex) {
+      toast(ex.message, "error");
+      await pull().catch(() => {});
+      return false;
+    }
+    await pull().catch(() => {});
+    return true;
   }
 
   // ----- controls -----
@@ -1389,10 +1484,10 @@ function buildEditPage(inc) {
   pub.checked = cur.publishStatus === "PUBLISHED";
 
   // ----- location (applies as a whole: Enter in a field, or the Update Location button) -----
-  let baseLoc = locSigOf(cur.location);
+  let baseLoc = locSigOf(cur.location, cur.crossStreets);
   const locState = el("span", { class: "hint" });
   const locApply = el("button", { class: "btn primary small", type: "button", disabled: true, onclick: () => applyLocation() }, L("editor.updateLocation"));
-  const locEditor = makeLocationEditor({ initial: cur.location, onChange: () => updateLocState(), onEnter: () => applyLocation() });
+  const locEditor = makeLocationEditor({ initial: cur.location, initialCross: cur.crossStreets, onChange: () => updateLocState(), onEnter: () => applyLocation() });
   const locGroup = group(L("editor.groupLocation"),
     locEditor.el,
     el("div", { class: "loc-actions" }, locApply, locState),
@@ -1405,13 +1500,23 @@ function buildEditPage(inc) {
     locState.textContent = dirty ? L("editor.unapplied") : "";
     locGroup.classList.toggle("dirty-group", dirty);
   }
+  // Sends only what changed: the location (PATCH .../location) and/or the cross-streets
+  // (PATCH .../cross-streets with the plain list of streets; [] clears them).
   async function applyLocation() {
     if (cur.status === "CLOSED" || !locDirty()) return;
-    const errors = locEditor.validate();
-    if (errors.length) { toast(errors[0], "error"); return; }
     const r = locEditor.read();
+    const locChanged = JSON.stringify(locPartOf(r)) !== locPartSig(cur.location);
+    const crossChanged = JSON.stringify(r.crossStreets) !== JSON.stringify(crossList(cur.crossStreets));
+    if (!locChanged && !crossChanged) return;
+
+    if (locChanged) {
+      const errors = locEditor.validate();
+      if (errors.length) { toast(errors[0], "error"); return; }
+    }
     locApply.disabled = true;
-    await send({ data: r.data, type: r.type, commonName: r.commonName, venue: r.venue }, L("editor.locationUpdated"), "/location");
+    let ok = true;
+    if (locChanged) ok = await send(locPartOf(r), L("editor.locationUpdated"), "/location");
+    if (ok && crossChanged) await send(r.crossStreets, L("editor.crossStreetsUpdated"), "/cross-streets");
     updateLocState();
   }
 
@@ -1445,7 +1550,7 @@ function buildEditPage(inc) {
         if (!s) return;
         if (!pair.st.valid()) { toast(L("editor.unitStatusBad"), "error"); return; }
         if (s === origStatus && c === origSec) return;
-        send({ units: [unitItem(short, s, c)] }, L("editor.unitUpdated", { unit: short }));
+        sendUnits([unitReq(short, s, c)], L("editor.unitUpdated", { unit: short }));
       };
       const pair = statusPair({
         status: origStatus, secondary: origSec, onChange: mark, onStatusCommit: commit, onSecCommit: commit,
@@ -1453,8 +1558,8 @@ function buildEditPage(inc) {
       });
 
       const btn = removed
-        ? el("button", { class: "btn small", type: "button", onclick: () => send({ units: [`${short}:${cfg.addShort}`] }, L("editor.unitReadded", { unit: short })) }, L("editor.readd"))
-        : el("button", { class: "btn small", type: "button", onclick: () => send({ units: [`${short}:${cfg.removeShort}`] }, L("editor.unitRemoved", { unit: short })) }, L("editor.remove"));
+        ? el("button", { class: "btn small", type: "button", onclick: () => sendUnits([unitReq(short, cfg.attachedShort, "")], L("editor.unitReadded", { unit: short })) }, L("editor.readd"))
+        : el("button", { class: "btn small", type: "button", onclick: () => sendUnits([unitReq(short, cfg.removeShort, "")], L("editor.unitRemoved", { unit: short })) }, L("editor.remove"));
 
       unitsBox.append(el("div", { class: "unit-edit-row" + (removed ? " removed" : "") },
         el("div", { class: "uname" }, el("b", {}, short), el("span", { class: "gray" }, cfg.unitLong[short] || "")),
@@ -1476,7 +1581,7 @@ function buildEditPage(inc) {
       toast(L("editor.unitOnIncident", { unit: short }), "error");
       return;
     }
-    if (await send({ units: [unitItem(short, addPair.st.get(), addPair.sec.get())] }, `${short} added`)) {
+    if (await sendUnits([unitReq(short, addPair.st.get(), addPair.sec.get())], `${short} added`)) {
       addUnit.set("");
       addPair.st.set("");
       addPair.sec.set("");
@@ -1490,7 +1595,7 @@ function buildEditPage(inc) {
     if (!items.length && !errors.length) { toast(L("editor.bulkErrEmpty"), "error"); return; }
     if (errors.length) { toast(errors.join(" "), "error"); return; }
     bulk.input.disabled = true;
-    const ok = await send({ units: items.map((it) => unitItem(it.short, it.status, it.sec)) }, L("editor.bulkDone", { units: items.map((it) => it.short).join(", ") }));
+    const ok = await sendUnits(items.map((it) => unitReq(it.short, it.status, it.sec)), L("editor.bulkDone", { units: items.map((it) => it.short).join(", ") }));
     bulk.input.disabled = false;
     if (ok) bulk.input.value = "";
     bulk.input.focus();
@@ -1538,8 +1643,8 @@ function buildEditPage(inc) {
     flagAll();
 
     // location: follow the server unless you've changed something
-    const nbLoc = locSigOf(cur.location);
-    if (!locDirty() && nbLoc !== baseLoc) locEditor.set(cur.location);
+    const nbLoc = locSigOf(cur.location, cur.crossStreets);
+    if (!locDirty() && nbLoc !== baseLoc) locEditor.set(cur.location, cur.crossStreets);
     baseLoc = nbLoc;
     updateLocState();
 
@@ -1580,7 +1685,7 @@ function buildEditPage(inc) {
 
   $("view").replaceChildren(page);
   jumpKeys = {
-    KeyT: () => typeCombo.input, KeyS: () => tsInput, KeyL: () => firstInput(locEditor.el),
+    KeyT: () => typeCombo.input, KeyS: () => tsInput, KeyL: () => firstInput(locEditor.el), KeyC: () => locEditor.cross,
     KeyU: () => addUnit.input, KeyQ: () => bulk.input, KeyN: () => narrInput,
   };
   title.textContent = L("editor.editTitle", { type: base.type || L("editor.incidentFallback") });
@@ -1600,11 +1705,16 @@ async function refresh() {
   busy = true;
   try {
     if (!cfg.loaded) await loadConfig();
-    incidents = await request("/api/incidents");
+    // the unit list is only fetched while the Unit Editor is open
+    const wantUnits = route().name === "units";
+    const [inc, un] = await Promise.all([request("/api/incidents"), wantUnits ? request("/api/units") : null]);
+    incidents = inc;
+    if (un) setUnits(un);
     loadedOnce = true;
     ensureUsers(incidents);
 
     if (view === "list") renderList();
+    else if (view === "units") renderUnits();
     else if (view === "loading") showView();   // data just arrived for a page that was waiting
     else if (view === "form" && liveSync) liveSync();
 
@@ -1618,6 +1728,7 @@ async function refresh() {
   } finally {
     busy = false;
   }
+  if (token && route().name === "units" && !unitsLoaded) setTimeout(refresh, 0);   // opened while a refresh was running
 }
 
 // Coming back to the list (‹ Incidents or the browser's back button) returns you to where you were.
@@ -1630,6 +1741,9 @@ window.addEventListener("hashchange", () => {
   showView();
   window.scrollTo(0, leaving !== "list" && now === "list" ? listY : 0);
 });
+
+$("tab-incidents").addEventListener("click", () => { location.hash = "list"; });
+$("tab-units").addEventListener("click", () => { location.hash = "units"; });
 
 showView();
 refresh();

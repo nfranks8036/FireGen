@@ -21,7 +21,8 @@
     "maps": "Maps",
     "editor": "Editor ✎",
     "editorTab": "Incident Editor",
-    "backToViewer": "‹ Back to Viewer"
+    "backToViewer": "‹ Back to Viewer",
+    "unitEditorTab": "Unit Editor"
   },
   "common": {
     "loading": "Loading…",
@@ -42,6 +43,9 @@
     "updated": "Updated {time}",
     "apiError": "API error {status}",
     "connection": "Connection status"
+  },
+  "apiError": {
+    "code": "code {code}"
   },
   "incidents": {
     "noActive": "No active incidents.",
@@ -126,7 +130,8 @@
     "noNarrative": "No narrative entries.",
     "unitsTitle": "Units",
     "noUnits": "No units assigned.",
-    "edit": "✎ Edit"
+    "edit": "✎ Edit",
+    "crossStreets": "Cross-streets"
   },
   "notFound": {
     "incidentTitle": "Incident Not Found",
@@ -154,6 +159,35 @@
     "agencyType": "Agency Type",
     "station": "Station",
     "units": "Units"
+  },
+  "unitEditor": {
+    "hint": "Use a unit's Set status button to change its status. Search the list, pick one, and it is sent right away.",
+    "setStatus": "Set status ▾",
+    "pickerSearch": "Search statuses…",
+    "groupOperational": "Operational",
+    "groupAssignment": "Assignment",
+    "current": "current",
+    "checking": "Checking {unit}…",
+    "sending": "Sending…",
+    "secondaryTitle": "Secondary for {status} (optional)",
+    "secondarySearch": "Search, or type a secondary…",
+    "skip": "Skip",
+    "useText": "Use “{text}”",
+    "incidentTitle": "Which incident should {unit} go on?",
+    "incidentSearch": "Search incidents…",
+    "removeTitle": "Remove {unit} from its incident?",
+    "removeBody": "Setting {status} takes the unit off its current incident, {incident}. Is that what you meant?",
+    "removeYes": "Yes, set {status}",
+    "dontShow": "Don't show this menu again",
+    "reprompt": "Show removal prompts again",
+    "notOnIncident": "{unit} isn't on an incident, so there is nothing to remove.",
+    "statusSet": "{unit} is now {status}",
+    "onIncident": "{unit} is on incident #{incident}",
+    "anotherIncident": "{unit} is on another incident",
+    "moveTitle": "Already on another incident",
+    "moveBody": "{list}. Remove it from there and assign it to incident #{target} instead?",
+    "moveYes": "Yes, remove and assign",
+    "moveCancelled": "Not changed. The unit was left on its incident."
   },
   "maps": {
     "underConstruction": "Under construction"
@@ -183,7 +217,10 @@
     "errEnter": "Enter the location details.",
     "errVenue": "Venue must be chosen from the list.",
     "quickFill": "Quick fill",
-    "type": "Location Type"
+    "type": "Location Type",
+    "crossStreets": "Cross-streets",
+    "crossStreetsPlaceholder": "e.g. Main St, Oak Ave",
+    "crossStreetsHint": "Separate with commas. Leave empty for none."
   },
   "editor": {
     "requestFailed": "Request failed (HTTP {status})",
@@ -272,7 +309,8 @@
     "bulkErrSec": "“{token}”: a secondary needs a status.",
     "bulkErrDup": "{unit} is listed more than once.",
     "bulkDone": "Sent: {units}",
-    "shortcuts": "Shortcuts: {mod}+T type · {mod}+S timestamp · {mod}+L location · {mod}+U units · {mod}+Q quick add units · {mod}+N narrative"
+    "shortcuts": "Shortcuts: {mod}+T type · {mod}+S timestamp · {mod}+L location · {mod}+C cross-streets · {mod}+U units · {mod}+Q quick add units · {mod}+N narrative",
+    "crossStreetsUpdated": "Cross-streets updated"
   },
   "create": {
     "narrativePlaceholder": "Initial narrative (optional)",
@@ -286,7 +324,7 @@
     "willSendNothing": "nothing yet",
     "willSendLocation": " + location",
     "created": "Incident created.",
-    "createdUnknown": "Incident created, but I couldn't tell which one it is, so the location wasn't set. Set it from the edit page.",
+    "createdUnknown": "Incident created, but I couldn't tell which one it is, so the location and cross-streets weren't set. Set them from the edit page.",
     "createdNoLocation": "Incident created, but the location wasn't set: {message}",
     "crumb": "New incident",
     "title": "Create Incident",
@@ -297,7 +335,9 @@
     "groupLocation": "Location (optional)",
     "locationHint": "Set right after the incident is created. Needs the CHANGE_LOCATION permission (USE_CUSTOM_LOCATION for the custom type).",
     "unitsHint": "Sent as e.g. 101, 101:ENR or 101:LEF>LGHM. The status and secondary are optional, and the secondary can be any text.",
-    "preview": "Request preview"
+    "preview": "Request preview",
+    "willSendCross": " + cross-streets",
+    "createdNoCross": "Incident created, but the cross-streets weren't set: {message}"
   },
   "incidentStatus": {
     "PENDING": "PENDING",

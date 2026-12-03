@@ -55,7 +55,7 @@ public class AdminMessageSender extends MessageSender {
                 ActionRow.of(
                         Button.secondary("firegen-disabled-incident2", "Edit:").asDisabled(),
                         Button.primary(super.getIncident().createInteractionIdString("location"), "Location"),
-                        Button.primary(super.getIncident().createInteractionIdString("cross"), "Cross"),
+                        Button.primary(super.getIncident().createInteractionIdString("crossStreets"), "Cross"),
                         Button.primary(super.getIncident().createInteractionIdString("units"), "Units")
                 ),
                 ActionRow.of(

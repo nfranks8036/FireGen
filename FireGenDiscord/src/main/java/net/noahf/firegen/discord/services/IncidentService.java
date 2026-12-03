@@ -51,33 +51,30 @@ public class IncidentService {
 
         IncidentImpl incident = Main.incidents.createNewIncident();
         ServiceResponse<?> response = ServiceResponse.success(incident);
-        try {
-            // ---------- incident type ----------
-            boolean publish = false;
-            String type = request.type;
-            if (type.startsWith("pub-")) {
-                publish = true;
-                type = request.type.substring("pub-".length()).toUpperCase();
-            }
 
-            incident.setTypeBySearch(type);
+        // ---------- incident type ----------
+        boolean publish = false;
+        String type = request.type;
+        if (type.startsWith("pub-")) {
+            publish = true;
+            type = request.type.substring("pub-".length()).toUpperCase();
+        }
 
-            // ---------- incident contributors // begin list ----------
-            incident.addContributor(user);
-            incident.addLog(user, IncidentLogEntry.EntryType.STATUS, "New Incident: " + incident.getType().getSelectedName());
+        incident.setTypeBySearch(type);
 
-            response = ServiceResponse.returnAUnlessBFail(response, _editIncident(user, incident, new IncidentEditRequest(
-                    null, request.location, request.units, request.timestamp,
-                    request.initialNarrative, null, null, request.crossStreets
-            ), false));
+        // ---------- incident contributors // begin list ----------
+        incident.addContributor(user);
+        incident.addLog(user, IncidentLogEntry.EntryType.STATUS, "New Incident: " + incident.getType().getSelectedName());
 
-            incident.setStatus(IncidentStatus.PENDING);
+        response = ServiceResponse.returnAUnlessBFail(response, _editIncident(user, incident, new IncidentEditRequest(
+                null, request.location, request.units, request.timestamp,
+                request.initialNarrative, null, null, request.crossStreets
+        ), false));
 
-            if (publish) {
-                findAction(Publish.class).onSubmit(incident, user, null);
-            }
-        } catch (Exception exception) {
-            return ServiceResponse.fail(user, exception.toString());
+        incident.setStatus(IncidentStatus.PENDING);
+
+        if (publish) {
+            findAction(Publish.class).onSubmit(incident, user, null);
         }
 
         if (response.success()) {
@@ -250,8 +247,14 @@ public class IncidentService {
             return ServiceResponse.fail(user, "You don't have permission to change the incident cross-streets.");
         }
 
+        List<String> streets = Arrays.stream(crossStreets).toList();
+
+        if (streets.size() == 1 && List.of("[]", "*", "CLR").contains(crossStreets[0])) {
+            streets = new ArrayList<>();
+        }
+
         EditCrossStreets action = findAction(EditCrossStreets.class);
-        return action.onSubmit(incident, user, Arrays.stream(crossStreets).toList());
+        return action.onSubmit(incident, user, streets);
     }
 
     @AllArgsConstructor @Getter enum UnitsTargetType {

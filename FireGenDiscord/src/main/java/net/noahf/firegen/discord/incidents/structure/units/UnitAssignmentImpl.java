@@ -103,9 +103,7 @@ public class UnitAssignmentImpl implements UnitAssignment {
         ((UnitImpl)unit).timestampUpdate();
 
         AssignmentStatusPurpose purpose = newEvent.getStatus().getPurpose();
-        Log.info("Purpose of " + newEvent.getStatus().getName() + ": " + purpose);
         if (purpose != null && purpose.isTerminalState()) {
-            Log.info("Assign To Null");
             this.unit.assign(null);
         }
     }

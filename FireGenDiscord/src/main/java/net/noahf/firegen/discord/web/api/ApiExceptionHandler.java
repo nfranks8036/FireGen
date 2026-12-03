@@ -3,6 +3,7 @@ package net.noahf.firegen.discord.web.api;
 import jakarta.servlet.http.HttpServletRequest;
 import net.noahf.firegen.discord.users.UnauthorizedException;
 import net.noahf.firegen.discord.utilities.Log;
+import net.noahf.firegen.discord.utilities.errors.FireGenError;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -36,6 +37,16 @@ public class ApiExceptionHandler {
             HttpServletRequest req
     ) {
         return ApiResponse.status(HttpStatus.UNAUTHORIZED, false, "Invalid credentials.");
+    }
+
+    @ExceptionHandler(exception = {FireGenError.class})
+    public ResponseEntity<ApiResponse<?>> handleFireGenError(
+            Exception error, HttpServletRequest req
+    ) {
+        if (!(error instanceof FireGenError fireGenError)) {
+            return ApiResponse.fail("Interpreted FireGenError as Exception", error);
+        }
+        return ApiResponse.fail(fireGenError);
     }
 
     @ExceptionHandler(Exception.class)

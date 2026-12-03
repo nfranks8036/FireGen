@@ -17,8 +17,7 @@ public class FireGenUserSerializer extends JsonSerializer<FireGenUser<?>> {
         gen.writeStartObject();
 
         gen.writeNumberField("id", user.getId());
-        gen.writeStringField("name", user.getName());
-        gen.writeStringField("login", user.getLoginUsername());
+        gen.writeStringField("name", user.getUsername());
 
         gen.writeArrayFieldStart("permissions");
         List<Permission> permissions = user.getPermissions();

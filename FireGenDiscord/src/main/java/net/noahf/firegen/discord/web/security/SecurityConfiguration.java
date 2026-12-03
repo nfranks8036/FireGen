@@ -57,10 +57,11 @@ public class SecurityConfiguration {
 
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/api/auth/**", "/api/users/**", "/api/structure/**", "/api/units/**",
+                                "/api/auth/**", "/api/users/**", "/api/structure/**",
                                 "/api/agencies/**"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/incidents/**").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/incidents/**", "/api/units/**").permitAll()
                         .anyRequest().authenticated()
                 )
 

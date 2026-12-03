@@ -2,10 +2,7 @@ package net.noahf.firegen.discord.users;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import lombok.experimental.Accessors;
 import net.noahf.firegen.api.Contributor;
 import net.noahf.firegen.api.Descriptor;
@@ -28,9 +25,7 @@ public class FireGenUser<T> implements Contributor<T>, Descriptor, UserDetails {
 
     private final long id;
 
-    protected String name;
-
-    protected String loginUsername;
+    protected String username;
 
     protected transient @JsonIgnore T userObject;
 
@@ -38,6 +33,8 @@ public class FireGenUser<T> implements Contributor<T>, Descriptor, UserDetails {
     private transient final boolean isFromJson;
 
     private final String password;
+
+    private @Setter String token;
 
     private final List<Permission> permissions = new ArrayList<>(List.of(Permission.DEFAULT));
 
@@ -70,13 +67,13 @@ public class FireGenUser<T> implements Contributor<T>, Descriptor, UserDetails {
     @Override
     @NotNull
     public String toString() {
-        if (this.name == null) return "[Unknown User]";
-        return this.name;
+        if (this.username == null) return "[Unknown User]";
+        return this.username;
     }
 
     @Override
     public String describe() {
-        return this.getUsername() + " [ID: " + this.getId() + ", display: " + this.getLoginUsername() + ", permission count: " + this.getPermissions().size() + "]";
+        return this.getUsername() + " [ID: " + this.getId() + ", display: " + this.getUsername() + ", permission count: " + this.getPermissions().size() + "]";
     }
 
     @Override
@@ -93,6 +90,6 @@ public class FireGenUser<T> implements Contributor<T>, Descriptor, UserDetails {
 
     @Override
     public String getUsername() {
-        return this.name;
+        return this.username;
     }
 }

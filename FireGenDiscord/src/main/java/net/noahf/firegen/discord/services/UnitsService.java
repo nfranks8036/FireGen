@@ -28,10 +28,6 @@ public class UnitsService {
     ) {
     }
 
-    public record StatusBolus(
-            @Nullable OperationalStatus operational, @Nullable AssignmentStatus assignment
-    ) {}
-
     public ServiceResponse<?> editStatus(FireGenUser<?> user, UnitStatusRequest request, @Nullable Incident incident) {
         if (request.units == null) {
             throw new FireGenError(

@@ -108,7 +108,7 @@
   {
     "id": "INTERSECTION",
     "title": "Intersection",
-    "short": "intersection",
+    "short": "inter",
     "description": "An intersection of two roads. Requires: Two or more roads. Allows: Multiple roads.",
     "defaultDataDelimiter": " / ",
     "fields": [

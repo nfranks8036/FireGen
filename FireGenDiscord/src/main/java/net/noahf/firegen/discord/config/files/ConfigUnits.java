@@ -168,6 +168,13 @@ public class ConfigUnits extends MultiObjectConfiguration<Unit> {
                 );
             }
 
+            if (shorthand.contains(" ")) {
+                throw new FireGenError(
+                        ErrorCode.INVALID_INPUT,
+                        "Unit short-hand cannot contain spaces or whitespace."
+                );
+            }
+
             seenUnits.add(shorthand);
 
             Unit unit = new UnitImpl(

@@ -236,3 +236,34 @@ details.preview pre {
 /* "View in viewer" button at the right of the subhead */
 a.btn { text-decoration: none; display: inline-block; }
 .subhead .viewbtn { margin-left: auto; }
+
+/* ---- Unit editor: the status dropdown on a unit row ---- */
+.table-wrap td.actions { white-space: nowrap; text-align: right; }
+.upop {
+  position: absolute; z-index: 60; width: 340px; max-width: calc(100vw - 16px);
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .55);
+}
+.upop-head { display: flex; align-items: baseline; gap: 8px; padding: 9px 10px 8px 12px; border-bottom: 1px solid var(--line); }
+.upop-head .sub { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upop-x { font: inherit; font-size: 1.2em; line-height: 1; color: var(--soft); background: none; border: 0; cursor: pointer; padding: 0 4px; }
+.upop-x:hover { color: var(--text); }
+.upop-body { padding: 8px; }
+.upop-body > .text, .upop-body input.text { width: 100%; box-sizing: border-box; }
+.upop-list { max-height: min(46vh, 340px); overflow-y: auto; margin-top: 6px; }
+.upop-group { padding: 8px 8px 3px; font-size: .72em; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+.upop-item { display: flex; align-items: baseline; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.upop-item b { min-width: 3.2em; }
+.upop-item .sub { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upop-item.active, .upop-item:hover { background: var(--panel-2); outline: 1px solid var(--orange); outline-offset: -1px; }
+.upop-tag { font-size: .72em; padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px; color: var(--soft); white-space: nowrap; }
+.upop-none, .upop-note { padding: 10px 8px; }
+.upop-title { font-weight: 600; padding: 2px 2px 8px; }
+.upop-text { margin: 0 0 10px; padding: 0 2px; color: var(--soft); line-height: 1.4; }
+.upop-check { display: flex; align-items: center; gap: 6px; padding: 0 2px 10px; cursor: pointer; }
+.upop-actions { display: flex; gap: 8px; padding: 8px 2px 2px; }
+
+/* yes/no box */
+.umodal { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .5); }
+.umodal-box { position: static; width: 420px; }

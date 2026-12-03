@@ -24,6 +24,12 @@ public class IncidentSerializer extends JsonSerializer<Incident> {
         gen.writeNumberField("time", incident.getTime().getUnix());
         gen.writeStringField("publishStatus", incident.getPublished().name());
 
+        gen.writeArrayFieldStart("crossStreets");
+        for (String street : incident.getCrossStreets()) {
+            gen.writeString(street);
+        }
+        gen.writeEndArray();
+
         gen.writeArrayFieldStart("units");
         for (UnitAssignment assignment : incident.getUnitAssignments().stream().sorted().toList()) {
             gen.writePOJO(assignment);

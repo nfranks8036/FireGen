@@ -6,7 +6,7 @@ public class SystemUser extends FireGenUser<SystemUser> {
 
     private SystemUser() {
         super(
-                0, "", "System", null, false, null
+                0, "", null, false, null, null
         );
     }
 

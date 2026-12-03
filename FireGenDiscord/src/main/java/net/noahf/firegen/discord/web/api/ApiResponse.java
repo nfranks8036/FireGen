@@ -1,6 +1,7 @@
 package net.noahf.firegen.discord.web.api;
 
 import net.noahf.firegen.discord.services.ServiceResponse;
+import net.noahf.firegen.discord.utilities.errors.FireGenError;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -31,6 +32,12 @@ public record ApiResponse<T>(
         );
     }
 
+    public static ResponseEntity<ApiResponse<?>> fail(FireGenError error) {
+        return ResponseEntity.badRequest().body(
+                new ApiResponse<>(HttpStatus.BAD_REQUEST, false, new IncludeFireGenError(error.getErrorCode().name(), error.getErrorCode().getCode(), error.getTextOnlyMessage()))
+        );
+    }
+
     public static ResponseEntity<ApiResponse<?>> notFound(String message) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
                 new ApiResponse<>(HttpStatus.NOT_FOUND, false, message)
@@ -56,8 +63,7 @@ public record ApiResponse<T>(
 
 
 
-    public record IncludeError(String errorGeneral, String errorClass, String errorMessage) {
-
-    }
+    public record IncludeError(String errorGeneral, String errorClass, String errorMessage) {  }
+    public record IncludeFireGenError(String error, int code, String description) { }
 
 }

@@ -11,6 +11,8 @@ const cfg = {
   statusShort: {},        // assignment status name -> abbreviation (ENROUTE -> ENR)
   opStatuses: [],         // operational status names, in config order
   incidentStatuses: ["PENDING", "ACTIVE", "STALE", "CLOSED"], // order from incident_status.json
+  removedNames: new Set(["REMOVED"]),   // assignment statuses with purpose UNIT_REMOVED (from the config)
+  clearNames: new Set(["CLEAR"]),       // ... with purpose UNIT_CLEAR
   agenciesByTitle: {},    // from /api/agencies (optional)
   agencyShort: {},        // agency long name -> short (built from /api/units)
   venueDisplay: {},       // venue name -> "Blacksburg, VA" (config venues.json)
@@ -61,7 +63,7 @@ async function api(path) {
       p + "[" + inner.replace(/\d{16,}/g, (d) => '"' + d + '"') + "]");
 
   const body = JSON.parse(text);
-  if (!body.success) throw new Error(L("status.apiError", { status: body.status ?? res.status }));
+  if (!body.success) throw new Error(apiErrorText(body, res.status));
   return body.response;
 }
 
@@ -76,7 +78,12 @@ async function loadConfig() {
   const get = (name) => all[`${CONFIG_PREFIX}/${name}`];
 
   (get("units.json") || []).forEach((u) => { cfg.unitsByLong[u.long] = u; });
-  (get("assignment_statuses.json") || []).forEach((s) => { cfg.statusShort[s.name] = s.short; });
+  (get("assignment_statuses.json") || []).forEach((s) => {
+    cfg.statusShort[s.name] = s.short;
+    // purposes: which statuses take a unit off an incident / show it as clear (config field "purpose")
+    if (s.purpose === "UNIT_REMOVED") { if (!cfg._rmSet) cfg.removedNames = new Set(); cfg._rmSet = true; cfg.removedNames.add(s.name); }
+    if (s.purpose === "UNIT_CLEAR") { if (!cfg._clSet) cfg.clearNames = new Set(); cfg._clSet = true; cfg.clearNames.add(s.name); }
+  });
   cfg.opStatuses = [...(get("operational_statuses.json") || [])]
     .sort((a, b) => a.ordinal - b.ordinal)
     .map((s) => s.name);
@@ -223,7 +230,7 @@ function latestAssignment(u) {
 }
 
 function isRemoved(u) {
-  return latestAssignment(u)?.status === "REMOVED";
+  return cfg.removedNames.has(latestAssignment(u)?.status);
 }
 
 function statusAbbr(name) {
@@ -311,13 +318,13 @@ function attachedIncidentId(unit) {
     for (const u of i.units || []) {
       if (u.unit !== unit.id) continue;
       const a = latestAssignment(u);
-      if (!a || (a.status !== "REMOVED" && a.status !== "CLEAR")) return String(i.id);
+      if (!a || (!cfg.removedNames.has(a.status) && !cfg.clearNames.has(a.status))) return String(i.id);
     }
   }
   const a = unit.currentStatus?.assignment;
   if (a == null) return null;
   const id = typeof a === "object" ? (a.id ?? a.incident ?? a.incidentId) : a;
-  return /^\d+$/.test(String(id)) ? String(id) : null;
+  return /^(\d+|\d{4}-\d+)$/.test(String(id)) ? String(id) : null;
 }
 
 function notFound(kind, id, backKey) {   // kind: "incident" | "unit"
@@ -689,7 +696,7 @@ function timeOnly(sec) {
 // Units on one incident (the table on the incident page)
 const lastAssign = (u) => latestAssignment(u);
 const assignText = (u) => { const a = lastAssign(u); return a ? a.status + (a.secondary ? " → " + a.secondary : "") : "—"; };
-const incUnitRowAttrs = (u) => { const a = lastAssign(u); return `class="styled ${a?.status === "REMOVED" ? "removed" : ""}" style="${styleAttr(a?.style)}"`; };
+const incUnitRowAttrs = (u) => { const a = lastAssign(u); return `class="styled ${cfg.removedNames.has(a?.status) ? "removed" : ""}" style="${styleAttr(a?.style)}"`; };
 
 Tables.define("incidentUnits", [
   { id: "unit", label: L("columns.incidentUnits.unit"), width: 12, min: 90, cell: (u) => { const short = esc(unitShort(u)); return `<td><b>${unitsById[u.unit] ? `<a class="link" href="#unit=${esc(u.unit)}">${short}</a>` : short}</b></td>`; } },
@@ -721,6 +728,8 @@ Tables.addSort("incidentUnits", {
 function detailsTab(i) {
   const loc = i.location || {};
   const lines = locationLines(loc);
+  // cross-streets (a list of strings on the incident; null or empty = don't show the row)
+  const cross = (Array.isArray(i.crossStreets) ? i.crossStreets : []).map((s) => String(s).trim()).filter(Boolean);
 
   // 1. Location
   const g1 = `
@@ -729,6 +738,7 @@ function detailsTab(i) {
         ? `<div class="big orange">${lines.map((t) => `<div>${esc(t)}</div>`).join("")}</div>`
         : `<div class="big orange"><span class="gray">${LH("incident.noLocation")}</span></div>`}
       ${loc.venue ? field(L("incident.venue"), esc(loc.venue)) : ""}
+      ${cross.length ? field(L("incident.crossStreets"), esc(cross.join(" & "))) : ""}
     </div>`;
 
   // 2. Incident type

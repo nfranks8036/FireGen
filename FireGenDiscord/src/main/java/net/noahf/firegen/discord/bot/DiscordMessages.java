@@ -7,6 +7,7 @@ import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import net.noahf.firegen.discord.services.ServiceResponse;
 import net.noahf.firegen.discord.utilities.Log;
 import net.noahf.firegen.discord.utilities.Time;
+import net.noahf.firegen.discord.utilities.errors.FireGenError;
 import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
@@ -31,7 +32,30 @@ public class DiscordMessages {
         error(event, message, cause, true);
     }
 
+    public static void error(IReplyCallback event, FireGenError error) {
+        EmbedBuilder builder = new EmbedBuilder()
+                .setColor(new Color(121, 0, 0))
+                .setTitle("An error occurred")
+                .addField(error.getErrorCode().name() + " (" + error.getErrorCode().getCode() + ")",
+                        error.getTextOnlyMessage(), true
+                );
+
+        Log.error(event.getUser().getName() + " got error " + error.getErrorCode().name() + ": \"" + error.getTextOnlyMessage() + "\"");
+        if (event.isAcknowledged()) {
+            event.getHook().editOriginalEmbeds(builder.build()).queue();
+            // if this interaction has already been acknowledged, then we can't reply again so we must instead edit
+        } else {
+            // if the interaction has never been acknowledged, we can safely send a reply embed
+            event.replyEmbeds(builder.build()).setEphemeral(true).queue();
+        }
+    }
+
     public static void error(IReplyCallback event, String message, @Nullable Exception cause, boolean print) {
+        if (cause instanceof FireGenError error) {
+            error(event, error);
+            return;
+        }
+
         EmbedBuilder responseBuilder = new EmbedBuilder()
                 .setColor(new Color(121, 0, 0))
                 .setTitle("An error occurred")

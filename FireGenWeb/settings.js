@@ -12,6 +12,7 @@ const SETTINGS = (() => {
     userNameField: "name",
     refreshMs: 5000,
     createPath: "/api/incidents/create",
+    unitStatusSendAs: "short",
     showEditorLink: true,
     editorUrl: "editor.html",
     viewerUrl: "index.html",
@@ -185,3 +186,28 @@ const L = SETTINGS.t;
 const LH = SETTINGS.tHtml;
 const LB = SETTINGS.tBold;
 const LX = SETTINGS.label;
+
+// Turns an error reply from the API into one line of text for the person to read.
+//   firegen errors:   {"response": {"error": "DOES_NOT_EXIST", "code": 2, "description": "Unit does not exist: SUP6"}}
+//                     -> "Unit does not exist: SUP6 [DOES_NOT_EXIST · code 2]"   (all three fields)
+//   internal errors:  {"response": {"errorGeneral": "...", "errorClass": "java.lang.IllegalStateException", "errorMessage": "..."}}
+//                     -> "An internal API error has occurred. IllegalStateException: Example error message."
+//                        (the class name without its package; the long Java class path isn't useful here)
+function apiErrorText(body, status) {
+  const r = body?.response;
+  if (r && typeof r === "object") {
+    if (r.error != null || r.description != null || r.code != null) {
+      const tag = [r.error, r.code != null ? L("apiError.code", { code: r.code }) : ""].filter(Boolean).join(" · ");
+      return [r.description, tag && `[${tag}]`].filter(Boolean).join(" ");
+    }
+    if (r.errorGeneral != null || r.errorMessage != null || r.errorClass != null) {
+      const cls = String(r.errorClass || "").split(".").pop();
+      return [r.errorGeneral, [cls, r.errorMessage].filter(Boolean).join(": ")].filter(Boolean).join(" ");
+    }
+    if (r.message) return String(r.message);
+  }
+  if (typeof r === "string" && r) return r;
+  if (body?.message) return String(body.message);
+  if (body?.error) return String(body.error);
+  return L("editor.requestFailed", { status: body?.status ?? status });
+}

@@ -15,6 +15,7 @@ public class AssignmentStatusSerializer extends JsonSerializer<AssignmentStatus>
 
         gen.writeStringField("name", status.getName());
         gen.writeStringField("short", status.getShortName());
+        gen.writePOJOField("purpose", status.getPurpose());
         gen.writeNumberField("ordinal", status.ordinal());
         gen.writePOJOField("secondaries", status.getSecondaries());
 

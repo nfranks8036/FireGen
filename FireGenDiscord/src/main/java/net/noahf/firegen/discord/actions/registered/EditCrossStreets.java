@@ -33,7 +33,7 @@ public class EditCrossStreets implements ButtonAction, ModalAction {
 
     @Override
     public String getName() {
-        return "cross";
+        return "crossStreets";
     }
 
     @Override
@@ -116,6 +116,10 @@ public class EditCrossStreets implements ButtonAction, ModalAction {
     }
 
     public ServiceResponse<?> onSubmit(Incident incident, FireGenUser<?> user, List<String> crossStreets) {
+        crossStreets = crossStreets.stream()
+                        .map(s -> s.strip().trim())
+                                .toList();
+
         incident.setCrossStreets(crossStreets);
 
         String narrative = "Cross-streets Updated: " + incident.formatCrossStreets().toUpperCase();
@@ -127,7 +131,7 @@ public class EditCrossStreets implements ButtonAction, ModalAction {
         incident.addLog(user, IncidentLogEntryImpl.EntryType.UPDATE, narrative);
         incident.update();
 
-        return ServiceResponse.successNone();
+        return ServiceResponse.success(narrative);
     }
 
     @Override

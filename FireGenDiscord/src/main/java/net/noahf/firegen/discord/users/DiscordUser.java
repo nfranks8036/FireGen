@@ -9,8 +9,8 @@ import java.util.Arrays;
 public class DiscordUser extends FireGenUser<User> {
 
 
-    public DiscordUser(long id, String name, String displayName, User userObject, boolean isFromJson) {
-        super(id, name, displayName, userObject, isFromJson, null);
+    public DiscordUser(long id, String username, User userObject, boolean isFromJson, String password) {
+        super(id, username, userObject, isFromJson, password, null);
     }
 
     public static String createId(String command, String... additionalParameters) {
@@ -50,7 +50,7 @@ public class DiscordUser extends FireGenUser<User> {
         }
 
         this.userObject = user;
-        this.name = user.getName();
+        this.username = user.getName();
 
         Log.info("Imported User: " + this.describe());
         return true;

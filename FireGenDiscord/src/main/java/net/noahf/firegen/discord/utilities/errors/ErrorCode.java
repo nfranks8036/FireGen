@@ -18,6 +18,8 @@ public enum ErrorCode {
 
     EXPECTED_INPUT("The signed in user attempted to perform an action that requires input that was not included in the request."),
 
+    EXPECTED_OUTPUT("The API expected an output consistent with something it did not receive."),
+
     EXPECTED_NON_NULL_STATE("The data's end-result should have been a valid operation, but the response from the computer is empty."),
 
     UNIT_ATTEMPT_SET_ZERO_UNITS("The signed in user attempted to set the unit status of zero units."),

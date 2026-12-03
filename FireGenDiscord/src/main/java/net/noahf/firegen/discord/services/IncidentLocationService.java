@@ -5,6 +5,7 @@ import net.noahf.firegen.api.incidents.location.IncidentLocation;
 import net.noahf.firegen.api.incidents.location.LocationType;
 import net.noahf.firegen.api.incidents.location.LocationVenue;
 import net.noahf.firegen.discord.Main;
+import net.noahf.firegen.discord.actions.registered.EditCrossStreets;
 import net.noahf.firegen.discord.actions.registered.EditLocation;
 import net.noahf.firegen.discord.config.files.ConfigLocationTypes;
 import net.noahf.firegen.discord.config.files.ConfigVenues;
@@ -46,12 +47,16 @@ public class IncidentLocationService {
         location = new IncidentLocationImpl(
                 request.data, type, request.commonName, venue
         );
-        Main.actions.getAction(EditLocation.class).onSubmit(incident, user, type, location);
 
-        incident.addContributor(user);
-        incident.update();
+        return Main.actions.getAction(EditLocation.class).onSubmit(incident, user, type, location);
+    }
 
-        return ServiceResponse.success(location);
+    public ServiceResponse<?> editCrossStreets(FireGenUser<?> user, Incident incident, List<String> streets) {
+        if (!user.hasPermission(Permission.CHANGE_CROSS_STREETS)) {
+            return ServiceResponse.fail(user, "You don't have permission to change the incident cross-streets!");
+        }
+
+        return Main.actions.getAction(EditCrossStreets.class).onSubmit(incident, user, streets);
     }
 
 }

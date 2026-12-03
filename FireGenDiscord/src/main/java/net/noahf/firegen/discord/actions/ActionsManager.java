@@ -126,7 +126,7 @@ public class ActionsManager {
 
         DiscordUser user = Main.users.getByDiscord(event.getUser());
         if (user == null) {
-            user = new DiscordUser(-1L, "guest", "Guest", null, false);
+            user = new DiscordUser(-1L, "Guest", null, false, null);
         }
 
         ActionsContext context = new ActionsContext(

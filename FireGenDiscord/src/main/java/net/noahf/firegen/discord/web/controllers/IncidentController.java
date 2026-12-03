@@ -92,6 +92,20 @@ public class IncidentController {
         );
     }
 
+    @PatchMapping("/{id}/cross-streets")
+    public ResponseEntity<ApiResponse<?>> setLocation(
+            @PathVariable String id,
+            @RequestBody List<String> request,
+            @AuthenticationPrincipal FireGenUser<?> user) {
+        Incident incident = Main.incidents.getIncidentBy(id);
+        if (incident == null) {
+            return ApiResponse.fail("No incident exist with ID '" + id + "'");
+        }
+        return ApiResponse.ofService(
+                Main.services.incidentLocation().editCrossStreets(user, incident, request)
+        );
+    }
+
     @PatchMapping("/{id}/status")
     public ResponseEntity<ApiResponse<?>> toggleStatus(@PathVariable String id, @AuthenticationPrincipal FireGenUser<?> user) {
         Incident incident = Main.incidents.getIncidentBy(id);

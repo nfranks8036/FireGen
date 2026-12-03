@@ -30,12 +30,18 @@
       "style": "BACKGROUND_RED"
     },
 
-
     {
       "name": "SPECIAL ASSIGNMENT",
       "short": "SPE",
       "emoji": "<:SPECIAL_ASSIGNMENT:1499196518475890818>",
       "style": "BRIGHT_BLUE"
+    },
+
+    {
+      "name": "STAND BY",
+      "short": "STB",
+      "emoji": "<:STAND_BY:1499196518475890818>",
+      "style": "BRIGHT_GREEN"
     }
   ]
 }
