@@ -18,6 +18,7 @@ import java.util.Map;
 public class StructureController {
 
     @GetMapping("/configs")
+
     public ResponseEntity<ApiResponse<?>> configs(
             @RequestParam(required = false) String file
     ) {

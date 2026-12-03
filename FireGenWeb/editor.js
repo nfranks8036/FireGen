@@ -345,14 +345,16 @@ function ensureUsers(list) {
 // ---- Status colors (same as the viewer) --------------------------------
 
 const TEXT_COLORS = {
-  GRAY: "#9aa4b2", RED: "#ff5a4f", GREEN: "#3ddc84", YELLOW: "#f5c542",
-  BLUE: "#4aa3ff", PINK: "#f06bb0", CYAN: "#36c5d0", WHITE: "#ffffff",
-  ORANGE: "#ff8a1f", DEFAULT: null,
+  DEFAULT: null, BLACK: "#000000", RED: "#ff5a4f", GREEN: "#3ddc84", YELLOW: "#f5c542",
+  BLUE: "#4aa3ff", MAGENTA: "#e06cc0", PINK: "#f06bb0", CYAN: "#36c5d0", WHITE: "#ffffff",
+  GRAY: "#9aa4b2", ORANGE: "#ff8a1f",
+  BRIGHT_RED: "#ff7b72", BRIGHT_GREEN: "#6bf59a", BRIGHT_YELLOW: "#ffe66d", BRIGHT_BLUE: "#7cbcff",
 };
 const BG_COLORS = {
-  DEFAULT: null, FIREFLY_DARK_BLUE: "#0b3a4a", ORANGE: "#a8461a", MARBLE_BLUE: "#4b616a",
+  DEFAULT: null, BLACK: "#05070a", RED: "#b3261e", GREEN: "#1f8a4c", YELLOW: "#d4a72c",
+  BLUE: "#2a5fc0", PURPLE: "#7b3fa0", CYAN: "#1c9aa6", WHITE: "#e8e8e8",
+  FIREFLY_DARK_BLUE: "#0b3a4a", ORANGE: "#a8461a", MARBLE_BLUE: "#4b616a",
   GREYISH_TURQUOISE: "#5a6f73", GRAY: "#6b7780", INDIGO: "#5c61b0", LIGHT_GRAY: "#8a9696",
-  WHITE: "#e8e8e8",
 };
 
 function cssColor(name, map) {
@@ -360,12 +362,49 @@ function cssColor(name, map) {
   const key = String(name).toUpperCase().replace(/[^A-Z0-9]+/g, "_");
   if (key in map) return map[key];
   const raw = String(name).trim();
+  // unknown name: use it if the browser understands it as a CSS color ("teal", "#abc123", ...)
   return window.CSS?.supports?.("color", raw) ? raw : null;
 }
 
+// ---- Readable text ------------------------------------------------------
+// If the text color and the background are too close in brightness (white text
+// on a near-white background, black text on a dark one), the text switches to
+// black or white, whichever is easier to read. MIN_CONTRAST is the WCAG ratio
+// (1 = identical, 21 = black on white); raise it for a stricter switch.
+const MIN_CONTRAST = 4.5;
+const PAGE_BG = "#171a21";   // what shows through when a status has no background
+
+let _ctx = null;
+function rgbOf(color) {   // any CSS color -> [r,g,b], or null
+  try {
+    _ctx = _ctx || document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    _ctx.clearRect(0, 0, 1, 1);
+    _ctx.fillStyle = "#000"; _ctx.fillStyle = color;
+    _ctx.fillRect(0, 0, 1, 1);
+    const d = _ctx.getImageData(0, 0, 1, 1).data;
+    return d[3] ? [d[0], d[1], d[2]] : null;
+  } catch { return null; }
+}
+function luminance([r, g, b]) {
+  const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+function contrast(a, b) {
+  const x = luminance(a), y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+function readableText(text, bg) {   // returns the text color to actually use
+  const bgRgb = rgbOf(bg || PAGE_BG);
+  const tRgb = rgbOf(text || "#ffffff");
+  if (!bgRgb || !tRgb || contrast(tRgb, bgRgb) >= MIN_CONTRAST) return text;
+  return contrast([0, 0, 0], bgRgb) >= contrast([255, 255, 255], bgRgb) ? "#000000" : "#ffffff";
+}
+
+// Returns an inline style string setting --rc (text) and --rb (background)
 function styleAttr(style) {
-  const c = cssColor(style?.color, TEXT_COLORS);
   const b = cssColor(style?.background, BG_COLORS);
+  let c = cssColor(style?.color, TEXT_COLORS);
+  if (b || c) c = readableText(c, b);
   return esc((c ? `--rc:${c};` : "") + (b ? `--rb:${b};` : ""));
 }
 

@@ -7,6 +7,10 @@ public class FireGenError extends RuntimeException {
 
     private final ErrorCode errorCode;
 
+    public FireGenError(ErrorCode errorCode) {
+        this(errorCode, errorCode.getBriefExplanation());
+    }
+
     public FireGenError(ErrorCode errorCode, String message) {
         super(errorCode.name() + ": " + message + " (code " + errorCode.getCode() + ")");
         this.errorCode = errorCode;

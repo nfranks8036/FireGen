@@ -35,6 +35,7 @@ import net.noahf.firegen.discord.utilities.ImmutablePair;
 import net.noahf.firegen.discord.utilities.MessageStatus;
 import net.noahf.firegen.discord.utilities.PreventUnitAssignment;
 import net.noahf.firegen.discord.utilities.errors.ErrorCode;
+import net.noahf.firegen.discord.utilities.errors.FireGenError;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -271,6 +272,19 @@ public class EditUnits implements ButtonAction, StringDropdownAction {
 
         if (input == null) {
             return ServiceResponse.fail(user, ErrorCode.NOT_CURRENTLY_EDITING, "You are not currently editing the incident's units.");
+        }
+
+        if (incidentValue == null) {
+            Incident first = null;
+            for (Unit u : input.units) {
+                if (u.getCurrentAssignment() == null)
+                    throw new FireGenError(ErrorCode.)
+                Incident unitIncident = u.getCurrentAssignment().getIncident();
+                if (first == null) first = u.getCurrentAssignment().getIncident();
+                if (u.getCurrentAssignment().getIncident() != first) {
+
+                }
+            }
         }
 
         IncidentImpl incident = (IncidentImpl) incidentValue;

@@ -8,5 +8,6 @@ public class ServicesManager {
 
     private final IncidentService incidents = new IncidentService();
     private final IncidentLocationService incidentLocation = new IncidentLocationService();
+    private final UnitsService units = new UnitsService();
 
 }
