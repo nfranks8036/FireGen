@@ -72,12 +72,16 @@
       "agency": "Fleet",
       "status": "Status",
       "updated": "Last Spotted",
-      "incident": "Incident",
+      "incident": "Incident ID",
       "elapsed": "Time In Status",
       "secondary": "Secondary",
       "agencyfull": "Fleet (Full)",
       "utype": "Type",
-      "uid": "Crew ID"
+      "uid": "Crew ID",
+      "itype": "Incident (Type)",
+      "iloc": "Incident (Location)",
+      "icommon": "Incident (Common Name)",
+      "ivenue": "Incident (Port)"
     },
     "incidentUnits": {
       "unit": "Crew",
@@ -118,7 +122,8 @@
     "narrativeTitle": "Tale",
     "noNarrative": "No tales told yet.",
     "unitsTitle": "Crews",
-    "noUnits": "No crews assigned."
+    "noUnits": "No crews assigned.",
+    "edit": "✎ Edit"
   },
   "notFound": {
     "incidentTitle": "Incident Lost At Sea",
@@ -247,13 +252,24 @@
     "editTitle": "Edit {type}",
     "incidentFallback": "Incident",
     "crumbIncident": "Incident #{id}",
-    "viewInViewer": "View from the crow's nest ↗",
+    "viewInViewer": "View from the crow's nest",
     "liveNote": "Live edit — changes are sent the moment ye pick a value or press Enter. An orange outline means it's typed but not applied yet (Esc undoes it).",
     "groupDetails": "Details",
     "status": "Status",
     "statusHint": "Status can't be edited. Closing is final — a closed incident can't be edited.",
     "publishedLabel": "Hoisted",
-    "unitsHint": "Change a crew's status or secondary and press Enter. The secondary can be any text. Remove sends REM."
+    "unitsHint": "Change a crew's status or secondary and press Enter. The secondary can be any text. Remove sends REM.",
+    "bulkLabel": "Quick add several crews",
+    "bulkPlaceholder": "BFD:DSP, BVRS:ENR, R54:LEF>LGHM",
+    "bulkAdd": "Add the lot",
+    "bulkHint": "Separate crews with commas: CREW, CREW:STATUS or CREW:STATUS>SECONDARY. A crew already aboard gets the new status.",
+    "bulkErrEmpty": "Type some crews first, e.g. BFD:DSP, BVRS:ENR.",
+    "bulkErrBad": "Can't make out “{token}”. Use CREW, CREW:STATUS or CREW:STATUS>SECONDARY.",
+    "bulkErrStatus": "“{token}”: “{status}” be no known status.",
+    "bulkErrSec": "“{token}”: a secondary needs a status.",
+    "bulkErrDup": "{unit} be listed more than once.",
+    "bulkDone": "Sent: {units}",
+    "shortcuts": "Shortcuts: {mod}+T type · {mod}+S timestamp · {mod}+L location · {mod}+U crews · {mod}+Q quick add crews · {mod}+N tale"
   },
   "create": {
     "narrativePlaceholder": "Opening tale (optional)",

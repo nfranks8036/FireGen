@@ -274,23 +274,9 @@ public class EditUnits implements ButtonAction, StringDropdownAction {
             return ServiceResponse.fail(user, ErrorCode.NOT_CURRENTLY_EDITING, "You are not currently editing the incident's units.");
         }
 
-        if (incidentValue == null) {
-            Incident first = null;
-            for (Unit u : input.units) {
-                if (u.getCurrentAssignment() == null)
-                    throw new FireGenError(ErrorCode.)
-                Incident unitIncident = u.getCurrentAssignment().getIncident();
-                if (first == null) first = u.getCurrentAssignment().getIncident();
-                if (u.getCurrentAssignment().getIncident() != first) {
-
-                }
-            }
-        }
-
         IncidentImpl incident = (IncidentImpl) incidentValue;
         List<Unit> units = input.units;
         AssignmentStatus status = input.newStatus != null ? input.newStatus : AssignmentStatusImpl.ADD_UNIT;
-        incident.addContributor(user);
 
         if (units.isEmpty()) {
             return ServiceResponse.fail(user, ErrorCode.UNIT_ATTEMPT_SET_ZERO_UNITS, "You cannot set the unit status of zero units.");
@@ -300,6 +286,8 @@ public class EditUnits implements ButtonAction, StringDropdownAction {
 
         List<Unit> unmodifiedList = new ArrayList<>(units);
         for (Unit unit : unmodifiedList) {
+            incident = this.evaluateIncident(incident, unit);
+
             if (status.equals(AssignmentStatusImpl.REMOVE_UNIT)) {
                 incident.removeUnit(unit);
                 continue;
@@ -320,6 +308,16 @@ public class EditUnits implements ButtonAction, StringDropdownAction {
             return message;
         }
 
+        if (incident == null) {
+            throw new FireGenError(
+                    ErrorCode.EXPECTED_NON_NULL_STATE,
+                    "Incident is NULL despite running through " + units.size() + " units. " +
+                            "Provided: [" + incidentValue + "], got: [" + incident + "]. " +
+                            "Can't update incident, though " + units.size() + " assignments performed successfully!"
+            );
+        }
+
+        incident.addContributor(user);
         incident.addLog(user, IncidentLogEntry.EntryType.UNIT,
                 "Unit" + (units.size() == 1 ? "" : "s") + " " +
                         String.join(", ", units) + " " +
@@ -332,6 +330,31 @@ public class EditUnits implements ButtonAction, StringDropdownAction {
         return message;
     }
 
+    private IncidentImpl evaluateIncident(IncidentImpl provided, Unit unit) {
+        if (unit.getCurrentAssignment() != null) {
+            if (provided == null) // current assignment != null but provided == null
+                return (IncidentImpl) unit.getCurrentAssignment().getIncident();
+            else { // current assignment != null and provided != null
+
+                if (unit.getCurrentAssignment().getIncident() != provided) {
+                    throw new FireGenError(
+                            ErrorCode.UNIT_ALREADY_ASSIGNED_TO_OTHER_INCIDENT,
+                            "Expected unit to be on the already-provided incident [" + provided + "], but got [" + unit.getCurrentAssignment().getIncident() + "]"
+                    );
+                }
+
+                return provided;
+            }
+        }
+
+        if (provided == null) // current assignment == null but provided is also null
+            throw new FireGenError(
+                    ErrorCode.INVALID_INPUT,
+                    "Expected either a provided Incident to be set, or expected the unit to already be assigned to an incident. [" + unit.getLonghand() + "]"
+            );
+        else // current assignment == null but provided is not null
+            return provided;
+    }
 
     private SelectOption toSelectOption(AssignmentStatus assignmentStatus) {
         if (assignmentStatus == null) {

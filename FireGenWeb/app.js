@@ -507,10 +507,18 @@ Tables.define("units", [
   { id: "agencyfull", label: L("columns.units.agencyfull"), width: 18, min: 180, show: false, cell: (u) => `<td>${esc(u.parentAgency ?? "")}</td>` },
   { id: "utype", label: L("columns.units.utype"), width: 9, min: 90, show: false, cell: (u) => `<td>${esc(String(u.type ?? "").replace(/^\$/, "").replace(/_/g, " "))}</td>` },
   { id: "uid", label: L("columns.units.uid"), width: 9, min: 90, show: false, cell: (u) => `<td class="mono">${esc(u.id)}</td>` },
+  // details of the incident the unit is on (shows — when the unit isn't on one)
+  { id: "itype", label: L("columns.units.itype"), width: 18, min: 160, show: false, cell: (u) => { const i = unitIncident(u); return `<td>${i?.type?.name ? esc(i.type.name) : "—"}</td>`; } },
+  { id: "iloc", label: L("columns.units.iloc"), width: 22, min: 170, show: false, cell: (u) => { const a = incidentAddress(unitIncident(u)); return `<td>${a ? esc(a) : "—"}</td>`; } },
+  { id: "icommon", label: L("columns.units.icommon"), width: 20, min: 150, show: false, cell: (u) => { const c = unitIncident(u) && splitLocation(unitIncident(u).location).common; return `<td>${c ? esc(c) : "—"}</td>`; } },
+  { id: "ivenue", label: L("columns.units.ivenue"), width: 14, min: 130, show: false, cell: (u) => { const v = unitIncident(u)?.location?.venue; return `<td>${v ? esc(v) : "—"}</td>`; } },
 ]);
 
 // Units list: newest status change first by default. Status sorts by how many units share that
 // status (fewest first); Agency sorts in the order of /api/agencies.
+// The active incident a unit is on (or null), and that incident's address text.
+const unitIncident = (u) => { const id = attachedIncidentId(u); return id == null ? null : incidents.find((i) => String(i.id) === id) || null; };
+const incidentAddress = (i) => (i ? splitLocation(i.location).address : "");
 const unitStatusName = (u) => u.currentStatus?.status || "UNKNOWN";
 const agencyKey = (u) => [cfg.agenciesByTitle[u.parentAgency]?.ordinal ?? 1e9, cfg.agencyShort[u.parentAgency] || u.parentAgency || ""];
 const lastUpdateOf = (u) => u.currentStatus?.lastUpdate ?? null;
@@ -531,6 +539,10 @@ Tables.addSort("units", {
     secondary: { sortKey: (u) => u.currentStatus?.secondary || null },
     utype: { sortKey: (u) => u.type || null },
     uid: { sortKey: (u) => Number(u.id) },
+    itype: { sortKey: (u) => unitIncident(u)?.type?.name || null },
+    iloc: { sortKey: (u) => incidentAddress(unitIncident(u)) || null },
+    icommon: { sortKey: (u) => { const i = unitIncident(u); return (i && splitLocation(i.location).common) || null; } },
+    ivenue: { sortKey: (u) => unitIncident(u)?.location?.venue || null },
   },
 });
 
@@ -564,7 +576,8 @@ function unitsView() {
   const shown = unitsList.filter((u) => {
     if (unitStatusFilter !== "ALL" && (u.currentStatus?.status || "UNKNOWN") !== unitStatusFilter) return false;
     if (!q) return true;
-    return [u.short, u.long, u.parentAgency, cfg.agencyShort[u.parentAgency], unitStatusText(u)]
+    const inc = unitIncident(u);
+    return [u.short, u.long, u.parentAgency, cfg.agencyShort[u.parentAgency], unitStatusText(u), inc?.type?.name, incidentAddress(inc)]
       .some((v) => String(v ?? "").toLowerCase().includes(q));
   });
 
@@ -644,10 +657,18 @@ function incidentPage(id) {
   const i = incidents.find((x) => String(x.id) === id);
   if (!i) return notFound("incident", id, "incidents");
 
+  // only people who are logged in to the editor get a shortcut to it (the login is kept in the
+  // browser by editor.js, and the viewer is served from the same place)
+  let loggedIn = false;
+  try { loggedIn = !!localStorage.getItem("incidentEditor.token"); } catch { /* storage blocked */ }
+  const editBtn = loggedIn && SETTINGS.showEditorLink
+    ? `<a class="editbtn" href="${esc(SETTINGS.editorUrl)}#edit=${esc(id)}">${LH("incident.edit")}</a>` : "";
+
   const head = `
     <div class="subhead">
       <button class="back" data-back="incidents">${LH("incident.back")}</button>
       <span class="gray">${LH("incident.heading", { id })}</span>
+      ${editBtn}
     </div>`;
 
   const tabs = `

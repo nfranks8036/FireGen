@@ -227,3 +227,12 @@ details.preview pre {
   .frow .ctl { max-width: none; width: 100%; }
   .unit-edit-row, .add-unit-row { grid-template-columns: 1fr; }
 }
+
+/* one-line bulk unit entry */
+.bulk-row { padding-top: 14px; }
+.bulk-row .sub-label { margin: 0 0 6px; }
+.bulk-row .text { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+
+/* "View in viewer" button at the right of the subhead */
+a.btn { text-decoration: none; display: inline-block; }
+.subhead .viewbtn { margin-left: auto; }

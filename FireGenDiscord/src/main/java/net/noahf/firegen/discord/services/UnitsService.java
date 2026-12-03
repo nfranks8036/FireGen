@@ -45,7 +45,7 @@ public class UnitsService {
         for (String s : request.units) {
             Unit unit = allUnits.fromLonghand(s, allUnits.fromShorthand(s));
             if (unit == null) {
-                throw new FireGenError(ErrorCode.UNIT_NOT_EXIST, "Invalid unit: " + s);
+                throw new FireGenError(ErrorCode.DOES_NOT_EXIST, "Invalid unit: " + s);
             }
             units.add(unit);
         }
@@ -76,7 +76,7 @@ public class UnitsService {
 
         if (request.status != null && assignment == null) {
             throw new FireGenError(
-                    ErrorCode.STATUS_NOT_EXIST,
+                    ErrorCode.DOES_NOT_EXIST,
                     "Invalid assignment status: " + request.status
             );
         }
@@ -116,7 +116,7 @@ public class UnitsService {
         }
 
         if (operational == null) {
-            throw new FireGenError(ErrorCode.STATUS_NOT_EXIST);
+            throw new FireGenError(ErrorCode.DOES_NOT_EXIST);
         }
 
         for (Unit unit : units) {

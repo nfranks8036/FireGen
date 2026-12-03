@@ -21,6 +21,10 @@ const TOKEN_KEY = "incidentEditor.token";
 const USER_KEY = "incidentEditor.user";
 // -------------------------------------------------------------------------
 
+// A type typed as "custom:<anything>" (lower case) is accepted even though it isn't in the
+// type list. It is deliberately not advertised: no hint, no suggestion, no message mentions it.
+const CUSTOM_TYPE_PREFIX = "custom:";
+
 const cfg = {
   incidentStatuses: ["PENDING", "ACTIVE", "STALE", "CLOSED"],   // sort order, from incident_status.json
   loaded: false,
@@ -438,6 +442,24 @@ function timeOnly(sec) {
   return new Date(sec * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 }
 
+// ---- Keyboard jumps ----------------------------------------------------
+// Alt+<letter> (Option+<letter> on a Mac) moves the cursor straight to a field on the create/edit
+// pages, even while you're typing in another field. The pages fill in `jumpKeys`; keys are matched by
+// physical key (KeyT, KeyS, ...) so they work on any keyboard layout and with the Mac's Option characters.
+const MOD_NAME = /Mac|iPhone|iPad/.test(navigator.platform || "") ? "Option" : "Alt";
+let jumpKeys = null;     // { KeyT: () => element, ... }
+document.addEventListener("keydown", (e) => {
+  if (!jumpKeys || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const get = jumpKeys[e.code];
+  if (!get) return;
+  e.preventDefault();
+  const n = get();
+  if (!n || n.disabled) return;
+  n.focus();
+  n.scrollIntoView({ block: "center", behavior: "smooth" });
+});
+const firstInput = (box) => box.querySelector("input:not(:disabled)");
+
 // ---- Autocomplete dropdown ---------------------------------------------
 // Type to filter, arrow keys to move, Enter (or click) to pick, Esc to cancel.
 //   options     an array, or a function returning an array (for lists that change)
@@ -446,7 +468,7 @@ function timeOnly(sec) {
 //   onCommit    called when a value is picked, or Enter is pressed on a valid value
 //   onCancel    called on Esc (use it to put the old value back)
 
-function makeCombo({ options, value = "", placeholder = "", allowCustom = false, compact = false, onChange = () => {}, onCommit = () => {}, onCancel = () => {} }) {
+function makeCombo({ options, value = "", placeholder = "", allowCustom = false, customPrefix = "", compact = false, onChange = () => {}, onCommit = () => {}, onCancel = () => {} }) {
   const opts = () => (typeof options === "function" ? options() : options);
   const wrap = el("div", { class: "combo" + (compact ? " compact" : "") });
   const input = el("input", { type: "text", placeholder, autocomplete: "off", spellcheck: "false" });
@@ -457,9 +479,11 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
   let items = [];
   let active = -1;
 
+  // customPrefix: text starting with it (case-sensitive) is accepted even if it isn't an option
+  const isCustom = () => { const v = input.value.trim(); return !!customPrefix && v.startsWith(customPrefix) && v.length > customPrefix.length; };
   const valid = () => {
     const v = input.value.trim();
-    return !v || allowCustom || opts().some((o) => o.value === v);
+    return !v || allowCustom || isCustom() || opts().some((o) => o.value === v);
   };
   const mark = () => wrap.classList.toggle("invalid", !valid());
 
@@ -482,7 +506,8 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
   function paint() {
     list.replaceChildren();
     if (!items.length) {
-      if (allowCustom && input.value.trim()) list.append(el("li", { class: "empty" }, L("editor.comboUseText")));
+      if (isCustom()) list.hidden = true;                 // accepted quietly, nothing to say about it
+      else if (allowCustom && input.value.trim()) list.append(el("li", { class: "empty" }, L("editor.comboUseText")));
       else if (!allowCustom) list.append(el("li", { class: "empty" }, L("editor.comboNoMatches")));
       else list.hidden = true;
       return;
@@ -508,7 +533,7 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
       active = items.findIndex((o) => o.value === input.value.trim());
     } else {
       items = filter(input.value);
-      active = allowCustom ? -1 : (items.length ? 0 : -1);
+      active = allowCustom || isCustom() ? -1 : (items.length ? 0 : -1);
     }
     list.hidden = false;
     paint();
@@ -577,6 +602,52 @@ function statusPair({ status = "", secondary = "", statusPlaceholder = L("editor
 
 // "101", "101:ENR" or "101:LEF>LGHM"
 const unitItem = (short, status, sec) => short + (status ? `:${status}${sec ? ">" + sec : ""}` : "");
+
+// Bulk unit entry ("powertool"): "BFD:DSP, BVRS:ENR, R54:LEF>LGHM"
+// Each entry is UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY, separated by commas (or ; or new lines).
+// The status may be its short (ENR) or full (ENROUTE) name, in any case. Returns {items, errors};
+// items are [{short, status, sec}] with the names tidied up, ready for unitItem().
+function parseUnitList(text) {
+  const items = [], errors = [], seen = new Set();
+  const statusByName = new Map();
+  Object.entries(cfg.statusShort).forEach(([name, sh]) => statusByName.set(name.toLowerCase(), sh));
+  cfg.assignOptions.forEach((o) => statusByName.set(o.value.toLowerCase(), o.value));
+
+  String(text).split(/[,;\n]+/).map((t) => t.trim()).filter(Boolean).forEach((tok) => {
+    const m = tok.match(/^([^:>]+?)\s*(?::\s*([^>]*?)\s*(?:>\s*(.*?))?)?$/);
+    if (!m) { errors.push(L("editor.bulkErrBad", { token: tok })); return; }
+    const typed = m[1].trim();
+    const known = cfg.unitOptions.find((u) => u.value.toLowerCase() === typed.toLowerCase());
+    const short = known ? known.value : typed;
+    let status = (m[2] || "").trim();
+    let sec = (m[3] || "").trim();
+    if (status) {
+      const real = statusByName.get(status.toLowerCase());
+      if (!real) { errors.push(L("editor.bulkErrStatus", { token: tok, status })); return; }
+      status = real;
+      sec = resolveSecondary(status, sec);
+    } else if (sec) { errors.push(L("editor.bulkErrSec", { token: tok })); return; }
+    if (seen.has(short.toLowerCase())) { errors.push(L("editor.bulkErrDup", { unit: short })); return; }
+    seen.add(short.toLowerCase());
+    items.push({ short, status, sec });
+  });
+  return { items, errors };
+}
+
+// The one-line box under the unit rows. onGo runs on Enter or on the button.
+function bulkRow(onGo) {
+  const input = el("input", {
+    class: "text", type: "text", placeholder: L("editor.bulkPlaceholder"), autocomplete: "off", spellcheck: "false",
+    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); onGo(); } },
+  });
+  return {
+    input,
+    el: el("div", { class: "bulk-row" },
+      el("div", { class: "sub-label" }, L("editor.bulkLabel")),
+      el("div", { class: "inline" }, input, el("button", { class: "btn small", type: "button", onclick: onGo }, L("editor.bulkAdd"))),
+      el("div", { class: "hint" }, L("editor.bulkHint"))),
+  };
+}
 
 // Turns a stored secondary (short or long name) into the short name used in requests.
 function resolveSecondary(statusShort, val) {
@@ -770,6 +841,7 @@ function makeLocationEditor({ initial = null, showQuickFill = true, onChange = (
 // ---- Views -------------------------------------------------------------
 
 function showView() {
+  jumpKeys = null;
   Tables.closeMenu();
   updateUserBox();
   repaintNarrative = null;
@@ -964,7 +1036,7 @@ function openForm(r) {
 function buildCreateForm() {
   view = "form";
 
-  const typeCombo = makeCombo({ options: cfg.types, value: cfg.defaultType, placeholder: L("editor.typeSearch"), onChange: () => update() });
+  const typeCombo = makeCombo({ options: cfg.types, customPrefix: CUSTOM_TYPE_PREFIX, value: cfg.defaultType, placeholder: L("editor.typeSearch"), onChange: () => update() });
   const locEditor = makeLocationEditor({ onChange: () => update() });
   const tsInput = el("input", { class: "text", type: "text", placeholder: L("editor.timestampFormat"), oninput: () => update() });
   const tsNow = el("button", { class: "btn small", type: "button", onclick: () => { tsInput.value = fmtTs(Math.floor(Date.now() / 1000)); update(); } }, L("editor.now"));
@@ -1013,6 +1085,22 @@ function buildCreateForm() {
     update();
     addUnit.focus();
   }
+
+  // the one-line "powertool": adds every unit in the text to the list, or none if anything is wrong
+  function addBulk() {
+    const { items, errors } = parseUnitList(bulk.input.value);
+    if (!items.length && !errors.length) { toast(L("editor.bulkErrEmpty"), "error"); return; }
+    items.forEach((it) => {
+      if (rows.some((r) => r.short.toLowerCase() === it.short.toLowerCase())) errors.push(L("create.unitDup", { unit: it.short }));
+    });
+    if (errors.length) { toast(errors.join(" "), "error"); return; }
+    items.forEach((it) => rows.push({ short: it.short, long: cfg.unitLong[it.short] || "", pair: statusPair({ status: it.status, secondary: it.sec, onChange: () => update() }) }));
+    bulk.input.value = "";
+    paintUnits();
+    update();
+    bulk.input.focus();
+  }
+  const bulk = bulkRow(addBulk);
 
   function compute() {
     const p = {};
@@ -1107,6 +1195,7 @@ function buildCreateForm() {
       el("button", { class: "back", onclick: () => { location.hash = "list"; } }, L("editor.backToList")),
       el("span", { class: "gray" }, L("create.crumb"))),
     el("div", { class: "page-title" }, el("div", { class: "big orange" }, L("create.title"))),
+    el("div", { class: "live-note" }, L("editor.shortcuts", { mod: MOD_NAME })),
 
     group(L("create.groupIncident"),
       frow(L("editor.type"), typeCombo.el, L("create.typeHint")),
@@ -1120,6 +1209,7 @@ function buildCreateForm() {
     group(L("editor.groupUnits"),
       unitsBox,
       el("div", { class: "add-unit-row" }, addUnit.el, addPair.st.el, addPair.sec.el, el("button", { class: "btn small", type: "button", onclick: addRow }, L("editor.add"))),
+      bulk.el,
       el("div", { class: "hint" }, L("create.unitsHint"))),
 
     el("details", { class: "preview" }, el("summary", {}, L("create.preview")), preview),
@@ -1127,6 +1217,10 @@ function buildCreateForm() {
     el("div", { class: "savebar" }, summary, resetBtn, saveBtn));
 
   $("view").replaceChildren(page);
+  jumpKeys = {
+    KeyT: () => typeCombo.input, KeyS: () => tsInput, KeyL: () => firstInput(locEditor.el),
+    KeyU: () => addUnit.input, KeyQ: () => bulk.input, KeyN: () => narrative,
+  };
   paintUnits();
   update();
   typeCombo.focus();
@@ -1172,7 +1266,7 @@ function buildEditPage(inc) {
   };
 
   const typeCombo = makeCombo({
-    options: cfg.types, value: base.type, placeholder: L("editor.typeSearch"),
+    options: cfg.types, customPrefix: CUSTOM_TYPE_PREFIX, value: base.type, placeholder: L("editor.typeSearch"),
     onChange: flagAll,
     onCommit: (v) => { if (v && v !== base.type) send({ type: v }, L("editor.typeUpdated")); },
     onCancel: () => { typeCombo.set(base.type); flagAll(); },
@@ -1390,6 +1484,19 @@ function buildEditPage(inc) {
     }
   }
 
+  // the one-line "powertool": every unit in the text goes out in a single request, or none if anything is wrong
+  async function addBulk() {
+    const { items, errors } = parseUnitList(bulk.input.value);
+    if (!items.length && !errors.length) { toast(L("editor.bulkErrEmpty"), "error"); return; }
+    if (errors.length) { toast(errors.join(" "), "error"); return; }
+    bulk.input.disabled = true;
+    const ok = await send({ units: items.map((it) => unitItem(it.short, it.status, it.sec)) }, L("editor.bulkDone", { units: items.map((it) => it.short).join(", ") }));
+    bulk.input.disabled = false;
+    if (ok) bulk.input.value = "";
+    bulk.input.focus();
+  }
+  const bulk = bulkRow(addBulk);
+
   // ----- narrative: type, press Enter, it is sent right away -----
   const narrInput = el("input", {
     class: "text", type: "text", placeholder: L("editor.narrativePlaceholder"),
@@ -1446,9 +1553,10 @@ function buildEditPage(inc) {
     el("div", { class: "subhead", "data-keep": "" },
       el("button", { class: "back", onclick: () => { location.hash = "list"; } }, L("editor.backToList")),
       el("span", { class: "gray" }, L("editor.crumbIncident", { id })),
-      el("a", { class: "link", href: `index.html#incident=${id}`, target: "_blank", rel: "noopener" }, L("editor.viewInViewer"))),
+      el("a", { class: "btn small viewbtn", href: `${SETTINGS.viewerUrl}#incident=${id}` }, L("editor.viewInViewer"))),
     el("div", { class: "page-title" }, title),
     el("div", { class: "live-note" }, L("editor.liveNote")),
+    el("div", { class: "live-note" }, L("editor.shortcuts", { mod: MOD_NAME })),
     lockNote,
 
     group(L("editor.groupDetails"),
@@ -1462,6 +1570,7 @@ function buildEditPage(inc) {
     group(L("editor.groupUnits"),
       unitsBox,
       el("div", { class: "add-unit-row" }, addUnit.el, addPair.st.el, addPair.sec.el, el("button", { class: "btn small", type: "button", onclick: addNow }, L("editor.add"))),
+      bulk.el,
       el("div", { class: "hint" }, L("editor.unitsHint"))),
 
     el("div", { class: "group flush" },
@@ -1470,6 +1579,10 @@ function buildEditPage(inc) {
       narrTable));
 
   $("view").replaceChildren(page);
+  jumpKeys = {
+    KeyT: () => typeCombo.input, KeyS: () => tsInput, KeyL: () => firstInput(locEditor.el),
+    KeyU: () => addUnit.input, KeyQ: () => bulk.input, KeyN: () => narrInput,
+  };
   title.textContent = L("editor.editTitle", { type: base.type || L("editor.incidentFallback") });
   paintUnits();
   repaintNarrative();

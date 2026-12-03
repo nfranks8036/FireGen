@@ -75,12 +75,16 @@
       "agency": "Agency",
       "status": "Status",
       "updated": "Last Updated",
-      "incident": "Incident",
+      "incident": "Incident ID",
       "elapsed": "Time In Status",
       "secondary": "Secondary",
       "agencyfull": "Agency (Full)",
       "utype": "Type",
-      "uid": "Unit ID"
+      "uid": "Unit ID",
+      "itype": "Incident (Type)",
+      "iloc": "Incident (Location)",
+      "icommon": "Incident (Common Name)",
+      "ivenue": "Incident (Venue)"
     },
     "incidentUnits": {
       "unit": "Unit",
@@ -121,7 +125,8 @@
     "narrativeTitle": "Narrative",
     "noNarrative": "No narrative entries.",
     "unitsTitle": "Units",
-    "noUnits": "No units assigned."
+    "noUnits": "No units assigned.",
+    "edit": "✎ Edit"
   },
   "notFound": {
     "incidentTitle": "Incident Not Found",
@@ -250,13 +255,24 @@
     "editTitle": "Edit {type}",
     "incidentFallback": "Incident",
     "crumbIncident": "Incident #{id}",
-    "viewInViewer": "View in viewer ↗",
+    "viewInViewer": "View in viewer",
     "liveNote": "Live edit — changes are sent the moment you pick a value or press Enter. An orange outline means it's typed but not applied yet (Esc undoes it).",
     "groupDetails": "Details",
     "status": "Status",
     "statusHint": "Status can't be edited. Closing is final — a closed incident can't be edited.",
     "publishedLabel": "Published",
-    "unitsHint": "Change a unit's status or secondary and press Enter. The secondary can be any text. Remove sends REM."
+    "unitsHint": "Change a unit's status or secondary and press Enter. The secondary can be any text. Remove sends REM.",
+    "bulkLabel": "Quick add several units",
+    "bulkPlaceholder": "BFD:DSP, BVRS:ENR, R54:LEF>LGHM",
+    "bulkAdd": "Add all",
+    "bulkHint": "Separate units with commas: UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY. A unit already on the incident gets the new status.",
+    "bulkErrEmpty": "Type some units first, e.g. BFD:DSP, BVRS:ENR.",
+    "bulkErrBad": "Can't read “{token}”. Use UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY.",
+    "bulkErrStatus": "“{token}”: “{status}” isn't a known status.",
+    "bulkErrSec": "“{token}”: a secondary needs a status.",
+    "bulkErrDup": "{unit} is listed more than once.",
+    "bulkDone": "Sent: {units}",
+    "shortcuts": "Shortcuts: {mod}+T type · {mod}+S timestamp · {mod}+L location · {mod}+U units · {mod}+Q quick add units · {mod}+N narrative"
   },
   "create": {
     "narrativePlaceholder": "Initial narrative (optional)",

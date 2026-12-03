@@ -23,7 +23,7 @@ public class ApiRateLimitInterceptor implements HandlerInterceptor {
 
     public static final int RATE_LIMIT_CAPACITY = 30;
     public static final int RATE_LIMIT_REFILL = RATE_LIMIT_CAPACITY;
-    public static final int TOKENS_FULLY_REGEN_SECONDS = 60;
+    public static final int TOKENS_FULLY_REGEN_SECONDS = 10;
 
 
 

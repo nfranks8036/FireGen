@@ -121,8 +121,8 @@ public class IncidentImpl implements net.noahf.firegen.api.incidents.Incident {
         }
 
         if (newType == null) {
-            throw new FireGenError(ErrorCode.INCIDENT_TYPE_NOT_VALID,
-                    "Expected a valid incident type from file, got '" + type + "'"
+            throw new FireGenError(ErrorCode.INVALID_INPUT,
+                    "Expected a valid incident type, got '" + type + "'"
             );
         }
 
@@ -201,7 +201,7 @@ public class IncidentImpl implements net.noahf.firegen.api.incidents.Incident {
             return;
         }
         throw new FireGenError(
-                ErrorCode.NARRATIVE_ID_NOT_EXIST,
+                ErrorCode.DOES_NOT_EXIST,
                 "Narrative with ID '" + entry.getId() + "' does not exist in the incident with ID '" + this.getFormattedId() + "'");
     }
 

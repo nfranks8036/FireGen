@@ -118,3 +118,5 @@ gradle-app.setting
 !gradle-wrapper.jar
 .run/FireGen \[run\].run.xml
 FireGenDiscord/run/FireGen \[run\].run.xml
+
+FireGenDiscord/run/users.json

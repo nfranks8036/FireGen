@@ -4,7 +4,7 @@
   "language": "en-us",
   "_languages": "Languages the user can switch between from the top bar (shown only when there are two or more). List the file names from the lang folder, without .json. Each file's meta.language is its display name. The user's pick is remembered in their browser; \"language\" above is the default.",
   "languages": [
-    "en-us", "en-pt"
+    "en-us", "en-pirate"
   ],
   "_apiBase": "Where your API lives. Leave empty (\"\") if the pages are served from the same host as the API. A missing http:// is added for you.",
   "apiBase": "127.0.0.1:8080",

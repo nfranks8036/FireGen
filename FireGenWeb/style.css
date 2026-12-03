@@ -464,3 +464,15 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 .grid th.sortable:hover { color: var(--text); }
 .grid th.sorted { color: var(--text); }
 .sort-ind { margin-left: .45em; font-size: .85em; color: var(--orange); }
+
+/* "Edit" shortcut on an incident page (only shown to logged-in editors) */
+.subhead .editbtn {
+  margin-left: auto;
+  color: var(--orange);
+  border: 1px solid var(--orange);
+  border-radius: 8px;
+  padding: .3em .9em;
+  font-weight: 600;
+  text-decoration: none;
+}
+.subhead .editbtn:hover { background: var(--orange); color: #111; }
