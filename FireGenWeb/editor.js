@@ -499,7 +499,7 @@ const firstInput = (box) => box.querySelector("input:not(:disabled)");
 //   onCommit    called when a value is picked, or Enter is pressed on a valid value
 //   onCancel    called on Esc (use it to put the old value back)
 
-function makeCombo({ options, value = "", placeholder = "", allowCustom = false, customPrefix = "", compact = false, onChange = () => {}, onCommit = () => {}, onCancel = () => {} }) {
+function makeCombo({ options, value = "", placeholder = "", allowCustom = false, customPrefix = "", compact = false, showName = false, onChange = () => {}, onCommit = () => {}, onCancel = () => {} }) {
   const opts = () => (typeof options === "function" ? options() : options);
   const wrap = el("div", { class: "combo" + (compact ? " compact" : "") });
   const input = el("input", { type: "text", placeholder, autocomplete: "off", spellcheck: "false" });
@@ -516,7 +516,17 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
     const v = input.value.trim();
     return !v || allowCustom || isCustom() || opts().some((o) => o.value === v);
   };
-  const mark = () => wrap.classList.toggle("invalid", !valid());
+  const nameEl = showName ? el("div", { class: "combo-name" }) : null;
+  if (nameEl) wrap.append(nameEl);
+  const mark = () => {
+    wrap.classList.toggle("invalid", !valid());
+    if (nameEl) {
+      const v = input.value.trim();
+      const o = v && opts().find((x) => x.value === v);
+      nameEl.textContent = o && o.sub ? o.sub : "";
+      input.title = o && o.sub ? `${o.value} – ${o.sub}` : "";
+    }
+  };
 
   function filter(q) {
     q = q.trim().toLowerCase();
@@ -626,7 +636,7 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
 // A unit's status box + secondary box. The secondary takes any text; for some statuses
 // (e.g. LEF/ARR) the config's list is offered as suggestions.
 function statusPair({ status = "", secondary = "", statusPlaceholder = L("editor.statusPlaceholder"), onChange = () => {}, onStatusCommit = () => {}, onSecCommit = () => {}, onCancel = () => {} }) {
-  const st = makeCombo({ options: cfg.assignOptions, value: status, placeholder: statusPlaceholder, compact: true, onChange, onCommit: onStatusCommit, onCancel });
+  const st = makeCombo({ options: cfg.assignOptions, value: status, placeholder: statusPlaceholder, compact: true, showName: true, onChange, onCommit: onStatusCommit, onCancel });
   const sec = makeCombo({ options: () => secFor(st.get()), value: secondary, allowCustom: true, placeholder: L("editor.secondaryPlaceholder"), compact: true, onChange, onCommit: onSecCommit, onCancel });
   return { st, sec };
 }
