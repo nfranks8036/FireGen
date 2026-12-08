@@ -9,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -44,6 +45,10 @@ public class FireGenVariables {
             this.unitTypesFile = "unit_types.json";
 
             this.usersFile = "users.json";
+
+            this.allowedCors = new ArrayList<>(List.of(
+                    "http://127.0.0.1:5500", "http://localhost:5500"
+            ));
 
             this.shortTimeFormat = "HH:mm";
             this.longTimeFormat = "HH:mm:ss";
@@ -95,6 +100,8 @@ public class FireGenVariables {
     private String shortTimeFormat;
     private String longTimeFormat;
     private String dateFormat;
+
+    private List<String> allowedCors;
 
     private IncidentTypeTag defaultTag;
     private IncidentType defaultType;

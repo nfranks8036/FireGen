@@ -38,7 +38,7 @@ public class BotManager extends Manager<BotManager> {
     private String token = null;
     private @Getter String municipalityFolder = null;
     private @Getter String configPrefix = null;
-    private String jwtSecret;
+    private @Getter String jwtSecret;
     private IncidentBoard incidentBoard;
 
     @Getter

@@ -6,6 +6,8 @@
   "long_time": "HH:mm:ss",
   "date": "MM/dd/yyyy",
 
+  "cors": ["http://127.0.0.1:5500", "http://localhost:5500", "https://incidents.noahf.net"],
+
   "files": {
     "incident_types": "incident_types.json",
     "units": "units.json",

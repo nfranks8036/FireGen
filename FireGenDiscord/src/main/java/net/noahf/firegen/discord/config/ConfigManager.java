@@ -1,5 +1,6 @@
 package net.noahf.firegen.discord.config;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import lombok.Getter;
 import net.noahf.firegen.api.FireGenVariables;
@@ -48,6 +49,7 @@ public class ConfigManager extends Manager<ConfigManager> {
                     .shortTimeFormat(asStr(root, "short_time"))
                     .longTimeFormat(asStr(root, "long_time"))
                     .dateFormat(asStr(root, "date"))
+                    .allowedCors(element(root, "cors", false, (f) -> f.getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList()))
                     .incidentTypesFile(asStr(files, "incident_types"))
                     .unitsFile(asStr(files, "units"))
                     .venuesFile(asStr(files, "venues"))

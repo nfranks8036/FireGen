@@ -2,6 +2,8 @@ package net.noahf.firegen.discord.web.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import lombok.AllArgsConstructor;
+import net.noahf.firegen.api.FireGenVariables;
+import net.noahf.firegen.discord.Main;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -82,10 +84,8 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    public SecretKey jwtSecretKey(
-            @Value("${app.security.jwt.secret}") String secret
-    ) {
-        return new SecretKeySpec(Base64.getDecoder().decode(secret), "HmacSHA256");
+    public SecretKey jwtSecretKey() {
+        return new SecretKeySpec(Base64.getDecoder().decode(Main.bot.getJwtSecret()), "HmacSHA256");
     }
 
     @Bean
@@ -109,9 +109,8 @@ public class SecurityConfiguration {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of(
-                "http://127.0.0.1:5500", "http://localhost:5500"
-        ));
+        FireGenVariables vars = Main.config.getFireGenVariables();
+        configuration.setAllowedOrigins(vars.allowedCors());
 
         configuration.setAllowedMethods(List.of(
                 "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
