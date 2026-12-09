@@ -71,7 +71,8 @@ public class UserManager extends Manager<UserManager> {
             if (!user.getUsername().equals(name)) {
                 continue;
             }
-            if (user.getPassword() != null && (!user.getPassword().equalsIgnoreCase(password) && !user.getToken().equals(password))) {
+            if ((user.getPassword() != null && !user.getPassword().equalsIgnoreCase(password))
+             && (user.getToken() != null && !user.getToken().equals(password))) {
                 throw new UnauthorizedException();
             }
             return user;
