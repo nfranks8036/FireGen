@@ -134,6 +134,7 @@
       {"type": "FIRE_ENGINE", "number": 42},
       {"type": "FIRE_ENGINE", "number": 43},
       {"type": "FIRE_ENGINE", "number": 49},
+      {"type": "SQUAD_TRUCK", "number": 47},
       {"type": "TANKER_TRUCK", "number": 48}
     ]
   },

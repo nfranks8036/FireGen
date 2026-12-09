@@ -7,7 +7,8 @@
     "en-us"
   ],
   "_apiBase": "Where your API lives. Leave empty (\"\") if the pages are served from the same host as the API. A missing http:// is added for you.",
-  "apiBase": "127.0.0.1:8080",
+  "apiBase_def": "127.0.0.1:8080",
+  "apiBase": "https://incidents.scannrv.com",
   "_configPrefix": "Folder name used in config file paths, e.g. MontCo/units.json",
   "configPrefix": "MontCo",
   "_userNameField": "Which field of /api/users/<id> is shown as the username, e.g. \"name\" or \"login\".",
