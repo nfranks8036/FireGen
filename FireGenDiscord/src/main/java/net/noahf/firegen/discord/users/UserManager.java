@@ -67,13 +67,10 @@ public class UserManager extends Manager<UserManager> {
     }
 
     public FireGenUser<?> get(String name, @Nullable String password) {
-        Log.info("From users: " + this.users.stream().map(FireGenUser::getUsername).toList());
-        Log.info("Checking: [" + name + " @ " + password + "]");
         for (FireGenUser<?> user : this.users) {
             if (!user.getUsername().equals(name)) {
                 continue;
             }
-            Log.info("> Username: " + user.getUsername() + " @ " + user.getPassword() + " (token: " + user.getToken() + ")");
             if (user.getPassword() != null && (!user.getPassword().equalsIgnoreCase(password) && !user.getToken().equals(password))) {
                 throw new UnauthorizedException();
             }
