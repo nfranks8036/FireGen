@@ -1,0 +1,10 @@
+{
+  "units": {
+    "searchPlaceholder": "Search units, @BFD, $STATUS…"
+  },
+  "unitEditor": {
+    "selectorPlaceholder": "Unit, @BFD, $ENROUTE, #incident",
+    "selectorHelp": "Terms separated by commas; a unit must match all of them. A unit's name (104), or text from its name, agency, status or incident = those units. @AGENCY = units of an agency, $STATUS = units with a status (spaces allowed), #NUMBER = units on an incident. Press Enter to select the matches and open the status menu.",
+    "selNoMatches": "No units match that selector."
+  }
+}

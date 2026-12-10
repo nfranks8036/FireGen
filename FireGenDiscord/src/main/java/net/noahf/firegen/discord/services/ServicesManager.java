@@ -20,6 +20,7 @@ public class ServicesManager {
     public static String toStringFields(ImmutablePair<String, Object>... objects) {
         StringJoiner joiner = new StringJoiner(", ");
         for (ImmutablePair<String, Object> pair : objects) {
+            if (pair.getSecondElement() == null) continue;
             joiner.add(pair.getFirstElement() + " -> " + pair.getSecondElement().toString());
         }
         return joiner.toString();

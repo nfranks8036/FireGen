@@ -160,7 +160,7 @@
     "backToUnits": "‹ Back to Units"
   },
   "units": {
-    "searchPlaceholder": "Search units, agencies, statuses…",
+    "searchPlaceholder": "Search units, @BFD, $STATUS…",
     "noMatch": "No units match."
   },
   "unit": {
@@ -211,15 +211,16 @@
     "noneOnIncident": "None of the selected units are on an incident, so there is nothing to remove.",
     "removeTitleMany": "Remove {n} units from their incidents?",
     "removeBodyMany": "Setting {status} takes the units off their current incidents: {incident}. Is that what you meant?",
-    "selectorPlaceholder": "Selector, e.g. @BFD,$ENROUTE or #2026-1234567",
-    "selectorHelp": "Terms separated by commas; a unit must match all of them. @AGENCY = units of an agency, $STATUS = units with a status (spaces allowed), #NUMBER = units on an incident.",
+    "selectorPlaceholder": "Unit, @BFD, $ENROUTE, #incident",
+    "selectorHelp": "Separate terms with commas. Unit names add those units (SUP5,E13). @AGENCY = units of an agency, $STATUS = units with a status (spaces allowed), #NUMBER = units on an incident; these narrow each other (@BFD,$ENROUTE = BFD units that are enroute). Both kinds can be mixed: SUP5,E13,@BFD = SUP5, E13 and all of BFD. Enter selects the matches and opens the status menu.",
     "selectorApply": "Select matches",
     "selMatches": "{n} match",
     "selEmptyTerm": "“{term}” needs something after it.",
     "selBadTerm": "“{term}” isn't a selector. Start terms with @ (agency), $ (status) or # (incident).",
     "selectShown": "Select shown",
     "selectClear": "Clear",
-    "setStatusSelected": "Set status for selection ▾"
+    "setStatusSelected": "Set status for selection ▾",
+    "selNoMatches": "No units match that selector."
   },
   "maps": {
     "underConstruction": "Under construction"

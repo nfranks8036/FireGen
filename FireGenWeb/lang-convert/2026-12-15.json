@@ -1,0 +1,5 @@
+{
+  "unitEditor": {
+    "selectorHelp": "Separate terms with commas. Unit names add those units (SUP5,E13). @AGENCY = units of an agency, $STATUS = units with a status (spaces allowed), #NUMBER = units on an incident; these narrow each other (@BFD,$ENROUTE = BFD units that are enroute). Both kinds can be mixed: SUP5,E13,@BFD = SUP5, E13 and all of BFD. Enter selects the matches and opens the status menu."
+  }
+}

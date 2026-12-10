@@ -132,10 +132,10 @@ function selectorScope() {
   // ids pick out the exact rows (short names can repeat across agencies); shorts are what gets selected and sent
   return { active, error, ids: new Set(active ? units.map((u) => u.id) : []), matches: new Set(active ? units.map((u) => u.short) : []) };
 }
+// Only ticked units are selected. A typed selector just narrows the list; its matches are NOT selected until
+// "Select matches" (or Enter in the field) is used.
 function effectiveSelection() {
-  const sel = new Set(unitSelection);
-  selectorScope().matches.forEach((sh) => { if (!selectorExcluded.has(sh)) sel.add(sh); });
-  return sel;
+  return new Set(unitSelection);
 }
 const isSelected = (short) => effectiveSelection().has(short);
 function clearSelectorState() { unitSelector = ""; selectorExcluded.clear(); }
@@ -158,20 +158,58 @@ function unitStatusKeys(u) {           // everything a "$status" term may match 
   return out;
 }
 
+// One term of a selector / search -> a test for a unit, or null for an empty term.
+//   @AGENCY  $STATUS  #INCIDENT   as before; anything else is plain text, like the search box:
+//   a unit's short name (exact), or text found in its long name, agency, status, incident type or address.
+// With exactShort false (the search box) the short name only has to contain the text, so results narrow as you type.
+function termTest(t, exactShort) {
+  const raw = t.trim();
+  if (!raw) return null;
+  const v = (/^[@$#]/.test(raw) ? raw.slice(1) : raw).trim().toLowerCase();
+  if (!v) return undefined;                                  // "@" with nothing after it
+  if (raw[0] === "@") return (u) => (cfg.agencyShort[u.parentAgency] || "").toLowerCase() === v || String(u.parentAgency || "").toLowerCase() === v;
+  if (raw[0] === "$") return (u) => unitStatusKeys(u).has(v);
+  if (raw[0] === "#") return (u) => { const id = attachedIncidentId(u); return !!id && (id.toLowerCase() === v || incNumberById(id, incidents).toLowerCase() === v || id.toLowerCase().endsWith("-" + v)); };
+  // typing a unit's exact name picks that unit (not everything that merely mentions it)
+  if (exactShort && unitsList.some((u) => String(u.short ?? "").toLowerCase() === v)) return (u) => String(u.short ?? "").toLowerCase() === v;
+  return (u) => {
+    const short = String(u.short ?? "").toLowerCase();
+    if (exactShort ? short === v : short.includes(v)) return true;
+    const inc = unitIncident(u);
+    return [u.long, u.parentAgency, cfg.agencyShort[u.parentAgency], unitStatusText(u), typeText(inc), incidentAddress(inc)]
+      .some((x) => String(x ?? "").toLowerCase().includes(v));
+  };
+}
+
+// Builds one test from the whole text. Comma-separated terms combine like this:
+//   - @AGENCY / $STATUS / #INCIDENT terms are filters and narrow each other:  @BFD,$ENROUTE = BFD units that are enroute
+//   - every other term is a unit (or text) that is ADDED:                     SUP5,E13 = both of them
+//   - the two kinds compound:                                                 SUP5,E13,@BFD = SUP5, E13 and all of BFD
+// -> { test, error } (test is null for empty text)
+function buildMatcher(text, exactShort) {
+  const terms = String(text).split(",").map((t) => t.trim()).filter(Boolean);
+  if (!terms.length) return { test: null, error: "" };
+  const filters = [], adds = [];
+  for (const t of terms) {
+    const f = termTest(t, exactShort);
+    if (f === undefined) return { test: null, error: L("unitEditor.selEmptyTerm", { term: t }) };
+    (/^[@$#]/.test(t) ? filters : adds).push(f);
+  }
+  const test = (u) => (filters.length && filters.every((f) => f(u))) || adds.some((f) => f(u));
+  return { test, error: "" };
+}
+
 // -> { units, error }. Empty text selects nothing (and is not an error).
 function runSelector(text) {
-  const terms = String(text).split(",").map((t) => t.trim()).filter(Boolean);
-  if (!terms.length) return { units: [], error: "" };
-  const tests = [];
-  for (const t of terms) {
-    const v = t.slice(1).trim().toLowerCase();
-    if (!v) return { units: [], error: L("unitEditor.selEmptyTerm", { term: t }) };
-    if (t[0] === "@") tests.push((u) => (cfg.agencyShort[u.parentAgency] || "").toLowerCase() === v || String(u.parentAgency || "").toLowerCase() === v);
-    else if (t[0] === "$") tests.push((u) => unitStatusKeys(u).has(v));
-    else if (t[0] === "#") tests.push((u) => { const id = attachedIncidentId(u); return !!id && (id.toLowerCase() === v || incNumberById(id, incidents).toLowerCase() === v || id.toLowerCase().endsWith("-" + v)); });
-    else return { units: [], error: L("unitEditor.selBadTerm", { term: t }) };
-  }
-  return { units: unitsList.filter((u) => u.type !== "$AGENCY" && tests.every((f) => f(u))), error: "" };
+  const { test, error } = buildMatcher(text, true);
+  if (error || !test) return { units: [], error };
+  return { units: unitsList.filter((u) => u.type !== "$AGENCY" && test(u)), error: "" };
+}
+
+// the search box understands the same terms; a half-typed one (a lone "@") just doesn't match yet
+function searchTest(text) {
+  const { test } = buildMatcher(text, false);
+  return test || (() => true);
 }
 
 const SKIP_REMOVE_KEY = "incdash.unitEdit.skipRemovePrompt";
@@ -313,16 +351,13 @@ function renderUnits() {
   const chips = chip("ALL", L("common.total"), unitsList.length, null)
     + names.map((s) => chip(s, oStat(s), counts[s], unitsList.find((u) => unitStatusName(u) === s))).join("");
 
-  const q = unitSearch.trim().toLowerCase();
+  const searchOk = searchTest(unitSearch);
   selNow = effectiveSelection();
   const scope = selectorScope();
   const shown = unitsList.filter((u) => {
     if (scope.active && !scope.ids.has(u.id) && !unitSelection.has(u.short)) return false;   // typed selector: only what it would select (+ what is already selected)
     if (unitStatusFilter !== "ALL" && unitStatusName(u) !== unitStatusFilter) return false;
-    if (!q) return true;
-    const inc = unitIncident(u);
-    return [u.short, u.long, u.parentAgency, cfg.agencyShort[u.parentAgency], unitStatusText(u), typeText(inc), incidentAddress(inc)]
-      .some((v) => String(v ?? "").toLowerCase().includes(q));
+    return searchOk(u);
   });
 
   [...unitSelection].forEach((sh) => { if (!unitsList.some((u) => u.short === sh)) unitSelection.delete(sh); });   // gone from the list
@@ -390,9 +425,13 @@ function paintSelection() {
 function applySelector() {
   const { units, error } = runSelector(unitSelector);
   if (error) { toast(error, "error"); return; }
-  effectiveSelection().forEach((sh) => unitSelection.add(sh));   // the matches become part of the selection...
+  units.forEach((x) => unitSelection.add(x.short));              // the matches become part of the selection (on top of what was ticked)...
   clearSelectorState();                                            // ...and the field empties, so the whole list is back
   renderUnits();
+  // ...and the status menu comes straight up for the whole selection, so it can be set right away
+  if (!units.length) { toast(L("unitEditor.selNoMatches"), "error"); return; }
+  const anchor = document.querySelector("#view [data-selbulk]");
+  if (anchor && unitSelection.size) openStatusPicker(anchor, [...unitSelection]);
 }
 
 // reload units + incidents right now (after a change) and redraw
