@@ -4,7 +4,7 @@
 // This file uses editor.js's helpers (el, esc, request, toast, cfg, incidents, ...) only when it runs
 // (after the page has loaded), never while it is being loaded.
 //
-//   - change a unit:   PATCH /api/units[?withIncident=<incident>]   {"units": [...], "status": "...", "secondary": "..."}
+//   - change a unit:   PATCH /api/units   {"units": [...], "status": "...", "secondary": "...", "incident": "<incident>" (optional)}
 //   - read one unit:   GET   /api/units/<short>                     (used to get its current assignment just before a change)
 
 // ---- Sending -------------------------------------------------------------
@@ -33,8 +33,8 @@ async function patchUnits(items) {
   for (const g of groups.values()) {
     const body = { units: g.units, status: statusWire(g.status) };
     if (g.sec) body.secondary = g.sec;
-    const query = g.withIncident ? "?withIncident=" + encodeURIComponent(g.withIncident) : "";
-    const sendIt = () => request("/api/units" + query, { method: "PATCH", json: body, auth: true });
+    if (g.withIncident) body.incident = String(g.withIncident);      // attach to / move onto this incident; no field = no incident
+    const sendIt = () => request("/api/units", { method: "PATCH", json: body, auth: true });
     try {
       try {
         await sendIt();
@@ -398,7 +398,7 @@ function applySelector() {
 // reload units + incidents right now (after a change) and redraw
 async function reloadUnitsNow() {
   try {
-    const [inc, un] = await Promise.all([request("/api/incidents"), request("/api/units")]);
+    const [inc, un] = await Promise.all([syncIncidents(request, incidents), request("/api/units")]);
     incidents = inc;
     setUnits(un);
     unitsFetchedAt = Date.now();

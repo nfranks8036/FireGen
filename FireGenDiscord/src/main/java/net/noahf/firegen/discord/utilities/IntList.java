@@ -9,6 +9,28 @@ import java.util.stream.IntStream;
 @Getter
 public class IntList implements PreventUnitAssignment {
 
+    public static boolean isInteger(String text) {
+        if (text == null) return false;
+
+        try {
+            Integer.parseInt(text);
+            return true;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
+    }
+
+    public static boolean isLong(String text) {
+        if (text == null) return false;
+
+        try {
+            Long.parseLong(text);
+            return true;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
+    }
+
     private final String key;
     private final List<Integer> integers;
 

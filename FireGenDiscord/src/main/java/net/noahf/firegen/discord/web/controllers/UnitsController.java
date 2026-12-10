@@ -40,14 +40,13 @@ public class UnitsController {
     @PatchMapping
     public ResponseEntity<ApiResponse<?>> setStatus(
             @AuthenticationPrincipal FireGenUser<?> user,
-            @RequestBody UnitsService.UnitStatusRequest request,
-            @RequestParam(required = false) String withIncident
+            @RequestBody UnitsService.UnitStatusRequest request
     ) {
         Incident incident = null;
-        if (withIncident != null) {
-            incident = Main.incidents.getIncidentBy(withIncident);
+        if (request.incident() != null) {
+            incident = Main.incidents.getIncidentBy(request.incident());
         }
-        return ApiResponse.ok(Main.services.units().editStatus(user, request, incident));
+        return ApiResponse.ofService(Main.services.units().editStatus(user, request, incident));
     }
 
 

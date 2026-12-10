@@ -11,21 +11,34 @@ import net.noahf.firegen.discord.incidents.structure.units.AssignmentStatusImpl;
 import net.noahf.firegen.discord.incidents.structure.units.SecondaryImpl;
 import net.noahf.firegen.discord.users.FireGenUser;
 import net.noahf.firegen.discord.users.Permission;
+import net.noahf.firegen.discord.utilities.Log;
 import net.noahf.firegen.discord.utilities.errors.ErrorCode;
 import net.noahf.firegen.discord.utilities.errors.FireGenError;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static net.noahf.firegen.discord.utilities.ImmutablePair.of;
+
 @Service
 public class UnitsService {
 
+    @SuppressWarnings("unchecked")
     public record UnitStatusRequest(
-            List<String> units, String status, String secondary
-    ) {
+            List<String> units, String status, String secondary, String incident
+    ) implements ServiceRequest {
+        @Override
+        public @NonNull String toString() {
+            return ServicesManager.toStringFields(
+                    of("units", units), of("status", status), of("secondary", secondary),
+                    of("incident", incident)
+            );
+        }
+        @Override public String getAction() { return "edited units' status"; }
     }
 
     public ServiceResponse<?> editStatus(FireGenUser<?> user, UnitStatusRequest request, @Nullable Incident incident) {
@@ -52,8 +65,12 @@ public class UnitsService {
         ConfigOperationalStatuses operations = Main.config.get(ConfigOperationalStatuses.class);
         OperationalStatus operational = operations.fromName(request.status, operations.fromShortName(request.status));
 
-        if (assignment != null) return assignment(user, units, request, incident, assignment);
-        else return operational(user, units, operational);
+        ServiceResponse<?> response;
+        if (assignment != null) response = assignment(user, units, request, incident, assignment);
+        else response = operational(user, units, operational);
+
+        return response
+                .onSuccess(() -> Log.info(request.toStringUser(user)));
     }
 
     private ServiceResponse<?> assignment(
@@ -128,7 +145,7 @@ public class UnitsService {
             unit.setOperationalStatus(operational);
         }
 
-        return null;
+        return ServiceResponse.success(units);
     }
 
 }

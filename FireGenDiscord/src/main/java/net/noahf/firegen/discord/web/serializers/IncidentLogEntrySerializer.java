@@ -15,6 +15,7 @@ public class IncidentLogEntrySerializer extends JsonSerializer<IncidentLogEntry>
     public void serialize(IncidentLogEntry entry, JsonGenerator gen, SerializerProvider serializers) throws IOException {
         gen.writeStartObject();
 
+        gen.writeNumberField("id", (long)entry.getId());
         gen.writeNumberField("time", Time.getUnix(((IncidentLogEntryImpl)entry).getCustomTimeOrDefault()));
         gen.writeNumberField("trueTime", Time.getUnix(entry.getTime()));
         gen.writeNumberField("contributor", entry.getUser().getId());

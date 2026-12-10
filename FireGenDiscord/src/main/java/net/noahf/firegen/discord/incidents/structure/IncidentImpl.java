@@ -86,6 +86,7 @@ public class IncidentImpl implements net.noahf.firegen.api.incidents.Incident {
 
     private transient @JsonIgnore ScheduledFuture<?> staleFuture;
     private transient @JsonIgnore ScheduledFuture<?> closedFuture;
+    private long unixLastUpdated = 0;
     private long unixNextStale = Long.MAX_VALUE;
     private long unixNextClosedDueToStale = Long.MAX_VALUE;
 
@@ -329,6 +330,7 @@ public class IncidentImpl implements net.noahf.firegen.api.incidents.Incident {
 
         long ELAPSED_TIME_THRESHOLD = 25; // milliseconds
         long start = System.currentTimeMillis();
+        this.unixLastUpdated = Time.getUnix();
 
         this.messagingService.sendAll();
 

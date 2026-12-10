@@ -15,6 +15,7 @@ public class IncidentStatusSerializer extends JsonSerializer<IncidentStatusEmoji
 
         gen.writeStringField("name", statusEmoji.getStatus().name());
         gen.writeBooleanField("active", statusEmoji.getStatus().isInProgress());
+        gen.writeStringField("explain", statusEmoji.explain());
 
         gen.writeEndObject();
     }

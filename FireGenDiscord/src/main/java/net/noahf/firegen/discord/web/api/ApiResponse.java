@@ -62,6 +62,9 @@ public record ApiResponse<T>(
     }
 
 
+    public ResponseEntity<ApiResponse<?>> asResponseEntity(ResponseEntity.BodyBuilder settings) {
+        return settings.body(this);
+    }
 
     public record IncludeError(String errorGeneral, String errorClass, String errorMessage) {  }
     public record IncludeFireGenError(String error, int code, String description) { }

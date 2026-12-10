@@ -64,6 +64,8 @@ public interface Incident extends Identifiable, StringSelectors {
 
     Map<String, String> getLinks();
 
+    long getUnixLastUpdated();
+
     long getUnixNextStale();
 
     long getUnixNextClosedDueToStale();

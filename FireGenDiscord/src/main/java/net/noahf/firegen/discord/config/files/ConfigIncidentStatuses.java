@@ -25,8 +25,9 @@ public class ConfigIncidentStatuses extends MultiObjectConfiguration<IncidentSta
             String name = asStr(object, "name");
             String leftEmoji = asStr(object, "emojiLeft");
             String rightEmoji = asStr(object, "emojiRight");
+            String explain = asStr(object, "explain");
 
-            this.add(new IncidentStatusEmoji(name, leftEmoji, rightEmoji));
+            this.add(new IncidentStatusEmoji(name, leftEmoji, rightEmoji, explain));
         }
 
         log("Imported incident statuses " + String.join(", ", this.get()));

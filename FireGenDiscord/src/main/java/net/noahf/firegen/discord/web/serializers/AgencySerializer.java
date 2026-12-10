@@ -7,6 +7,8 @@ import net.noahf.firegen.api.incidents.units.Agency;
 import net.noahf.firegen.api.incidents.units.Unit;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class AgencySerializer extends JsonSerializer<Agency> {
 
@@ -22,7 +24,8 @@ public class AgencySerializer extends JsonSerializer<Agency> {
         gen.writeNumberField("ordinal", agency.ordinal());
 
         gen.writeArrayFieldStart("units");
-        for (Unit u : agency.getUnits()) {
+        List<Unit> units = new ArrayList<>(agency.getUnits());
+        for (Unit u : units) {
             gen.writeStartObject();
             gen.writeNumberField("id", u.getId());
             gen.writeStringField("short", u.getShorthand());

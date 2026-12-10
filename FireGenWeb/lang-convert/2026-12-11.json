@@ -1,0 +1,8 @@
+{
+  "editor": {
+    "timeTitle": "Give this entry its own time. A separate box opens: type 18:03 for today, or 12/10/26 18:03 for another day. Not for notes.",
+    "narrTimePlaceholder": "18:03 or 12/10/26 18:03",
+    "narrTimeBad": "“{token}” isn't a time I understand. Use 18:03 (today) or 12/10/26 18:03 (month/day/year).",
+    "narrTimeNote": "Notes can't be given a time. Untick Note, or untick Time."
+  }
+}

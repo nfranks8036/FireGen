@@ -3,7 +3,7 @@
 //   - log in:   POST  /api/auth/login               {"username","password"}  ->  {"token"}   (no wrapper)
 //   - create:   POST  /api/incidents/create         Bearer token; only "type" is required
 //   - edit:     PATCH /api/incidents/{id}           type / timestamp / narrative / published
-//   - units:    PATCH /api/units[?withIncident=id]  (statuses of units; see uniteditor.js)
+//   - units:    PATCH /api/units  {..., "incident": id}  (statuses of units; see uniteditor.js)
 //   - location: PATCH /api/incidents/{id}/location  {"data","type","commonName","venue"}
 //   - cross-streets: PATCH /api/incidents/{id}/cross-streets  ["street 1", "street 2"]  ([] clears them)
 //   - close:    PATCH /api/incidents/{id}/status
@@ -29,6 +29,7 @@ const CUSTOM_TYPE_PREFIX = "custom:";
 
 const cfg = {
   statusActive: {},   // incident status -> active? (config incident_status)
+  statusExplain: {},  // incident status -> one-sentence explanation (config incident_status "explain")
   incidentStatuses: ["PENDING", "ACTIVE", "STALE", "CLOSED"],   // sort order, from incident_status.json
   loaded: false,
   types: [],          // [{value, label, sub}]  incident types
@@ -186,6 +187,7 @@ async function request(path, { method = "GET", json, auth = false, raw = false }
 
   let body;
   try { body = JSON.parse(text); } catch { throw new Error(L("editor.unexpectedResponse", { status: res.status })); }
+  noteServerTime(body.timestamp);
 
   if (res.status === 401 && auth) {
     logout(L("editor.sessionExpired"));
@@ -269,7 +271,11 @@ async function loadConfig() {
   const incOrder = all["incident_status"] ?? all["incident_status.json"];
   if (Array.isArray(incOrder) && incOrder.length) {
     cfg.incidentStatuses = incOrder.map((s) => (typeof s === "string" ? s : s.name));
-    incOrder.forEach((s) => { if (s && typeof s === "object" && "active" in s) cfg.statusActive[s.name] = !!s.active; });
+    incOrder.forEach((s) => {
+      if (!s || typeof s !== "object") return;
+      if ("active" in s) cfg.statusActive[s.name] = !!s.active;
+      if (s.explain) cfg.statusExplain[s.name] = String(s.explain);
+    });
   }
   cfg.addShort = cfg.statusShort["ADDED"] || "ADD";
   {
@@ -934,10 +940,11 @@ function route() {
 
 // Which incident statuses count as "active" (config incident_status: [{name, active}]). The lists hide the others
 // unless "Show closed" is ticked. A status the config doesn't describe counts as active, except CLOSED.
+// what a status means: the language file's incidentStatusExplain.<NAME> if there is one, else the API's own "explain"
+const statusExplain = (s) => { const t = LX("incidentStatusExplain", s); return t !== s ? t : cfg.statusExplain[s] || ""; };
 const statusActive = (s) => cfg.statusActive[s] ?? s !== "CLOSED";
-let showClosed = false;
-try { showClosed = localStorage.getItem("incdash.showClosed") === "1"; } catch { /* storage blocked */ }
-const listIncidents = () => incidents.filter((i) => showClosed || statusActive(i.status));
+// The editor always lists every incident, closed ones included (only the viewer has the "Show closed" toggle).
+const listIncidents = () => incidents;
 const CATEGORY_ICON = { FIRE: "🔥", EMS: "🚑", POLICE: "🚓", OTHER: "📋" };
 function category(i) {
   const t = i.type?.tag;
@@ -947,7 +954,7 @@ function category(i) {
   return "OTHER";
 }
 
-const statusPill = (s) => `<span class="pill ${esc(s)}">${esc(LX("incidentStatus", s))}</span>`;
+const statusPill = (s) => `<span class="pill ${esc(s)}"${tipAttr(statusExplain(s))}>${esc(LX("incidentStatus", s))}</span>`;
 
 let incSearch = "";   // search box on the list
 
@@ -1012,7 +1019,6 @@ function listToolbar(shownCount) {
       <span class="mini static UNITS"><span class="dot"></span><span class="n">${unitsOut}</span>${LH("incidents.unitsOut")}</span>
       ${Tables.tools("editList")}
       <input id="incSearch" class="search" type="search" placeholder="${LH("incidents.searchPlaceholder")}" value="${esc(incSearch)}" autocomplete="off">
-      <label class="mini static toggle"><input type="checkbox" data-showclosed${showClosed ? " checked" : ""}> ${LH("incidents.showClosed")}</label>
       <span class="gray">${LH("common.countOf", { shown: shownCount, total: vis.length })}</span>
       <button class="btn primary" data-new>${LH("editor.newIncident")}</button>
     </div>`;
@@ -1251,7 +1257,8 @@ function buildCreateForm() {
       const before = new Set(incidents.map((i) => String(i.id)));
       const res = await request(CREATE_PATH, { method: "POST", json: p, auth: true });
       toast(L("create.created"));
-      incidents = await request("/api/incidents");
+      if (looksLikeIncident(res)) incidents = mergeIncident(incidents, res);      // POST .../create answers with the new incident
+      else { resetIncidentSync(); incidents = await syncIncidents(request, incidents); }
 
       // find the new incident: use the response if it has a numeric id, otherwise the one that just appeared
       let nid = null;
@@ -1275,7 +1282,7 @@ function buildCreateForm() {
           } catch (ex) {
             toast(L("create.createdNoCross", { message: ex.message }), "error");
           }
-          try { incidents = await request("/api/incidents"); } catch { /* the page refreshes anyway */ }
+          try { resetIncidentSync(); incidents = await syncIncidents(request, incidents); } catch { /* the page refreshes anyway */ }
         }
       }
       location.hash = nid ? `edit=${nid}` : "list";
@@ -1340,8 +1347,10 @@ function buildEditPage(inc) {
   // Send one change (PATCH), then reload so the page shows what the server now has.
   async function send(body, okMsg = L("editor.saved"), sub = "") {
     try {
-      await request(path + sub, { method: "PATCH", json: body, auth: true });
+      const res = await request(path + sub, { method: "PATCH", json: body, auth: true });
       toast(okMsg);
+      // PATCH /api/incidents/{id} answers with the edited incident, so no reload is needed
+      if (!sub && looksLikeIncident(res)) { incidents = mergeIncident(incidents, res); apply(); return true; }
     } catch (ex) {
       toast(ex.message, "error");
       await pull().catch(() => {});
@@ -1351,12 +1360,13 @@ function buildEditPage(inc) {
     return true;
   }
   async function pull() {
-    incidents = await request("/api/incidents");
+    resetIncidentSync();
+    incidents = await syncIncidents(request, incidents);
     apply();
   }
 
   // Unit changes go through PATCH /api/units (see uniteditor.js). A unit that isn't on this incident yet
-  // (or was removed from it) is sent with ?withIncident=<this incident>; one that already is doesn't need it.
+  // (or was removed from it) is sent with "incident": <this incident> in the body; one that already is doesn't need it.
   const onThisIncident = (short) => (cur.units || []).some((u) => unitShort(u).toLowerCase() === short.toLowerCase() && !isRemoved(u));
   const unitReq = (short, status, sec) => ({
     short, status, sec,
@@ -1414,7 +1424,7 @@ function buildEditPage(inc) {
     try {
       const res = await request(`${path}/status`, { method: "PATCH", auth: true });
       toast(L("editor.nowStatus", { id: res?.incident ?? id, status: res?.newStatus ?? L("editor.statusUpdatedWord") }));
-      incidents = await request("/api/incidents");
+      incidents = await syncIncidents(request, incidents);      // just what changed (the close shows up as a change)
       if (String(res?.newStatus).toUpperCase() === "CLOSED") location.hash = "list";
       else apply();
     } catch (ex) {
@@ -1640,69 +1650,70 @@ function buildEditPage(inc) {
   // ----- narrative: type, press Enter, it is sent right away -----
   // Sends the narrative box. "Note" puts "NOTE:" in front (the server files it as a NOTE: log only, not the narrative);
   // "Critical" puts "CRITICAL:" in front. Only one of those two can be ticked.
-  // "Time" lets an entry carry its own time: the text starts with  T1804  (today, 18:04)  or  D07162026T1804
-  // (July 16 2026, 18:04). It goes after "CRITICAL:" and is not available for notes. The API refuses times in the
-  // future or before the incident's own time (to the minute), so those are caught here with a clear message.
-  const TIME_TOKEN = /^(?:T(\d{2})(\d{2})|D(\d{2})(\d{2})(\d{4})T(\d{2})(\d{2}))(?=\s|$)\s*/i;
+  // "Time" shows a small box next to the text. Type a time ("18:03", "1803", "6:03pm") for today, or a date and time
+  // ("12/10/26 18:03", "12/10/2026 6:03pm"); on sending it becomes the API's  THHMM  /  DMMDDYYYYTHHMM  prefix (after
+  // "CRITICAL:" when that is ticked). Not available for notes. The API refuses times in the future or before the
+  // incident's own time (to the minute), so those are caught here with a clear message.
   const minute = (ms) => Math.floor(ms / 60000);
-  function checkNarrativeTime(m) {                    // m: the TIME_TOKEN match -> an error text, or "" when fine
-    let y, mo, d, hh, mm;
-    if (m[1] != null) { const n = new Date(); y = n.getFullYear(); mo = n.getMonth() + 1; d = n.getDate(); hh = +m[1]; mm = +m[2]; }
-    else { mo = +m[3]; d = +m[4]; y = +m[5]; hh = +m[6]; mm = +m[7]; }
+  const p2 = (n) => String(n).padStart(2, "0");
+  // -> { token, date } or { error }
+  function parseNarrTime(raw) {
+    const m = raw.trim().match(/^(?:(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})[ ,T]+)?(\d{1,2}):?(\d{2})\s*([ap])?\.?m?\.?$/i);
+    const bad = { error: L("editor.narrTimeBad", { token: raw.trim() }) };
+    if (!m) return bad;
+    const now = new Date();
+    let hh = +m[4]; const mm = +m[5];
+    if (m[6]) { if (hh < 1 || hh > 12) return bad; hh = hh % 12 + (m[6].toLowerCase() === "p" ? 12 : 0); }
+    let y = now.getFullYear(), mo = now.getMonth() + 1, d = now.getDate();
+    const dated = m[1] != null;
+    if (dated) { mo = +m[1]; d = +m[2]; y = +m[3]; if (y < 100) y += 2000; }
     const t = new Date(y, mo - 1, d, hh, mm);
-    if (hh > 23 || mm > 59 || t.getMonth() !== mo - 1 || t.getDate() !== d) return L("editor.narrTimeBad", { token: m[0].trim() });
-    if (minute(t.getTime()) > minute(Date.now())) return L("editor.narrTimeFuture");
-    if (cur.time && minute(t.getTime()) < minute(cur.time * 1000)) return L("editor.narrTimeBeforeStart", { time: fullTime(cur.time) });
-    return "";
+    if (hh > 23 || mm > 59 || t.getMonth() !== mo - 1 || t.getDate() !== d) return bad;
+    if (minute(t.getTime()) > minute(Date.now())) return { error: L("editor.narrTimeFuture") };
+    if (cur.time && minute(t.getTime()) < minute(cur.time * 1000)) return { error: L("editor.narrTimeBeforeStart", { time: fullTime(cur.time) }) };
+    const today = y === now.getFullYear() && mo === now.getMonth() + 1 && d === now.getDate();
+    return { token: today ? `T${p2(hh)}${p2(mm)}` : `D${p2(mo)}${p2(d)}${y}T${p2(hh)}${p2(mm)}`, date: t };
   }
   async function sendNarrative() {
-    let text = narrInput.value.trim();
+    const text = narrInput.value.trim();
     if (!text) return;
-    const m = text.match(TIME_TOKEN);
     let stamp = "";
-    if (m) {
+    if (timeBox.checked && timeInput.value.trim()) {
       if (noteBox.checked) { toast(L("editor.narrTimeNote"), "error"); return; }
-      const rest = text.slice(m[0].length).trim();
-      if (!rest) { toast(L("editor.narrTimeNoText"), "error"); return; }
-      const err = checkNarrativeTime(m);
-      if (err) { toast(err, "error"); return; }
-      stamp = m[0].trim().toUpperCase() + " ";
-      text = rest;
+      const r = parseNarrTime(timeInput.value);
+      if (r.error) { toast(r.error, "error"); timeInput.focus(); return; }
+      stamp = r.token + " ";
     }
     const prefix = noteBox.checked ? "NOTE:" : critBox.checked ? "CRITICAL:" : "";
-    const lock = (on) => { narrInput.disabled = noteBox.disabled = critBox.disabled = timeBox.disabled = on; if (!on) timeBox.disabled = noteBox.checked; };
+    const lock = (on) => { narrInput.disabled = noteBox.disabled = critBox.disabled = timeBox.disabled = timeInput.disabled = on; if (!on) timeBox.disabled = noteBox.checked; };
     lock(true);
     const ok = await send({ narrative: prefix + stamp + text }, L(noteBox.checked ? "editor.noteAdded" : critBox.checked ? "editor.criticalAdded" : "editor.narrativeAdded"));
-    if (ok) { narrInput.value = ""; noteBox.checked = critBox.checked = timeBox.checked = false; }
+    if (ok) { narrInput.value = ""; noteBox.checked = critBox.checked = false; setTimeOpen(false); }
     lock(false);
     narrInput.focus();
   }
-  const narrInput = el("input", {
-    class: "text", type: "text", placeholder: L("editor.narrativePlaceholder"),
-    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); sendNarrative(); } },
-    oninput: () => { timeBox.checked = TIME_TOKEN.test(narrInput.value); },       // the box follows what is typed
-  });
+  const onEnter = (e) => { if (e.key === "Enter") { e.preventDefault(); sendNarrative(); } };
+  const narrInput = el("input", { class: "text", type: "text", placeholder: L("editor.narrativePlaceholder"), onkeydown: onEnter });
+  const timeInput = el("input", { class: "text narr-time", id: "narrTimeText", type: "text", placeholder: L("editor.narrTimePlaceholder"), autocomplete: "off", onkeydown: onEnter });
+  timeInput.hidden = true;                           // only takes room once "Time" is ticked
+  function setTimeOpen(on) {
+    timeBox.checked = on;
+    timeInput.hidden = !on;
+    if (!on) timeInput.value = "";
+  }
   const noteBox = el("input", { type: "checkbox", id: "narrNote", onchange: () => {
-    if (noteBox.checked) { critBox.checked = false; timeBox.checked = false; narrInput.value = narrInput.value.replace(TIME_TOKEN, ""); }   // notes can't have a time
+    if (noteBox.checked) { critBox.checked = false; setTimeOpen(false); }          // notes can't have a time
     timeBox.disabled = noteBox.checked;
   } });
   const critBox = el("input", { type: "checkbox", id: "narrCrit", onchange: () => { if (critBox.checked) noteBox.checked = false; timeBox.disabled = false; } });
   const timeBox = el("input", { type: "checkbox", id: "narrTime", onchange: () => {
-    if (timeBox.checked) {
-      if (!TIME_TOKEN.test(narrInput.value)) {                                    // start the entry with the current time, ready to edit
-        const n = new Date();
-        narrInput.value = `T${String(n.getHours()).padStart(2, "0")}${String(n.getMinutes()).padStart(2, "0")} ` + narrInput.value;
-      }
-      narrInput.focus();
-      narrInput.setSelectionRange(1, 5);
-    } else {
-      narrInput.value = narrInput.value.replace(TIME_TOKEN, "");
-    }
+    setTimeOpen(timeBox.checked);
+    if (timeBox.checked) timeInput.focus();
   } });
   const narrFlags = el("div", { class: "narr-flags" },
-    el("label", { class: "narr-flag note", title: L("editor.noteTitle") }, noteBox, L("editor.noteBtn")),
-    el("label", { class: "narr-flag crit", title: L("editor.criticalTitle") }, critBox, L("editor.criticalBtn")),
-    el("label", { class: "narr-flag time", title: L("editor.timeTitle") }, timeBox, L("editor.timeBtn")));
+    el("label", { class: "narr-flag note", title: `${L("editor.noteTitle")} (${MOD_NAME}+O)` }, noteBox, L("editor.noteBtn")),
+    el("label", { class: "narr-flag crit", title: `${L("editor.criticalTitle")} (${MOD_NAME}+R)` }, critBox, L("editor.criticalBtn")),
+    el("label", { class: "narr-flag time", title: `${L("editor.timeTitle")} (${MOD_NAME}+M)` }, timeBox, L("editor.timeBtn")));
   const narrTable = el("div", {});
   const narrTools = el("span", {});
   repaintNarrative = () => {
@@ -1766,13 +1777,17 @@ function buildEditPage(inc) {
 
     el("div", { class: "group flush" },
       el("h3", { class: "group-title" }, el("span", {}, L("editor.narrativeTitle")), narrTools),
-      el("div", { class: "narr-add" }, narrInput, narrFlags),
+      el("div", { class: "narr-add" }, timeInput, narrInput, narrFlags),
       narrTable));
 
   $("view").replaceChildren(page);
   jumpKeys = {
     KeyT: () => typeCombo.input, KeyS: () => tsInput, KeyL: () => firstInput(locEditor.el), KeyC: () => locEditor.cross,
     KeyU: () => addUnit.input, KeyQ: () => bulk.input, KeyN: () => narrInput,
+    // toggles for the narrative box: Alt+O = Note, Alt+R = Critical, Alt+M = Time (then back to typing)
+    KeyO: () => { if (!noteBox.disabled) noteBox.click(); return narrInput; },
+    KeyR: () => { if (!critBox.disabled) critBox.click(); return narrInput; },
+    KeyM: () => { if (!timeBox.disabled) { timeBox.click(); return timeBox.checked ? timeInput : narrInput; } return null; },
   };
   title.textContent = L("editor.editTitle", { type: base.type || L("editor.incidentFallback") });
   paintUnits();
@@ -1796,7 +1811,7 @@ async function refresh() {
     // few minutes otherwise so the tab is ready the moment you open it.
     const unitsAge = Date.now() - unitsFetchedAt;
     if (route().name === "units" ? unitsAge > REFRESH_MS / 2 : unitsAge > 5 * 60 * 1000) fetchUnits();
-    incidents = await request("/api/incidents");
+    incidents = await syncIncidents(request, incidents);
     loadedOnce = true;
     ensureUsers(incidents);
 
@@ -1837,11 +1852,3 @@ refresh();
 setInterval(refresh, REFRESH_MS);
 
 
-// "Show closed incidents" in the list's toolbar (remembered in this browser)
-$("view").addEventListener("change", (e) => {
-  if (view !== "list" || !e.target.matches("[data-showclosed]")) return;
-  showClosed = e.target.checked;
-  try { localStorage.setItem("incdash.showClosed", showClosed ? "1" : "0"); } catch { /* storage blocked */ }
-  if (!showClosed && statusFilter !== "ALL" && !statusActive(statusFilter)) statusFilter = "ALL";
-  renderList();
-});

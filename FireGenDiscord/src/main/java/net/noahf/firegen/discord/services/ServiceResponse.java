@@ -54,6 +54,16 @@ public record ServiceResponse<T>(
         return response.getClass().isAssignableFrom(clazz);
     }
 
+    public ServiceResponse<?> onSuccess(Runnable runnable) {
+        if (this.success()) runnable.run();
+        return this;
+    }
+
+    public ServiceResponse<?> onFailure(Runnable runnable) {
+        if (!this.success()) runnable.run();
+        return this;
+    }
+
     @Override
     public @NotNull String toString() {
         return "ServiceResponse{" +

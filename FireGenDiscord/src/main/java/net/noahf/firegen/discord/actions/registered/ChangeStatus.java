@@ -6,6 +6,7 @@ import net.noahf.firegen.api.incidents.IncidentLogEntry;
 import net.noahf.firegen.api.incidents.status.IncidentStatus;
 import net.noahf.firegen.api.incidents.units.AssignmentStatus;
 import net.noahf.firegen.api.incidents.units.AssignmentStatusPurpose;
+import net.noahf.firegen.api.incidents.units.UnitAssignment;
 import net.noahf.firegen.discord.Main;
 import net.noahf.firegen.discord.actions.ActionsContext;
 import net.noahf.firegen.discord.actions.ButtonAction;
@@ -21,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.StringJoiner;
 
 /**
@@ -69,14 +71,18 @@ public class ChangeStatus implements ButtonAction {
 
         if (newStatus.equals(IncidentStatus.CLOSED)) {
             AssignmentStatus clear = Main.config.get(ConfigAssignmentStatuses.class).purposeIs(AssignmentStatusPurpose.UNIT_CLEAR);
+            Set<UnitAssignment> assignments = incident.getUnitAssignments();
             StringJoiner joiner = new StringJoiner(", ", "Units ", " " + clear.getName());
-            incident.getUnitAssignments().forEach(a -> {
-                if (a == null) return;
-                if (a.getLatestAssignment().getStatus().equals(clear)) return;
+            int index = 0;
+            for (UnitAssignment a : assignments) {
+                if (a == null) continue;
+                if (a.getLatestAssignment().getStatus().equals(clear)) continue;
                 incident.assignUnit(a.getUnit(), user, clear);
                 joiner.add(a.getUnit().getShorthand());
-            });
-            incident.addLog(user, IncidentLogEntry.EntryType.UNIT, joiner.toString());
+                index++;
+            }
+            if (index > 0)
+                incident.addLog(user, IncidentLogEntry.EntryType.UNIT, joiner.toString());
         }
 
         incident.setStatus(newStatus);

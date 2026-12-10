@@ -313,3 +313,6 @@ tr.selected td { box-shadow: inset 0 0 0 9999px rgba(255, 138, 31, .14); }
 .narr-flag.time { color: var(--blue, #4aa3ff); }
 .narr-flag.time input { accent-color: var(--blue, #4aa3ff); }
 .narr-flag input:disabled, .narr-flag:has(input:disabled) { opacity: .4; cursor: default; }
+
+.narr-add .narr-time { flex: none; width: 150px; }
+.narr-add .narr-time[hidden] { display: none; }

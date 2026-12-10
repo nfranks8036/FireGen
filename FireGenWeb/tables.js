@@ -274,7 +274,7 @@ const Tables = (() => {
   define("log", ENTRY_COLS, { defaultSort: [{ id: "time", dir: -1 }] });
 
   function entryTable(key, list, { empty } = {}) {
-    return table(key, list, () => "", { empty });
+    return table(key, list, (l) => (l.type === "CRITICAL" || l.type === "HIDDEN_CRITICAL" ? 'class="row-crit"' : ""), { empty });
   }
 
   // The page redraws a table by replacing its HTML (every 5 s, and on every change), which would

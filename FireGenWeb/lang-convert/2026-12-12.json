@@ -1,0 +1,7 @@
+{
+  "editor": {
+    "narrTimePlaceholder": "HH:MM",
+    "noteTitle": "Add this as a NOTE: it goes in the incident log only, not the narrative",
+    "timeTitle": "Give this entry its own time. A separate box opens: type HH:MM for today, or MM/DD/YY HH:MM for another day. Not for notes."
+  }
+}

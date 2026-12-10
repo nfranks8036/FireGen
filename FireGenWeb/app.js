@@ -11,6 +11,7 @@ const cfg = {
   statusShort: {},        // assignment status name -> abbreviation (ENROUTE -> ENR)
   opStatuses: [],         // operational status names, in config order
   statusActive: {},   // incident status -> active? (config incident_status)
+  statusExplain: {},  // incident status -> one-sentence explanation (config incident_status "explain")
   incidentStatuses: ["PENDING", "ACTIVE", "STALE", "CLOSED"], // order from incident_status.json
   removedNames: new Set(["REMOVED"]),   // assignment statuses with purpose UNIT_REMOVED (from the config)
   clearNames: new Set(["CLEAR"]),       // ... with purpose UNIT_CLEAR
@@ -64,6 +65,7 @@ async function api(path) {
       p + "[" + inner.replace(/\d{16,}/g, (d) => '"' + d + '"') + "]");
 
   const body = JSON.parse(text);
+  noteServerTime(body.timestamp);
   if (!body.success) throw new Error(apiErrorText(body, res.status));
   return body.response;
 }
@@ -94,7 +96,11 @@ async function loadConfig() {
   const incOrder = all["incident_status"] ?? all["incident_status.json"];
   if (Array.isArray(incOrder) && incOrder.length) {
     cfg.incidentStatuses = incOrder.map((s) => (typeof s === "string" ? s : s.name));
-    incOrder.forEach((s) => { if (s && typeof s === "object" && "active" in s) cfg.statusActive[s.name] = !!s.active; });
+    incOrder.forEach((s) => {
+      if (!s || typeof s !== "object") return;
+      if ("active" in s) cfg.statusActive[s.name] = !!s.active;
+      if (s.explain) cfg.statusExplain[s.name] = String(s.explain);
+    });
   }
 
   (get("venues.json") || []).forEach((v) => { cfg.venueDisplay[v.name] = v.display || ""; });
@@ -407,6 +413,8 @@ function render() {
 
 // Which incident statuses count as "active" (config incident_status: [{name, active}]). The lists hide the others
 // unless "Show closed" is ticked. A status the config doesn't describe counts as active, except CLOSED.
+// what a status means: the language file's incidentStatusExplain.<NAME> if there is one, else the API's own "explain"
+const statusExplain = (s) => { const t = LX("incidentStatusExplain", s); return t !== s ? t : cfg.statusExplain[s] || ""; };
 const statusActive = (s) => cfg.statusActive[s] ?? s !== "CLOSED";
 let showClosed = false;
 try { showClosed = localStorage.getItem("incdash.showClosed") === "1"; } catch { /* storage blocked */ }
@@ -422,7 +430,7 @@ function category(i) {
 }
 
 function statusPill(s) {
-  return `<span class="pill ${esc(s)}">${esc(LX("incidentStatus", s))}</span>`;
+  return `<span class="pill ${esc(s)}"${tipAttr(statusExplain(s))}>${esc(LX("incidentStatus", s))}</span>`;
 }
 
 // Same bar as the Units tab: status chips (click to filter, click again to clear), search, count.
@@ -767,7 +775,7 @@ function detailsTab(i) {
     </div>`;
 
   // 3. Narrative
-  const narrative = (i.log || []).filter((l) => l.type === "NARRATIVE");
+  const narrative = (i.log || []).filter((l) => l.type === "NARRATIVE" || l.type === "CRITICAL");
   const g3 = `
     <div class="group flush" data-xp="narrative">
       <h3 class="group-title"><span>${LH("incident.narrativeTitle")}</span>${Tables.tools("narrative")}</h3>
@@ -818,8 +826,9 @@ async function refresh() {
     // so incident pages can show unit names).
     const r = route();
     const onUnits = r.name === "units" || r.name === "unit";
+    // first load: only active incidents unless closed ones are shown; after that just the changes since last time
     const [inc, un] = await Promise.all([
-      api("/api/incidents"),
+      syncIncidents(api, incidents, showClosed || r.name !== "incidents" ? "/api/incidents" : "/api/incidents?active=true"),
       onUnits || !unitsLoaded
         ? api("/api/units").catch((e) => { if (onUnits) throw e; return null; })
         : null,
@@ -1039,24 +1048,35 @@ async function exportImage(id, kind) {
     const width = Math.ceil(page.getBoundingClientRect().width);
     const clone = page.cloneNode(true);
     inlineStyles(page, clone);
-    clone.querySelectorAll(".subhead, .subtabs, .tbl-tools, .export-menu").forEach((n) => n.remove());   // buttons make no sense in a picture
+    clone.querySelectorAll(".subhead, .subtabs, .tbl-tools, .export-menu").forEach((n) => n.remove());
+    // the picture is drawn by the image renderer, whose text comes out a touch wider than on the page; give the entry
+    // Type column some extra room (and never let a tag wrap) so "NARRATIVE" doesn't break into "NARRATIV" + "E"
+    const liveTables = page.querySelectorAll("table");
+    clone.querySelectorAll("table").forEach((t, n) => {
+      const live = liveTables[n];
+      const th = t.querySelector('th[data-col="type"]');
+      if (!th || !live) return;
+      const idx = [...th.parentNode.children].indexOf(th);
+      const w = live.querySelector("thead tr").children[idx]?.getBoundingClientRect().width;
+      const col = t.querySelector("colgroup")?.children[idx];
+      if (w && col) col.style.width = Math.ceil(w + 32) + "px";
+    });
+    clone.querySelectorAll(".tag").forEach((n) => { n.style.whiteSpace = "nowrap"; });
+   // buttons make no sense in a picture
     // the parts the person switched off in the Export menu
     const drop = (key) => clone.querySelectorAll(`[data-xp="${key}"]`).forEach((n) => n.remove());
     ["location", "cross", "number", "narrative", "units"].forEach((k) => { if (!exportOpts[k]) drop(k); });
     // relative times ("12m ago") are only right at the moment you look, so they never go into a picture
     clone.querySelectorAll(".ago").forEach((n) => n.remove());
-    clone.querySelectorAll('th[data-col="elapsed"], th[data-col="age"]').forEach((th) => {
+    // removes a column everywhere: its cells AND its <col> entry (tables are fixed-layout, so a <col> left behind
+    // would hand its width to the wrong column and squeeze e.g. the entry text into a sliver)
+    const dropColumn = (th) => {
       const t = th.closest("table"), idx = [...th.parentNode.children].indexOf(th);
       t.querySelectorAll("tr").forEach((tr) => tr.children[idx]?.remove());
-    });
-    if (!exportOpts.users) {
-      clone.querySelectorAll("table").forEach((t) => {
-        t.querySelectorAll('th[data-col="user"], th[data-col="by"]').forEach((th) => {
-          const idx = [...th.parentNode.children].indexOf(th);
-          t.querySelectorAll("tr").forEach((tr) => tr.children[idx]?.remove());
-        });
-      });
-    }
+      t.querySelectorAll("colgroup")?.forEach((cg) => cg.children[idx]?.remove());
+    };
+    clone.querySelectorAll('th[data-col="elapsed"], th[data-col="age"]').forEach(dropColumn);
+    if (!exportOpts.users) clone.querySelectorAll('th[data-col="user"], th[data-col="by"]').forEach(dropColumn);
     clone.querySelectorAll("table").forEach((t) => { t.style.width = "100%"; t.style.minWidth = "0"; });   // fill the card even if a column was dropped
     clone.querySelectorAll(".group").forEach((g) => { if (!g.children.length) g.remove(); });
     // a title line so the picture says what it is
@@ -1074,30 +1094,51 @@ async function exportImage(id, kind) {
     frame.setAttribute("style", `padding:${PAD}px;box-sizing:content-box;width:${width}px;`);
     frame.append(clone);
 
-    // measure it where it will be laid out (content can run past the nominal width, so take what it really needs)
+    // The picture is laid out by the browser's image renderer, which can disagree with the page by a few pixels per
+    // row depending on the zoom level and fonts, so a height measured on the page can clip a long list. Instead the
+    // frame is drawn once onto a deliberately too-tall canvas, and the picture is cropped to where the content
+    // really ends (plus padding). That makes the result the same at every zoom level.
     const probe = document.createElement("div");
     probe.setAttribute("style", "position:fixed;left:-99999px;top:0;");
     probe.append(frame.cloneNode(true));
     document.body.append(probe);
     const imgW = Math.ceil(Math.max(width + PAD * 2, probe.scrollWidth));
-    const imgH = Math.ceil(Math.max(probe.getBoundingClientRect().height, probe.scrollHeight)) + 2;
+    const guessH = Math.ceil(Math.max(probe.getBoundingClientRect().height, probe.scrollHeight));
     probe.remove();
 
-    const bg = getComputedStyle(document.body).backgroundColor;
+    const bg = (() => { const c = getComputedStyle(document.body).backgroundColor; return c && c !== "rgba(0, 0, 0, 0)" ? c : "#fff"; })();
     const body = new XMLSerializer().serializeToString(frame);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${imgW}" height="${imgH}"><foreignObject x="0" y="0" width="100%" height="100%">${body}</foreignObject></svg>`;
-    const img = new Image();
-    await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("render")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
-
+    const draw = async (h, scale) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${imgW}" height="${h}"><foreignObject x="0" y="0" width="100%" height="100%">${body}</foreignObject></svg>`;
+      const img = new Image();
+      await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("render")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+      const canvas = document.createElement("canvas");
+      canvas.width = imgW * scale;
+      canvas.height = h * scale;
+      const g = canvas.getContext("2d", { willReadFrequently: scale === 1 });
+      g.fillStyle = bg;
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.scale(scale, scale);
+      g.drawImage(img, 0, 0);
+      return { canvas, g };
+    };
+    // pass 1: roomy canvas (capped so very long lists still fit the browser's canvas limit), find the last row with content
+    const roomy = Math.min(16000, Math.ceil(guessH * 1.6) + 600);
+    const first = await draw(roomy, 1);
+    const px = first.g.getImageData(0, 0, imgW, roomy).data;
+    const ref = first.g.getImageData(0, roomy - 1, 1, 1).data;      // the empty bottom edge is the background colour
+    let last = 0;
+    scan: for (let y = roomy - 1; y >= 0; y--) {
+      const row = y * imgW * 4;
+      for (let x = 0; x < imgW; x++) {
+        const p = row + x * 4;
+        if (Math.abs(px[p] - ref[0]) + Math.abs(px[p + 1] - ref[1]) + Math.abs(px[p + 2] - ref[2]) > 8) { last = y; break scan; }
+      }
+    }
+    // content that reached the very bottom of the roomy canvas means the cap clipped it; keep the full canvas then
+    const imgH = last >= roomy - 2 ? roomy : Math.min(roomy, last + 1 + PAD);
     const scale = 2;
-    const canvas = document.createElement("canvas");
-    canvas.width = imgW * scale;
-    canvas.height = imgH * scale;
-    const g = canvas.getContext("2d");
-    g.fillStyle = bg && bg !== "rgba(0, 0, 0, 0)" ? bg : "#fff";
-    g.fillRect(0, 0, canvas.width, canvas.height);
-    g.scale(scale, scale);
-    g.drawImage(img, 0, 0);
+    const { canvas } = await draw(imgH, scale);
     const mime = kind === "jpg" ? "image/jpeg" : "image/png";
     const blob = await new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("canvas"))), mime, 0.92));
     const a = document.createElement("a");
@@ -1117,6 +1158,8 @@ async function exportImage(id, kind) {
 $("view").addEventListener("change", (e) => {
   if (!e.target.matches("[data-showclosed]")) return;
   showClosed = e.target.checked;
+  resetIncidentSync();                                  // the first load differs (?active=true), so load again
+  refresh();
   try { localStorage.setItem("incdash.showClosed", showClosed ? "1" : "0"); } catch { /* storage blocked */ }
   if (!showClosed && statusFilter !== "ALL" && !statusActive(statusFilter)) statusFilter = "ALL";
   render();

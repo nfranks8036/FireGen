@@ -508,3 +508,18 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 .export-menu button:hover { background: rgba(255, 138, 31, .16); color: var(--orange); }
 .export-toast { position: fixed; right: 16px; bottom: 16px; z-index: 60; background: #14532d; color: #fff; padding: .6em 1em; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.4); max-width: 360px; }
 .export-toast.bad { background: #7f1d1d; }
+
+/* CRITICAL log / narrative entries stand out with a light red background */
+.grid tbody tr.row-crit td { background: rgba(248, 113, 113, .16); }
+.grid tbody tr.row-crit td:first-child { box-shadow: inset 3px 0 0 #f87171; }
+
+/* fast custom tooltip (see setupTips in settings.js) */
+.tip {
+  position: fixed; z-index: 1000; max-width: 280px; padding: 8px 11px;
+  background: #0b0d13; color: #e6e9f0; border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45); font-size: 12.5px; line-height: 1.4; font-weight: 500;
+  letter-spacing: 0; text-transform: none; pointer-events: none;
+  opacity: 0; transform: translateY(-3px); transition: opacity .08s ease-out, transform .08s ease-out;
+}
+.tip.show { opacity: 1; transform: none; }
+[data-tip] { cursor: help; }

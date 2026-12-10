@@ -327,7 +327,9 @@ public class EditUnits implements ButtonAction, StringDropdownAction {
 
         incident.update();
 
-        return message;
+        return ServiceResponse.returnAUnlessBFail(
+                ServiceResponse.success(units), message
+        );
     }
 
     private IncidentImpl evaluateIncident(IncidentImpl provided, Unit unit) {

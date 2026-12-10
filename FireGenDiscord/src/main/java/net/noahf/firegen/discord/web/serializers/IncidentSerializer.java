@@ -67,6 +67,7 @@ public class IncidentSerializer extends JsonSerializer<Incident> {
 
         gen.writeNumberField("nextStale", (long)incident.getUnixNextStale());
         gen.writeNumberField("nextClosedDueToStale", (long)incident.getUnixNextClosedDueToStale());
+        gen.writeNumberField("lastUpdated", (long)incident.getUnixLastUpdated());
 
         gen.writeEndObject();
     }

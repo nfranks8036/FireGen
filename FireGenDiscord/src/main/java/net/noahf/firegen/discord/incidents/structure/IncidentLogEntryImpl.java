@@ -64,7 +64,11 @@ public class IncidentLogEntryImpl implements IncidentLogEntry {
     @IgnoreStringSelector
     public String formatReceiver() {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(NARRATIVE_TIME_FORMAT);
-        return "`" + this.getCustomTimeOrDefault().format(formatter) + "` " + this.entry.replaceFirst("^<[^>]+>\\s+", "");
+        return "`" + this.getCustomTimeOrDefault().format(formatter) + "` " +
+                (this.type == EntryType.CRITICAL ? ":rotating_light: **" : "") +
+                this.entry.replaceFirst("^<[^>]+>\\s+", "")
+                + (this.type == EntryType.CRITICAL ? "** :rotating_light:" : "")
+                ;
     }
 
     @IgnoreStringSelector

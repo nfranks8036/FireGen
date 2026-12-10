@@ -7,13 +7,17 @@ import net.noahf.firegen.discord.actions.registered.ChangeStatus;
 import net.noahf.firegen.discord.services.IncidentLocationService;
 import net.noahf.firegen.discord.services.IncidentService;
 import net.noahf.firegen.discord.users.FireGenUser;
+import net.noahf.firegen.discord.utilities.IntList;
+import net.noahf.firegen.discord.utilities.Log;
 import net.noahf.firegen.discord.web.api.ApiRateLimit;
 import net.noahf.firegen.discord.web.api.ApiResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -23,17 +27,37 @@ public class IncidentController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<?>> getIncidents(
-            @RequestParam(required = false) String byStatus,
-            @RequestParam(required = false) String byNotStatus,
-            @RequestParam(required = false) String byId
+            @RequestParam(required = false, name = "status") String byStatus,
+            @RequestParam(required = false, name = "notStatus") String byNotStatus,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false, name = "id") String byId,
+            @RequestParam(defaultValue = "0", name = "since") String sinceWhen
     ) {
         List<Incident> incidents = new ArrayList<>(Main.incidents.getIncidents());
 
+        if (active != null) {
+            incidents = incidents.stream()
+                    .filter(i -> i.getStatus().isInProgress() == active)
+                    .toList();
+        }
+
+        if (IntList.isLong(sinceWhen)) {
+            long since = Long.parseLong(sinceWhen);
+
+            incidents = incidents.stream()
+                    .filter(i -> since - i.getUnixLastUpdated() <= 0)
+                    .toList();
+        }
+
         if (byStatus != null) {
             try {
-                IncidentStatus status = IncidentStatus.valueOf(byStatus);
+                List<IncidentStatus> statuses = new ArrayList<>(
+                        Arrays.stream(byStatus.replaceAll("\\s+", "").split(","))
+                                .map(IncidentStatus::valueOf)
+                                .toList()
+                );
 
-                incidents = incidents.stream().filter(i -> i.getStatus() == status).toList();
+                incidents = incidents.stream().filter(i -> statuses.contains(i.getStatus())).toList();
             } catch (IllegalArgumentException a) {
                 return ApiResponse.fail("Not a valid status: " + byStatus);
             }

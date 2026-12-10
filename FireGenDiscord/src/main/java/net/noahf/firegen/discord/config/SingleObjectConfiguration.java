@@ -8,8 +8,10 @@ import net.noahf.firegen.discord.Main;
 import net.noahf.firegen.discord.utilities.JsonUtilities;
 import net.noahf.firegen.discord.utilities.Log;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -21,6 +23,7 @@ public abstract class SingleObjectConfiguration<T> {
     private final DependencyRequest requestedDependencies;
     private final DependencyProvider dependencies;
 
+    protected long unixLastReloadMillis;
     protected List<String> lastReloadLog;
 
     private @Getter(value = AccessLevel.NONE) T object;
@@ -49,6 +52,7 @@ public abstract class SingleObjectConfiguration<T> {
 
     public void reload() {
         this.lastReloadLog.clear();
+        this.unixLastReloadMillis = System.currentTimeMillis();
         this.object = null;
         JsonUtilities.stream(Main.bot, this.getPath(), this::importObject);
     }

@@ -273,3 +273,85 @@ const oStat = (t) => caseText("operationalStatus", t);    // operational statuse
 // Log entry types that are narrative text. The viewer's Narrative section shows only NARRATIVE; the editor's shows all of
 // these. (The viewer's Log tab and the editor everywhere show every type.)
 const NARRATIVE_TYPES = ["NARRATIVE", "NOTE", "CRITICAL", "HIDDEN", "HIDDEN_CRITICAL"];
+
+// ---- incident list syncing -------------------------------------------------------------------------------------
+// GET /api/incidents?since=<unix seconds> returns only what changed after that moment, so after the first full load
+// the pages ask for just the changes and merge them in. The "since" cursor is the SERVER's own clock (the "timestamp"
+// in every response), so a computer whose clock is off can't make a change slip through. A full reload still happens
+// every INC_SYNC.fullEveryMs as a safety net (that is also how an incident that was removed finally disappears).
+const INC_SYNC = { since: 0, fullAt: 0, fullEveryMs: 60000, overlapSec: 10, serverSec: 0 };
+
+// every response goes through here so the cursor can follow the server's clock
+function noteServerTime(ts) {
+  let sec = 0;
+  if (typeof ts === "number") sec = ts > 1e11 ? ts / 1000 : ts;
+  else if (typeof ts === "string" && ts) { const n = Number(ts); sec = Number.isFinite(n) ? (n > 1e11 ? n / 1000 : n) : Date.parse(ts) / 1000; }
+  if (Number.isFinite(sec) && sec > 0) INC_SYNC.serverSec = Math.floor(sec);
+}
+const syncNow = () => INC_SYNC.serverSec || Math.floor(Date.now() / 1000);
+const mergeIncident = (list, inc) => {
+  const k = String(inc.id), at = list.findIndex((x) => String(x.id) === k);
+  return at < 0 ? [...list, inc] : list.map((x, n) => (n === at ? inc : x));
+};
+const looksLikeIncident = (o) => o && typeof o === "object" && !Array.isArray(o) && o.id != null && ("log" in o || "units" in o || "location" in o);
+// forget the cursor: the next syncIncidents does a full load
+const resetIncidentSync = () => { INC_SYNC.since = 0; };
+// fetchFn(path) -> the incidents; fullPath lets the viewer ask for ?active=true on the first load only
+async function syncIncidents(fetchFn, current, fullPath = "/api/incidents") {
+  const now = Date.now();
+  if (!INC_SYNC.since || !current.length || now - INC_SYNC.fullAt > INC_SYNC.fullEveryMs) {
+    const all = await fetchFn(fullPath);
+    INC_SYNC.since = syncNow() - INC_SYNC.overlapSec;
+    INC_SYNC.fullAt = now;
+    INC_SYNC.activeOnly = fullPath.includes("active=true");
+    return all;
+  }
+  let changes;
+  try { changes = await fetchFn(`/api/incidents?since=${INC_SYNC.since}`); }
+  catch { resetIncidentSync(); return syncIncidents(fetchFn, [], fullPath); }      // older server: just load everything
+  if (!Array.isArray(changes)) { resetIncidentSync(); return syncIncidents(fetchFn, [], fullPath); }
+  INC_SYNC.since = syncNow() - INC_SYNC.overlapSec;
+  return changes.reduce(mergeIncident, current);
+}
+
+// ---- quick tooltips ----------------------------------------------------------------------------------------------
+// Anything with a data-tip="text" attribute gets a small, fast tooltip instead of the browser's slow default one.
+// tipAttr(text) builds that attribute (empty text -> nothing).
+const tipAttr = (text) => (text ? ` data-tip="${String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"` : "");
+(function setupTips() {
+  const SHOW_MS = 120;                     // a short pause so sweeping the mouse across a table doesn't flicker
+  let box = null, owner = null, timer = 0, watch = 0;
+  const hide = () => {
+    clearTimeout(timer); clearInterval(watch); owner = null;
+    if (box) box.classList.remove("show");
+  };
+  const place = (el) => {
+    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    let x = r.left + r.width / 2 - b.width / 2;
+    x = Math.max(8, Math.min(x, document.documentElement.clientWidth - b.width - 8));
+    let y = r.bottom + 8;
+    if (y + b.height > innerHeight - 8) y = Math.max(8, r.top - b.height - 8);   // no room below: go above
+    box.style.left = x + "px";
+    box.style.top = y + "px";
+  };
+  const show = (el) => {
+    if (!box) { box = document.createElement("div"); box.className = "tip"; box.setAttribute("role", "tooltip"); document.body.append(box); }
+    owner = el;
+    box.textContent = el.getAttribute("data-tip");
+    place(el);
+    box.classList.add("show");
+    // the pages redraw often, which can remove the element under the mouse without a mouseout; notice that and hide
+    clearInterval(watch);
+    watch = setInterval(() => { if (!owner || !owner.isConnected || !owner.matches(":hover")) hide(); }, 250);
+  };
+  const target = (e) => (e.target instanceof Element ? e.target.closest("[data-tip]") : null);
+  document.addEventListener("mouseover", (e) => {
+    const el = target(e);
+    if (!el || el === owner) return;
+    hide();
+    timer = setTimeout(() => show(el), SHOW_MS);
+  });
+  document.addEventListener("mouseout", (e) => { const el = target(e); if (el && !el.contains(e.relatedTarget)) hide(); });
+  document.addEventListener("scroll", hide, true);
+  document.addEventListener("mousedown", hide, true);
+})();

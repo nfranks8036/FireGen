@@ -131,7 +131,7 @@ public class EditCrossStreets implements ButtonAction, ModalAction {
         incident.addLog(user, IncidentLogEntryImpl.EntryType.UPDATE, narrative);
         incident.update();
 
-        return ServiceResponse.success(narrative);
+        return ServiceResponse.success(crossStreets);
     }
 
     @Override

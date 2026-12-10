@@ -34,7 +34,6 @@ public enum IncidentStatus implements StringSelectors {
     CLOSED("CLO");
 
     private final String shortName;
-
     /**
      * @return returns {@code true} if the Incident Status is in progress or {@code false} if it is not active
      */

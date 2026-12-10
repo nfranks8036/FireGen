@@ -24,25 +24,45 @@ import net.noahf.firegen.discord.incidents.structure.location.IncidentLocationIm
 import net.noahf.firegen.discord.incidents.structure.units.*;
 import net.noahf.firegen.discord.users.FireGenUser;
 import net.noahf.firegen.discord.users.Permission;
+import net.noahf.firegen.discord.utilities.ImmutablePair;
 import net.noahf.firegen.discord.utilities.Log;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.*;
 
+import static net.noahf.firegen.discord.utilities.ImmutablePair.of;
+
 @Service
 public class IncidentService {
 
+    @SuppressWarnings("unchecked")
     public record IncidentCreateRequest(
             String type, String location, String[] units, LocalDateTime timestamp, String initialNarrative,
             String[] crossStreets
-    ) {  }
+    ) implements ServiceRequest {
+        @Override
+        public @NonNull String toString() {
+            return ServicesManager.toStringFields(
+                    of("type", type), of("location", location), of("units", units), of("timestamp", timestamp),
+                    of("initialNarrative", initialNarrative), of("crossStreets", crossStreets)
+            );
+        }
+        @Override public String getAction() { return "created an incident with parameters"; }
+    }
 
     public record IncidentEditRequest(
             String type, String location, String[] units, LocalDateTime timestamp, String narrative,
             Boolean published, String status, String[] crossStreets
-    ) { }
+    ) implements ServiceRequest {
+        @Override
+        public @NonNull String toString() {
+            return "";
+        }
+        @Override public String getAction() { return "edited an incident"; }
+    }
 
     public ServiceResponse<?> createIncident(FireGenUser<?> user, IncidentCreateRequest request) {
         if (request.type == null) {

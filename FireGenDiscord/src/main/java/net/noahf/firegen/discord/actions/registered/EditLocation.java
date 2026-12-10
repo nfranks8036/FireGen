@@ -156,7 +156,7 @@ public class EditLocation implements ButtonAction, StringDropdownAction, ModalAc
         incident.addLog(user, IncidentLogEntryImpl.EntryType.UPDATE, narrative);
         incident.update();
 
-        return ServiceResponse.success(narrative);
+        return ServiceResponse.success(location);
     }
 
     /**
