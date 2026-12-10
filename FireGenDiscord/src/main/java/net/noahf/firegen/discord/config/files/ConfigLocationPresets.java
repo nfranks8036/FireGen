@@ -25,13 +25,9 @@ public class ConfigLocationPresets extends MultiObjectConfiguration<LocationPres
 
     @Override
     public void importObject(JsonElement e) {
-        JsonObject root = e.getAsJsonObject();
-        for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
-            String key = entry.getKey();
-            JsonObject value = entry.getValue().getAsJsonObject();
-
+        for (JsonElement entry : e.getAsJsonArray().asList()) {
             LocationPreset preset = new LocationPreset(
-                    key, value, this.getDependencies().get(ConfigVenues.class), this.getDependencies().get(ConfigLocationTypes.class)
+                    entry.getAsJsonObject(), this.getDependencies().get(ConfigVenues.class), this.getDependencies().get(ConfigLocationTypes.class)
             );
             this.add(preset);
         }

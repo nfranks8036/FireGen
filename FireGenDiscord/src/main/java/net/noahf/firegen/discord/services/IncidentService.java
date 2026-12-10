@@ -473,10 +473,12 @@ public class IncidentService {
             return ServiceResponse.fail(user, "Expected narrative to contain content, found an empty text string.");
         }
 
-        if (!narrative.toUpperCase().startsWith("NOTE:")) {
-            return findAction(AddNarrative.class).onSubmit(incident, user, narrative);
+        if (narrative.toUpperCase().startsWith("NOTE:")) {
+            return findAction(Notate.class).onSubmit(incident, user, narrative.substring("NOTE:".length()));
+        } else if (narrative.toUpperCase().startsWith("CRITICAL:")) {
+            return findAction(AddNarrative.class).onSubmit(incident, user, narrative.substring("CRITICAL:".length()), true);
         } else {
-            return findAction(Notate.class).onSubmit(incident, user, narrative.substring(4));
+            return findAction(AddNarrative.class).onSubmit(incident, user, narrative, false);
         }
     }
 

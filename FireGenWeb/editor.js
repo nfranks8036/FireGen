@@ -28,6 +28,7 @@ const USER_KEY = "incidentEditor.user";
 const CUSTOM_TYPE_PREFIX = "custom:";
 
 const cfg = {
+  statusActive: {},   // incident status -> active? (config incident_status)
   incidentStatuses: ["PENDING", "ACTIVE", "STALE", "CLOSED"],   // sort order, from incident_status.json
   loaded: false,
   types: [],          // [{value, label, sub}]  incident types
@@ -134,12 +135,7 @@ function apiTs(text) {
   return `${y}-${mo}-${d}T${h}:${mi}:${s}.0000000`;
 }
 
-function splitLocation(loc = {}) {
-  const common = (loc.commonName || "").trim();
-  let address = (loc.format || "").trim();
-  if (common && address.startsWith(common + ", ")) address = address.slice(common.length + 2);
-  return { address, common };
-}
+const listAddress = (i) => splitLocation(i.location).address || caseText("crossStreets", crossText(i));
 
 function toast(msg, kind = "ok") {
   const t = $("toast");
@@ -207,14 +203,18 @@ function normalizeConfigs(resp) {
 
 async function loadConfig() {
   const all = normalizeConfigs(await request("/api/structure/configs?file=all"));
-  const get = (name) => all[`${CONFIG_PREFIX}/${name}`] || [];
+  // config names are listed without ".json" (older servers: with); either spelling is accepted here
+  const get = (name) => all[`${CONFIG_PREFIX}/${name.replace(/\.json$/, "")}`] ?? all[`${CONFIG_PREFIX}/${name.replace(/\.json$/, "")}.json`] ?? [];
 
   // incident types (names repeat in the file, so de-duplicate)
   const seenT = new Set();
   get("incident_types.json").forEach((t) => {
     if (seenT.has(t.name)) return;
     seenT.add(t.name);
-    cfg.types.push({ value: t.name, label: t.name, sub: t.tag });
+    {
+      const nm = stripPub(t.name);                                   // "pub-" is accepted but never shown
+      if (!cfg.types.some((x) => x.value === nm)) cfg.types.push({ value: nm, label: nm, sub: t.tag });
+    }
   });
   // new incidents start as the first type tagged NEW_INCIDENT
   cfg.defaultType = (get("incident_types.json").find((t) => t.tag === "NEW_INCIDENT") || {}).name || "";
@@ -266,8 +266,11 @@ async function loadConfig() {
   // agency details (optional): used to sort the unit list by agency
   try { (await request("/api/agencies")).forEach((a) => { cfg.agenciesByTitle[a.title] = a; }); } catch { /* optional */ }
   // incident_status.json is at the top level of the config: the order used to sort incidents
-  const incOrder = all["incident_status.json"];
-  if (Array.isArray(incOrder) && incOrder.length) cfg.incidentStatuses = incOrder.map((s) => (typeof s === "string" ? s : s.name));
+  const incOrder = all["incident_status"] ?? all["incident_status.json"];
+  if (Array.isArray(incOrder) && incOrder.length) {
+    cfg.incidentStatuses = incOrder.map((s) => (typeof s === "string" ? s : s.name));
+    incOrder.forEach((s) => { if (s && typeof s === "object" && "active" in s) cfg.statusActive[s.name] = !!s.active; });
+  }
   cfg.addShort = cfg.statusShort["ADDED"] || "ADD";
   {
     const list = get("assignment_statuses.json").slice().sort((a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0));
@@ -466,7 +469,7 @@ function typeColor(type) {
   return `hsl(${hue} 75% 68%)`;
 }
 const logTag = (type) => `<span class="tag" style="--tc:${typeColor(type)}">${esc(LX("logType", type))}</span>`;
-function entryText(l) { return String(l.text ?? "").replace(/^<\d{2}:\d{2}>\s*/, ""); }
+function entryText(l) { const t = String(l.text ?? "").replace(/^<\d{2}:\d{2}>\s*/, ""); return NARRATIVE_TYPES.includes(l.type) ? caseText("narrative", t) : t; }
 
 // 24-hour time only; the full date is shown on hover
 function timeOnly(sec) {
@@ -499,7 +502,7 @@ const firstInput = (box) => box.querySelector("input:not(:disabled)");
 //   onCommit    called when a value is picked, or Enter is pressed on a valid value
 //   onCancel    called on Esc (use it to put the old value back)
 
-function makeCombo({ options, value = "", placeholder = "", allowCustom = false, customPrefix = "", compact = false, showName = false, onChange = () => {}, onCommit = () => {}, onCancel = () => {} }) {
+function makeCombo({ options, value = "", placeholder = "", allowCustom = false, customPrefix = "", compact = false, showName = false, acceptPub = false, onChange = () => {}, onCommit = () => {}, onCancel = () => {} }) {
   const opts = () => (typeof options === "function" ? options() : options);
   const wrap = el("div", { class: "combo" + (compact ? " compact" : "") });
   const input = el("input", { type: "text", placeholder, autocomplete: "off", spellcheck: "false" });
@@ -512,8 +515,9 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
 
   // customPrefix: text starting with it (case-sensitive) is accepted even if it isn't an option
   const isCustom = () => { const v = input.value.trim(); return !!customPrefix && v.startsWith(customPrefix) && v.length > customPrefix.length; };
+  const norm = (t) => (acceptPub ? t.replace(PUB_PREFIX, "") : t);
   const valid = () => {
-    const v = input.value.trim();
+    const v = norm(input.value.trim());
     return !v || allowCustom || isCustom() || opts().some((o) => o.value === v);
   };
   const nameEl = showName ? el("div", { class: "combo-name" }) : null;
@@ -529,7 +533,7 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
   };
 
   function filter(q) {
-    q = q.trim().toLowerCase();
+    q = norm(q.trim()).toLowerCase();
     const all = opts();
     if (!q) return all.slice(0, 100);
     const starts = [];
@@ -562,7 +566,7 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
   }
 
   const isExact = () => {
-    const v = input.value.trim();
+    const v = norm(input.value.trim());
     return !!v && opts().some((o) => o.value === v);
   };
   let selectPending = false;
@@ -635,8 +639,8 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
 
 // A unit's status box + secondary box. The secondary takes any text; for some statuses
 // (e.g. LEF/ARR) the config's list is offered as suggestions.
-function statusPair({ status = "", secondary = "", statusPlaceholder = L("editor.statusPlaceholder"), onChange = () => {}, onStatusCommit = () => {}, onSecCommit = () => {}, onCancel = () => {} }) {
-  const st = makeCombo({ options: cfg.assignOptions, value: status, placeholder: statusPlaceholder, compact: true, showName: true, onChange, onCommit: onStatusCommit, onCancel });
+function statusPair({ showName = false, status = "", secondary = "", statusPlaceholder = L("editor.statusPlaceholder"), onChange = () => {}, onStatusCommit = () => {}, onSecCommit = () => {}, onCancel = () => {} }) {
+  const st = makeCombo({ options: cfg.assignOptions, value: status, placeholder: statusPlaceholder, compact: true, showName, onChange, onCommit: onStatusCommit, onCancel });
   const sec = makeCombo({ options: () => secFor(st.get()), value: secondary, allowCustom: true, placeholder: L("editor.secondaryPlaceholder"), compact: true, onChange, onCommit: onSecCommit, onCancel });
   return { st, sec };
 }
@@ -644,36 +648,10 @@ function statusPair({ status = "", secondary = "", statusPlaceholder = L("editor
 // "101", "101:ENR" or "101:LEF>LGHM"
 const unitItem = (short, status, sec) => short + (status ? `:${status}${sec ? ">" + sec : ""}` : "");
 
-// Bulk unit entry ("powertool"): "BFD:DSP, BVRS:ENR, R54:LEF>LGHM"
-// Each entry is UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY, separated by commas (or ; or new lines).
-// The status may be its short (ENR) or full (ENROUTE) name, in any case. Returns {items, errors};
-// items are [{short, status, sec}] with the names tidied up, ready for unitItem().
-function parseUnitList(text) {
-  const items = [], errors = [], seen = new Set();
-  const statusByName = new Map();
-  Object.entries(cfg.statusShort).forEach(([name, sh]) => statusByName.set(name.toLowerCase(), sh));
-  cfg.assignOptions.forEach((o) => statusByName.set(o.value.toLowerCase(), o.value));
-
-  String(text).split(/[,;\n]+/).map((t) => t.trim()).filter(Boolean).forEach((tok) => {
-    const m = tok.match(/^([^:>]+?)\s*(?::\s*([^>]*?)\s*(?:>\s*(.*?))?)?$/);
-    if (!m) { errors.push(L("editor.bulkErrBad", { token: tok })); return; }
-    const typed = m[1].trim();
-    const known = cfg.unitOptions.find((u) => u.value.toLowerCase() === typed.toLowerCase());
-    const short = known ? known.value : typed;
-    let status = (m[2] || "").trim();
-    let sec = (m[3] || "").trim();
-    if (status) {
-      const real = statusByName.get(status.toLowerCase());
-      if (!real) { errors.push(L("editor.bulkErrStatus", { token: tok, status })); return; }
-      status = real;
-      sec = resolveSecondary(status, sec);
-    } else if (sec) { errors.push(L("editor.bulkErrSec", { token: tok })); return; }
-    if (seen.has(short.toLowerCase())) { errors.push(L("editor.bulkErrDup", { unit: short })); return; }
-    seen.add(short.toLowerCase());
-    items.push({ short, status, sec });
-  });
-  return { items, errors };
-}
+// Bulk unit entry ("powertool"): "BFD:DSP, BVRS:ENR, @BFD:ENR, R54:LEF>LGHM"
+// The text is not interpreted here: it is cut at commas / semicolons / new lines and each piece goes to the API
+// as-is, in the "units" list of the incident update, so the server's own rules (and selectors such as @BFD) apply.
+const rawUnitTokens = (text) => String(text).split(/[,;\n]+/).map((t) => t.trim()).filter(Boolean);
 
 // The one-line box under the unit rows. onGo runs on Enter or on the button.
 function bulkRow(onGo) {
@@ -764,16 +742,39 @@ function makeLocationEditor({ initial = null, initialCross = null, showQuickFill
     onCommit: (v) => {
       const o = cfg.locations.find((x) => x.value === v);
       if (!o) return;
-      load(o.loc);
+      // a preset that carries cross-streets fills them in too; one without leaves what is typed alone
+      load(o.loc, Array.isArray(o.loc.crossStreets) && o.loc.crossStreets.length ? o.loc.crossStreets : undefined);
       known.set("");
       onChange();
     },
   });
 
-  // cross-streets: one line, separated by commas (shown whatever the location type is)
-  const crossInput = el("input", { class: "text", type: "text", value: crossList(initialCross).join(", "), placeholder: L("location.crossStreetsPlaceholder"), autocomplete: "off" });
-  crossInput.addEventListener("input", () => { onChange(); });
-  crossInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); onEnter(); } });
+  // cross-streets: one box per street, "+" adds a box, "−" removes it (shown whatever the location type is)
+  const crossRows = [];                       // [{ row, input }]
+  const crossBox = el("div", { class: "cross-list" });
+  const crossAdd = el("button", { class: "btn small cross-add", type: "button", title: L("location.crossStreetsAdd"), onclick: () => { addCrossRow("", true); onChange(); } }, "+");
+  function addCrossRow(value = "", focus = false) {
+    const input = el("input", { class: "text", type: "text", value, placeholder: L("location.crossStreetsPlaceholder"), autocomplete: "off" });
+    input.addEventListener("input", () => onChange());
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); onEnter(); } });
+    const rm = el("button", { class: "btn small", type: "button", title: L("location.crossStreetsRemove"), onclick: () => {
+      const i = crossRows.findIndex((r) => r.input === input);
+      if (i >= 0) { crossRows[i].row.remove(); crossRows.splice(i, 1); }
+      onChange();
+    } }, "−");
+    const row = el("div", { class: "cross-row" }, input, rm);
+    crossRows.push({ row, input });
+    crossBox.append(row);
+    if (focus) input.focus();
+    return input;
+  }
+  function setCross(list) {
+    crossRows.splice(0).forEach((r) => r.row.remove());
+    crossList(list).forEach((v) => addCrossRow(v));
+  }
+  const crossValues = () => crossRows.map((r) => r.input.value.trim()).filter(Boolean);
+  setCross(initialCross);
+  const crossWrap = el("div", { class: "cross-wrap" }, crossBox, crossAdd);
 
   function read() {
     const data = dataFieldsOf(type).map((f) => (vals[f.id] || "").trim());
@@ -785,7 +786,7 @@ function makeLocationEditor({ initial = null, initialCross = null, showQuickFill
       data,
       commonName: hasCommon && (vals.common || "").trim() ? vals.common.trim() : null,
       venue: hasVenue && (vals.venue || "").trim() ? vals.venue.trim() : null,
-      crossStreets: crossList(crossInput.value),
+      crossStreets: crossValues(),
     };
   }
 
@@ -836,7 +837,7 @@ function makeLocationEditor({ initial = null, initialCross = null, showQuickFill
   // load a location object: {type, data, commonName, venue}. `cross` (a list) replaces the cross-streets;
   // leave it out to keep what is typed (e.g. when a "known location" is picked).
   function load(loc, cross) {
-    if (cross !== undefined) crossInput.value = crossList(cross).join(", ");
+    if (cross !== undefined) setCross(cross);
     type = locTypeById(loc?.type) || null;
     Object.keys(vals).forEach((k) => delete vals[k]);
     dataFieldsOf(type).forEach((f, i) => { vals[f.id] = String((loc?.data || [])[i] ?? ""); });
@@ -885,7 +886,7 @@ function makeLocationEditor({ initial = null, initialCross = null, showQuickFill
     showQuickFill ? frow(L("location.quickFill"), known.el) : null,
     frow(L("location.type"), typeCombo.el),
     fieldsBox,
-    frow(L("location.crossStreets"), crossInput, L("location.crossStreetsHint")),
+    frow(L("location.crossStreets"), crossWrap, L("location.crossStreetsHint")),
     previewEl);
 
   load(initial);
@@ -895,7 +896,7 @@ function makeLocationEditor({ initial = null, initialCross = null, showQuickFill
     read,
     validate,
     set: load,
-    cross: crossInput,
+    get cross() { return crossRows.length ? crossRows[0].input : addCrossRow(); },   // Alt+C: first box (made if there is none)
     sig: () => JSON.stringify(read()),
     isEmpty: () => { const r = read(); return !r.data.length && !r.commonName && !r.venue && !r.crossStreets.length; },
   };
@@ -931,7 +932,12 @@ function route() {
 
 // -- List (mirrors the viewer's Incidents page, plus an Edit button) --
 
-const STATUSES = ["PENDING", "ACTIVE", "STALE", "CLOSED"];
+// Which incident statuses count as "active" (config incident_status: [{name, active}]). The lists hide the others
+// unless "Show closed" is ticked. A status the config doesn't describe counts as active, except CLOSED.
+const statusActive = (s) => cfg.statusActive[s] ?? s !== "CLOSED";
+let showClosed = false;
+try { showClosed = localStorage.getItem("incdash.showClosed") === "1"; } catch { /* storage blocked */ }
+const listIncidents = () => incidents.filter((i) => showClosed || statusActive(i.status));
 const CATEGORY_ICON = { FIRE: "🔥", EMS: "🚑", POLICE: "🚓", OTHER: "📋" };
 function category(i) {
   const t = i.type?.tag;
@@ -948,7 +954,7 @@ let incSearch = "";   // search box on the list
 const dash = '<span class="sub">—</span>';
 const unitChips = (i) => (i.units || []).filter((u) => !isRemoved(u)).map((u) => {
   const a = latestAssignment(u);
-  return `<span class="chip" style="${styleAttr(a?.style)}" title="${a ? esc(a.status) : ""}"><b>${esc(unitShort(u))}</b>${a ? `<span class="st">${esc(cfg.statusShort[a.status] || a.status)}</span>` : ""}</span>`;
+  return `<span class="chip" style="${styleAttr(a?.style)}" title="${a ? esc(aStat(a.status)) : ""}"><b>${esc(uName(unitShort(u)))}</b>${a ? `<span class="st">${esc(aStat(cfg.statusShort[a.status] || a.status))}</span>` : ""}</span>`;
 }).join("");
 const latestLog = (i, type) => [...(i.log || [])].filter((l) => !type || l.type === type).sort((a, b) => b.time - a.time)[0];
 
@@ -959,19 +965,19 @@ Tables.define("editList", [
   { id: "type", label: L("columns.incidents.type"), width: 20, min: 200, cell: (i) => `<td>
       <div class="typecell">
         <span class="icon">${CATEGORY_ICON[category(i)]}</span>
-        <div><div class="tname">${esc(i.type?.name)}</div><div class="sub">${esc(ago(i.time))} · #${esc(i.id)}</div></div>
+        <div><div class="tname">${esc(typeText(i))}</div><div class="sub">${esc(ago(i.time))} · #${esc(incNumber(i))}</div></div>
       </div>
     </td>` },
-  { id: "location", label: L("columns.incidents.location"), width: 22, min: 170, cell: (i) => { const { address } = splitLocation(i.location); return `<td>${address ? esc(address) : dash}</td>`; } },
+  { id: "location", label: L("columns.incidents.location"), width: 22, min: 170, cell: (i) => { const a = listAddress(i); return `<td>${a ? esc(a) : dash}</td>`; } },
   { id: "common", label: L("columns.incidents.common"), width: 17, min: 140, cell: (i) => `<td>${esc(splitLocation(i.location).common)}</td>` },
   { id: "units", label: L("columns.incidents.units"), width: 21, min: 180, cell: (i) => `<td><div class="chips">${unitChips(i)}</div></td>` },
   { id: "actions", label: L("columns.incidents.actions"), width: 10, min: 110, locked: true, cell: (i) => `<td>${i.status === "CLOSED" ? `<button class="btn small" data-reopen="${esc(i.id)}">${LH("editor.reopen")}</button>` : `<button class="btn small" data-edit="${esc(i.id)}">${LH("editor.edit")}</button>`}</td>` },
   // ---- extra fields
-  { id: "number", label: L("columns.incidents.number"), width: 9, min: 100, show: false, cell: (i) => `<td class="mono">#${esc(i.id)}</td>` },
+  { id: "number", label: L("columns.incidents.number"), width: 9, min: 100, show: false, cell: (i) => `<td class="mono">#${esc(incNumber(i))}</td>` },
   { id: "time", label: L("columns.incidents.time"), width: 14, min: 150, show: false, cell: (i) => `<td class="mono">${esc(fullTime(i.time))}</td>` },
   { id: "age", label: L("columns.incidents.age"), width: 8, min: 90, show: false, cell: (i) => `<td>${esc(ago(i.time))}</td>` },
   { id: "category", label: L("columns.incidents.category"), width: 9, min: 100, show: false, cell: (i) => `<td>${esc(CATEGORY_ICON[category(i)])} ${esc(i.type?.tag ?? "")}</td>` },
-  { id: "venue", label: L("columns.incidents.venue"), width: 14, min: 130, show: false, cell: (i) => `<td>${i.location?.venue ? esc(i.location.venue) : dash}</td>` },
+  { id: "venue", label: L("columns.incidents.venue"), width: 14, min: 130, show: false, cell: (i) => `<td>${i.location?.venue ? esc(caseText("venue", i.location.venue)) : dash}</td>` },
   { id: "loctype", label: L("columns.incidents.loctype"), width: 11, min: 120, show: false, cell: (i) => `<td>${i.location?.type ? esc(String(i.location.type).replace(/_/g, " ")) : dash}</td>` },
   { id: "unitcount", label: L("columns.incidents.unitcount"), width: 8, min: 90, show: false, cell: (i) => `<td>${(i.units || []).filter((u) => !isRemoved(u)).length}</td>` },
   { id: "published", label: L("columns.incidents.published"), width: 10, min: 110, show: false, cell: (i) => `<td>${esc(String(i.publishStatus ?? "").replace(/_/g, " "))}</td>` },
@@ -990,21 +996,24 @@ const listRowAttrs = (i) => {
 // Status chips + search + count: same bar as the viewer's Incidents / Units pages.
 function listToolbar(shownCount) {
   const counts = {};
+  const STATUSES = cfg.incidentStatuses;
+  const vis = listIncidents();
   STATUSES.forEach((s) => { counts[s] = 0; });
-  incidents.forEach((i) => { if (i.status in counts) counts[i.status]++; });
-  const unitsOut = incidents.reduce((n, i) => n + (i.units || []).filter((u) => !isRemoved(u)).length, 0);
+  vis.forEach((i) => { if (i.status in counts) counts[i.status]++; });
+  const unitsOut = vis.reduce((n, i) => n + (i.units || []).filter((u) => !isRemoved(u)).length, 0);
   const chip = (key, label, n) => `
     <button class="mini ${key} ${statusFilter === key ? "on" : ""}" data-status="${key}">
       <span class="dot"></span><span class="n">${n}</span>${esc(label)}
     </button>`;
   return `
     <div class="toolbar">
-      ${chip("ALL", L("common.total"), incidents.length)}
-      ${STATUSES.filter((s) => s !== "CLOSED" || counts.CLOSED).map((s) => chip(s, LX("incidentStatus", s), counts[s])).join("")}
+      ${chip("ALL", L("common.total"), vis.length)}
+      ${STATUSES.filter((s) => counts[s] || statusActive(s)).map((s) => chip(s, LX("incidentStatus", s), counts[s])).join("")}
       <span class="mini static UNITS"><span class="dot"></span><span class="n">${unitsOut}</span>${LH("incidents.unitsOut")}</span>
       ${Tables.tools("editList")}
       <input id="incSearch" class="search" type="search" placeholder="${LH("incidents.searchPlaceholder")}" value="${esc(incSearch)}" autocomplete="off">
-      <span class="gray">${LH("common.countOf", { shown: shownCount, total: incidents.length })}</span>
+      <label class="mini static toggle"><input type="checkbox" data-showclosed${showClosed ? " checked" : ""}> ${LH("incidents.showClosed")}</label>
+      <span class="gray">${LH("common.countOf", { shown: shownCount, total: vis.length })}</span>
       <button class="btn primary" data-new>${LH("editor.newIncident")}</button>
     </div>`;
 }
@@ -1018,16 +1027,16 @@ function renderList() {
   const wrapScroll = [...document.querySelectorAll("#view .table-wrap")].map((w) => w.scrollLeft);
   view = "list";
   const q = incSearch.trim().toLowerCase();
-  const sorted = [...incidents]
+  const sorted = [...listIncidents()]
     .filter((i) => statusFilter === "ALL" || i.status === statusFilter)
     .filter((i) => {
       if (!q) return true;
-      const { address, common } = splitLocation(i.location);
-      return [i.type?.name, i.status, i.id, address, common, i.location?.venue, ...(i.units || []).filter((u) => !isRemoved(u)).map(unitShort)]
+      const { common } = splitLocation(i.location); const address = listAddress(i);
+      return [typeText(i), i.status, i.id, address, common, i.location?.venue, ...(i.units || []).filter((u) => !isRemoved(u)).map(unitShort)]
         .some((v) => String(v ?? "").toLowerCase().includes(q));
     });
 
-  const empty = !loadedOnce ? L("common.loading") : !incidents.length ? L("incidents.noActive") : L("incidents.noMatch");
+  const empty = !loadedOnce ? L("common.loading") : !listIncidents().length ? L("incidents.noActive") : L("incidents.noMatch");
 
   // keep the search box focused (and the cursor where it was) while the list redraws
   const a = document.activeElement;
@@ -1112,9 +1121,10 @@ function openForm(r) {
 function buildCreateForm() {
   view = "form";
 
-  const typeCombo = makeCombo({ options: cfg.types, customPrefix: CUSTOM_TYPE_PREFIX, value: cfg.defaultType, placeholder: L("editor.typeSearch"), onChange: () => update() });
+  const typeCombo = makeCombo({ options: cfg.types, customPrefix: CUSTOM_TYPE_PREFIX, acceptPub: true, value: cfg.defaultType, placeholder: L("editor.typeSearch"), onChange: () => update() });
   const locEditor = makeLocationEditor({ onChange: () => update() });
-  const tsInput = el("input", { class: "text", type: "text", placeholder: L("editor.timestampFormat"), oninput: () => update() });
+  // starts as the moment this form was opened (New Incident / Reset), so it only needs editing if the call came in earlier
+  const tsInput = el("input", { class: "text", type: "text", value: fmtTs(Math.floor(Date.now() / 1000)), placeholder: L("editor.timestampFormat"), oninput: () => update() });
   const tsNow = el("button", { class: "btn small", type: "button", onclick: () => { tsInput.value = fmtTs(Math.floor(Date.now() / 1000)); update(); } }, L("editor.now"));
   const narrative = el("input", { class: "text", type: "text", placeholder: L("create.narrativePlaceholder"), oninput: () => update() });
 
@@ -1127,15 +1137,20 @@ function buildCreateForm() {
 
   // units
   const rows = [];
+  const rawUnits = [];                 // quick-add pieces, sent exactly as typed
   const unitsBox = el("div", {});
-  const addUnit = makeCombo({ options: cfg.unitOptions, allowCustom: true, placeholder: L("editor.addUnit"), compact: true, onCommit: () => addPair.st.focus() });
-  const addPair = statusPair({ onStatusCommit: () => addPair.sec.focus(), onSecCommit: () => addRow() });
+  const addUnit = makeCombo({ options: cfg.unitOptions, allowCustom: true, placeholder: L("editor.addUnit"), compact: true, showName: true, onCommit: () => addPair.st.focus() });
+  const addPair = statusPair({ showName: true, onStatusCommit: () => addPair.sec.focus(), onSecCommit: () => addRow() });
 
   function paintUnits() {
     unitsBox.replaceChildren();
+    if (rawUnits.length) {
+      unitsBox.append(el("div", { class: "raw-units" }, rawUnits.map((t) =>
+        el("span", { class: "raw-chip" }, t, el("button", { type: "button", title: L("editor.remove"), onclick: () => { rawUnits.splice(rawUnits.indexOf(t), 1); paintUnits(); update(); } }, "×")))));
+    }
     rows.forEach((row) => {
       unitsBox.append(el("div", { class: "unit-edit-row" },
-        el("div", { class: "uname" }, el("b", {}, row.short), el("span", { class: "gray" }, row.long)),
+        el("div", { class: "uname" }, el("b", {}, uName(row.short)), el("span", { class: "gray" }, uLong(row.long))),
         row.pair.st.el,
         row.pair.sec.el,
         el("button", { class: "btn small", type: "button", onclick: () => { rows.splice(rows.indexOf(row), 1); paintUnits(); update(); } }, L("editor.remove"))));
@@ -1162,15 +1177,11 @@ function buildCreateForm() {
     addUnit.focus();
   }
 
-  // the one-line "powertool": adds every unit in the text to the list, or none if anything is wrong
+  // the one-line "powertool": the pieces are kept as typed (shown as chips) and go out in the create request's "units"
   function addBulk() {
-    const { items, errors } = parseUnitList(bulk.input.value);
-    if (!items.length && !errors.length) { toast(L("editor.bulkErrEmpty"), "error"); return; }
-    items.forEach((it) => {
-      if (rows.some((r) => r.short.toLowerCase() === it.short.toLowerCase())) errors.push(L("create.unitDup", { unit: it.short }));
-    });
-    if (errors.length) { toast(errors.join(" "), "error"); return; }
-    items.forEach((it) => rows.push({ short: it.short, long: cfg.unitLong[it.short] || "", pair: statusPair({ status: it.status, secondary: it.sec, onChange: () => update() }) }));
+    const tokens = rawUnitTokens(bulk.input.value);
+    if (!tokens.length) { toast(L("editor.bulkErrEmpty"), "error"); return; }
+    tokens.forEach((t) => { if (!rawUnits.includes(t)) rawUnits.push(t); });
     bulk.input.value = "";
     paintUnits();
     update();
@@ -1187,12 +1198,13 @@ function buildCreateForm() {
     else if (!t) errors.push(L("create.errTypePick"));
     else p.type = t;                                   // the only required field
 
-    if (rows.length) {
+    if (rows.length || rawUnits.length) {
       p.units = [];
       for (const r of rows) {
         if (!r.pair.st.valid()) { errors.push(L("create.errStatus", { unit: r.short })); continue; }
         p.units.push(unitItem(r.short, r.pair.st.get(), r.pair.sec.get()));
       }
+      p.units.push(...rawUnits);
     }
 
     const ts = tsInput.value.trim();
@@ -1320,7 +1332,7 @@ function buildEditPage(inc) {
   let cur = inc;                    // latest copy from the server
 
   const snapshot = () => ({
-    type: cur.type?.name ?? "",
+    type: typeLabel(cur),
     ts: cur.time != null ? fmtTs(cur.time) : "",
   });
   let base = snapshot();            // what the server had the last time we synced
@@ -1371,7 +1383,7 @@ function buildEditPage(inc) {
   };
 
   const typeCombo = makeCombo({
-    options: cfg.types, customPrefix: CUSTOM_TYPE_PREFIX, value: base.type, placeholder: L("editor.typeSearch"),
+    options: cfg.types, customPrefix: CUSTOM_TYPE_PREFIX, acceptPub: true, value: base.type, placeholder: L("editor.typeSearch"),
     onChange: flagAll,
     onCommit: (v) => { if (v && v !== base.type) send({ type: v }, L("editor.typeUpdated")); },
     onCancel: () => { typeCombo.set(base.type); flagAll(); },
@@ -1383,35 +1395,49 @@ function buildEditPage(inc) {
   statusBox.innerHTML = statusPill(cur.status);
   let confirming = false;
   let confirmTimer;
+  // units still on the incident that aren't clear (status purpose UNIT_CLEAR); removed ones don't count
+  const unclearUnits = () => (cur.units || []).filter((u) => {
+    const a = latestAssignment(u);
+    return !a || (!cfg.clearNames.has(a.status) && !cfg.removedNames.has(a.status));
+  });
+  const closeWarn = el("div", { class: "close-warn", hidden: true });
   const disarm = () => {
     confirming = false;
     clearTimeout(confirmTimer);
     closeBtn.textContent = L("editor.closeIncident");
     closeBtn.classList.remove("armed");
+    closeWarn.hidden = true;
+  };
+  const doClose = async () => {
+    disarm();
+    closeBtn.disabled = true;
+    try {
+      const res = await request(`${path}/status`, { method: "PATCH", auth: true });
+      toast(L("editor.nowStatus", { id: res?.incident ?? id, status: res?.newStatus ?? L("editor.statusUpdatedWord") }));
+      incidents = await request("/api/incidents");
+      if (String(res?.newStatus).toUpperCase() === "CLOSED") location.hash = "list";
+      else apply();
+    } catch (ex) {
+      toast(ex.message, "error");
+    }
+    closeBtn.disabled = false;
   };
   const closeBtn = el("button", {
     class: "btn danger small",
     type: "button",
     onclick: async () => {
-      if (!confirming) {           // first click arms it, a second click confirms
+      const open = unclearUnits();
+      if (!open.length) { await doClose(); return; }      // everyone is clear: no confirmation needed
+      if (!confirming) {           // some units aren't clear: warn first, a second click closes anyway
         confirming = true;
-        closeBtn.textContent = L("editor.clickAgain");
+        closeBtn.textContent = L("editor.closeAnyway");
         closeBtn.classList.add("armed");
-        confirmTimer = setTimeout(disarm, 4000);
+        closeWarn.textContent = L("editor.closeUnitsNotClear", { units: open.map((u) => unitShort(u)).join(", "), n: open.length });
+        closeWarn.hidden = false;
+        confirmTimer = setTimeout(disarm, 10000);
         return;
       }
-      disarm();
-      closeBtn.disabled = true;
-      try {
-        const res = await request(`${path}/status`, { method: "PATCH", auth: true });
-        toast(L("editor.nowStatus", { id: res?.incident ?? id, status: res?.newStatus ?? L("editor.statusUpdatedWord") }));
-        incidents = await request("/api/incidents");
-        if (String(res?.newStatus).toUpperCase() === "CLOSED") location.hash = "list";
-        else apply();
-      } catch (ex) {
-        toast(ex.message, "error");
-      }
-      closeBtn.disabled = false;
+      await doClose();
     },
   }, L("editor.closeIncident"));
 
@@ -1572,15 +1598,15 @@ function buildEditPage(inc) {
         : el("button", { class: "btn small", type: "button", onclick: () => sendUnits([unitReq(short, cfg.removeShort, "")], L("editor.unitRemoved", { unit: short })) }, L("editor.remove"));
 
       unitsBox.append(el("div", { class: "unit-edit-row" + (removed ? " removed" : "") },
-        el("div", { class: "uname" }, el("b", {}, short), el("span", { class: "gray" }, cfg.unitLong[short] || "")),
+        el("div", { class: "uname" }, el("b", {}, uName(short)), el("span", { class: "gray" }, uLong(cfg.unitLong[short] || ""))),
         pair.st.el,
         pair.sec.el,
         btn));
     });
   }
 
-  const addUnit = makeCombo({ options: cfg.unitOptions, allowCustom: true, placeholder: L("editor.addUnit"), compact: true, onCommit: () => addPair.st.focus() });
-  const addPair = statusPair({ onStatusCommit: () => addPair.sec.focus(), onSecCommit: () => addNow() });
+  const addUnit = makeCombo({ options: cfg.unitOptions, allowCustom: true, placeholder: L("editor.addUnit"), compact: true, showName: true, onCommit: () => addPair.st.focus() });
+  const addPair = statusPair({ showName: true, onStatusCommit: () => addPair.sec.focus(), onSecCommit: () => addNow() });
   async function addNow() {
     const typed = addUnit.get();
     if (!typed) return;
@@ -1601,36 +1627,86 @@ function buildEditPage(inc) {
 
   // the one-line "powertool": every unit in the text goes out in a single request, or none if anything is wrong
   async function addBulk() {
-    const { items, errors } = parseUnitList(bulk.input.value);
-    if (!items.length && !errors.length) { toast(L("editor.bulkErrEmpty"), "error"); return; }
-    if (errors.length) { toast(errors.join(" "), "error"); return; }
+    const tokens = rawUnitTokens(bulk.input.value);
+    if (!tokens.length) { toast(L("editor.bulkErrEmpty"), "error"); return; }
     bulk.input.disabled = true;
-    const ok = await sendUnits(items.map((it) => unitReq(it.short, it.status, it.sec)), L("editor.bulkDone", { units: items.map((it) => it.short).join(", ") }));
+    const ok = await send({ units: tokens }, L("editor.bulkDone", { units: tokens.join(", ") }));
     bulk.input.disabled = false;
-    if (ok) bulk.input.value = "";
+    if (ok !== false) bulk.input.value = "";
     bulk.input.focus();
   }
   const bulk = bulkRow(addBulk);
 
   // ----- narrative: type, press Enter, it is sent right away -----
+  // Sends the narrative box. "Note" puts "NOTE:" in front (the server files it as a NOTE: log only, not the narrative);
+  // "Critical" puts "CRITICAL:" in front. Only one of those two can be ticked.
+  // "Time" lets an entry carry its own time: the text starts with  T1804  (today, 18:04)  or  D07162026T1804
+  // (July 16 2026, 18:04). It goes after "CRITICAL:" and is not available for notes. The API refuses times in the
+  // future or before the incident's own time (to the minute), so those are caught here with a clear message.
+  const TIME_TOKEN = /^(?:T(\d{2})(\d{2})|D(\d{2})(\d{2})(\d{4})T(\d{2})(\d{2}))(?=\s|$)\s*/i;
+  const minute = (ms) => Math.floor(ms / 60000);
+  function checkNarrativeTime(m) {                    // m: the TIME_TOKEN match -> an error text, or "" when fine
+    let y, mo, d, hh, mm;
+    if (m[1] != null) { const n = new Date(); y = n.getFullYear(); mo = n.getMonth() + 1; d = n.getDate(); hh = +m[1]; mm = +m[2]; }
+    else { mo = +m[3]; d = +m[4]; y = +m[5]; hh = +m[6]; mm = +m[7]; }
+    const t = new Date(y, mo - 1, d, hh, mm);
+    if (hh > 23 || mm > 59 || t.getMonth() !== mo - 1 || t.getDate() !== d) return L("editor.narrTimeBad", { token: m[0].trim() });
+    if (minute(t.getTime()) > minute(Date.now())) return L("editor.narrTimeFuture");
+    if (cur.time && minute(t.getTime()) < minute(cur.time * 1000)) return L("editor.narrTimeBeforeStart", { time: fullTime(cur.time) });
+    return "";
+  }
+  async function sendNarrative() {
+    let text = narrInput.value.trim();
+    if (!text) return;
+    const m = text.match(TIME_TOKEN);
+    let stamp = "";
+    if (m) {
+      if (noteBox.checked) { toast(L("editor.narrTimeNote"), "error"); return; }
+      const rest = text.slice(m[0].length).trim();
+      if (!rest) { toast(L("editor.narrTimeNoText"), "error"); return; }
+      const err = checkNarrativeTime(m);
+      if (err) { toast(err, "error"); return; }
+      stamp = m[0].trim().toUpperCase() + " ";
+      text = rest;
+    }
+    const prefix = noteBox.checked ? "NOTE:" : critBox.checked ? "CRITICAL:" : "";
+    const lock = (on) => { narrInput.disabled = noteBox.disabled = critBox.disabled = timeBox.disabled = on; if (!on) timeBox.disabled = noteBox.checked; };
+    lock(true);
+    const ok = await send({ narrative: prefix + stamp + text }, L(noteBox.checked ? "editor.noteAdded" : critBox.checked ? "editor.criticalAdded" : "editor.narrativeAdded"));
+    if (ok) { narrInput.value = ""; noteBox.checked = critBox.checked = timeBox.checked = false; }
+    lock(false);
+    narrInput.focus();
+  }
   const narrInput = el("input", {
     class: "text", type: "text", placeholder: L("editor.narrativePlaceholder"),
-    onkeydown: async (e) => {
-      if (e.key !== "Enter") return;
-      e.preventDefault();
-      const text = narrInput.value.trim();
-      if (!text) return;
-      narrInput.disabled = true;
-      const ok = await send({ narrative: text }, L("editor.narrativeAdded"));
-      narrInput.disabled = false;
-      if (ok) narrInput.value = "";
-      narrInput.focus();
-    },
+    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); sendNarrative(); } },
+    oninput: () => { timeBox.checked = TIME_TOKEN.test(narrInput.value); },       // the box follows what is typed
   });
+  const noteBox = el("input", { type: "checkbox", id: "narrNote", onchange: () => {
+    if (noteBox.checked) { critBox.checked = false; timeBox.checked = false; narrInput.value = narrInput.value.replace(TIME_TOKEN, ""); }   // notes can't have a time
+    timeBox.disabled = noteBox.checked;
+  } });
+  const critBox = el("input", { type: "checkbox", id: "narrCrit", onchange: () => { if (critBox.checked) noteBox.checked = false; timeBox.disabled = false; } });
+  const timeBox = el("input", { type: "checkbox", id: "narrTime", onchange: () => {
+    if (timeBox.checked) {
+      if (!TIME_TOKEN.test(narrInput.value)) {                                    // start the entry with the current time, ready to edit
+        const n = new Date();
+        narrInput.value = `T${String(n.getHours()).padStart(2, "0")}${String(n.getMinutes()).padStart(2, "0")} ` + narrInput.value;
+      }
+      narrInput.focus();
+      narrInput.setSelectionRange(1, 5);
+    } else {
+      narrInput.value = narrInput.value.replace(TIME_TOKEN, "");
+    }
+  } });
+  const narrFlags = el("div", { class: "narr-flags" },
+    el("label", { class: "narr-flag note", title: L("editor.noteTitle") }, noteBox, L("editor.noteBtn")),
+    el("label", { class: "narr-flag crit", title: L("editor.criticalTitle") }, critBox, L("editor.criticalBtn")),
+    el("label", { class: "narr-flag time", title: L("editor.timeTitle") }, timeBox, L("editor.timeBtn")));
   const narrTable = el("div", {});
   const narrTools = el("span", {});
   repaintNarrative = () => {
-    const list = (cur.log || []).filter((l) => l.type === "NARRATIVE");
+    const list = (cur.log || []).filter((l) => NARRATIVE_TYPES.includes(l.type));
     narrTools.innerHTML = Tables.tools("narrative");
     narrTable.innerHTML = Tables.entryTable("narrative", list, { empty: L("editor.noNarrative") });
   };
@@ -1676,7 +1752,7 @@ function buildEditPage(inc) {
 
     group(L("editor.groupDetails"),
       frow(L("editor.type"), typeCombo.el),
-      frow(L("editor.status"), el("div", { class: "inline" }, statusBox, closeBtn), L("editor.statusHint")),
+      frow(L("editor.status"), el("div", { class: "inline" }, statusBox, closeBtn, closeWarn), L("editor.statusHint")),
       frow(L("editor.publishedLabel"), el("label", { class: "check" }, pub, L("editor.publishedLabel"))),
       frow(L("editor.timestamp"), el("div", { class: "inline" }, tsInput, tsNow))),
 
@@ -1690,7 +1766,7 @@ function buildEditPage(inc) {
 
     el("div", { class: "group flush" },
       el("h3", { class: "group-title" }, el("span", {}, L("editor.narrativeTitle")), narrTools),
-      el("div", { class: "narr-add" }, narrInput),
+      el("div", { class: "narr-add" }, narrInput, narrFlags),
       narrTable));
 
   $("view").replaceChildren(page);
@@ -1715,11 +1791,12 @@ async function refresh() {
   busy = true;
   try {
     if (!cfg.loaded) await loadConfig();
-    // the unit list is only fetched while the Unit Editor is open
-    const wantUnits = route().name === "units";
-    const [inc, un] = await Promise.all([request("/api/incidents"), wantUnits ? request("/api/units") : null]);
-    incidents = inc;
-    if (un) setUnits(un);
+    // The unit list is big, so it loads in the background (see fetchUnits) and never holds the page up:
+    // it is fetched once at start, kept fresh every refresh while the Unit Editor is open, and every
+    // few minutes otherwise so the tab is ready the moment you open it.
+    const unitsAge = Date.now() - unitsFetchedAt;
+    if (route().name === "units" ? unitsAge > REFRESH_MS / 2 : unitsAge > 5 * 60 * 1000) fetchUnits();
+    incidents = await request("/api/incidents");
     loadedOnce = true;
     ensureUsers(incidents);
 
@@ -1738,7 +1815,6 @@ async function refresh() {
   } finally {
     busy = false;
   }
-  if (token && route().name === "units" && !unitsLoaded) setTimeout(refresh, 0);   // opened while a refresh was running
 }
 
 // Coming back to the list (‹ Incidents or the browser's back button) returns you to where you were.
@@ -1756,5 +1832,16 @@ $("tab-incidents").addEventListener("click", () => { location.hash = "list"; });
 $("tab-units").addEventListener("click", () => { location.hash = "units"; });
 
 showView();
+fetchUnits();          // starts straight away, alongside the config and incident requests
 refresh();
 setInterval(refresh, REFRESH_MS);
+
+
+// "Show closed incidents" in the list's toolbar (remembered in this browser)
+$("view").addEventListener("change", (e) => {
+  if (view !== "list" || !e.target.matches("[data-showclosed]")) return;
+  showClosed = e.target.checked;
+  try { localStorage.setItem("incdash.showClosed", showClosed ? "1" : "0"); } catch { /* storage blocked */ }
+  if (!showClosed && statusFilter !== "ALL" && !statusActive(statusFilter)) statusFilter = "ALL";
+  renderList();
+});

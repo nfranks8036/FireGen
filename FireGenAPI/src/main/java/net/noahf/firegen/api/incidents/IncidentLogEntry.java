@@ -34,15 +34,29 @@ public interface IncidentLogEntry extends Identifiable, Comparable<IncidentLogEn
         STATUS,
         UPDATE,
         UNIT,
+        CRITICAL,
         NARRATIVE,
         NOTE,
-        HIDDEN;
+        HIDDEN,
+        HIDDEN_CRITICAL;
 
         public boolean isUserInput() {
-            return switch (this) {
-                case NARRATIVE, NOTE -> true;
-                default -> false;
-            };
+            return shouldShowNarrative() || this == NOTE;
+        }
+
+        public boolean shouldShowNarrative() {
+            return this == NARRATIVE || this == CRITICAL;
+        }
+
+        public EntryType oppositeNarrative() {
+            if (!shouldShowNarrative()) return this;
+
+            if (this == NARRATIVE) return HIDDEN;
+            else if (this == HIDDEN ) return NARRATIVE;
+            else if (this == CRITICAL) return HIDDEN_CRITICAL;
+            else if (this == HIDDEN_CRITICAL) return CRITICAL;
+
+            return this;
         }
 
 //        private static final int MAX_LENGTH = Arrays.stream(EntryType.values())

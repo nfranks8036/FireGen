@@ -57,7 +57,7 @@ public class IncidentMessagingService implements StringSelectors {
         List<String> response = new LinkedList<>();
         List<IncidentLogEntry> log = new ArrayList<>();
         for (IncidentLogEntry entry : incident.getLog()) {
-            if (!asAdmin && entry.getType() != IncidentLogEntry.EntryType.NARRATIVE) {
+            if (!asAdmin && !entry.getType().shouldShowNarrative()) {
                 continue;
             }
             log.add(entry);

@@ -10,6 +10,7 @@ const cfg = {
   unitsByLong: {},        // from config units.json: long name -> unit config
   statusShort: {},        // assignment status name -> abbreviation (ENROUTE -> ENR)
   opStatuses: [],         // operational status names, in config order
+  statusActive: {},   // incident status -> active? (config incident_status)
   incidentStatuses: ["PENDING", "ACTIVE", "STALE", "CLOSED"], // order from incident_status.json
   removedNames: new Set(["REMOVED"]),   // assignment statuses with purpose UNIT_REMOVED (from the config)
   clearNames: new Set(["CLEAR"]),       // ... with purpose UNIT_CLEAR
@@ -75,7 +76,8 @@ function normalizeConfigs(resp) {
 
 async function loadConfig() {
   const all = normalizeConfigs(await api("/api/structure/configs?file=all"));
-  const get = (name) => all[`${CONFIG_PREFIX}/${name}`];
+  // config names are listed without ".json" (older servers: with); either spelling is accepted here
+  const get = (name) => all[`${CONFIG_PREFIX}/${name.replace(/\.json$/, "")}`] ?? all[`${CONFIG_PREFIX}/${name.replace(/\.json$/, "")}.json`];
 
   (get("units.json") || []).forEach((u) => { cfg.unitsByLong[u.long] = u; });
   (get("assignment_statuses.json") || []).forEach((s) => {
@@ -89,8 +91,11 @@ async function loadConfig() {
     .map((s) => s.name);
 
   // incident_status.json sits at the top level of the config (no MontCo/ prefix): the order used to sort incidents
-  const incOrder = all["incident_status.json"];
-  if (Array.isArray(incOrder) && incOrder.length) cfg.incidentStatuses = incOrder.map((s) => (typeof s === "string" ? s : s.name));
+  const incOrder = all["incident_status"] ?? all["incident_status.json"];
+  if (Array.isArray(incOrder) && incOrder.length) {
+    cfg.incidentStatuses = incOrder.map((s) => (typeof s === "string" ? s : s.name));
+    incOrder.forEach((s) => { if (s && typeof s === "object" && "active" in s) cfg.statusActive[s.name] = !!s.active; });
+  }
 
   (get("venues.json") || []).forEach((v) => { cfg.venueDisplay[v.name] = v.display || ""; });
 
@@ -217,11 +222,11 @@ function styleAttr(style) {
 
 // Incident units look like {unit: <id>, short, channel, assignments}
 function unitShort(u) {
-  return u.short || unitsById[u.unit]?.short || cfg.unitsByLong[u.title]?.short || u.title || String(u.unit ?? "");
+  return uName(u.short || unitsById[u.unit]?.short || cfg.unitsByLong[u.title]?.short || u.title || String(u.unit ?? ""));
 }
 
 function unitLong(u) {
-  return unitsById[u.unit]?.long || u.long || u.title || "";
+  return uLong(unitsById[u.unit]?.long || u.long || u.title || "");
 }
 
 function latestAssignment(u) {
@@ -263,7 +268,9 @@ const logTag = (type) => `<span class="tag" style="--tc:${typeColor(type)}">${es
 
 // Entry text sometimes starts with a "<HH:MM>" stamp; remove it only when it matches exactly.
 function entryText(l) {
-  return String(l.text ?? "").replace(/^<\d{2}:\d{2}>\s*/, "");
+  let t = String(l.text ?? "").replace(/^<\d{2}:\d{2}>\s*/, "");
+  if (/Incident Type|New Incident/i.test(t)) t = t.replace(/(^|[\s:>])pub-(?=\S)/gi, "$1");   // hidden "pub-" type prefix
+  return NARRATIVE_TYPES.includes(l.type) ? caseText("narrative", t) : t;
 }
 
 function ago(unixSec) {
@@ -283,12 +290,6 @@ function fullTime(sec) {
 
 // The "format" string starts with the common name when one is set; split them apart.
 // Incidents without a location come through as a blank string.
-function splitLocation(loc = {}) {
-  const common = (loc.commonName || "").trim();
-  let address = (loc.format || "").trim();
-  if (common && address.startsWith(common + ", ")) address = address.slice(common.length + 2);
-  return { address, common };
-}
 
 // An incident's location as up to two lines:  common name / "address, place".
 // "format" is the whole text ("Common, address, Place"); the common name and the venue's place are
@@ -305,11 +306,15 @@ function locationLines(loc = {}) {
     if (rest === place) rest = "";
     else if (rest.endsWith(", " + place)) rest = rest.slice(0, rest.length - place.length - 2).trim();
   }
-  return [common, [rest, place].filter(Boolean).join(", ")].filter(Boolean);   // common name / "address, place"
+  // each part gets its own case from config.json "textCase"
+  return [caseText("commonName", common), [caseText("address", rest), caseText("venue", place)].filter(Boolean).join(", ")].filter(Boolean);   // common name / "address, place"
 }
 
-function field(label, value) {
-  return `<div class="field"><span class="label">${esc(label)}</span><span class="value">${value}</span></div>`;
+// What the list's Location column shows: the address, or the cross-streets when no location is set.
+const listAddress = (i) => splitLocation(i.location).address || caseText("crossStreets", crossText(i));
+
+function field(label, value, xp = "") {
+  return `<div class="field"${xp ? ` data-xp="${xp}"` : ""}><span class="label">${esc(label)}</span><span class="value">${value}</span></div>`;
 }
 
 // Which incident is this unit attached to? (looks through the active incidents first)
@@ -400,7 +405,12 @@ function render() {
 
 // ---- Incidents tab -----------------------------------------------------
 
-const STATUSES = ["PENDING", "ACTIVE", "STALE", "CLOSED"];
+// Which incident statuses count as "active" (config incident_status: [{name, active}]). The lists hide the others
+// unless "Show closed" is ticked. A status the config doesn't describe counts as active, except CLOSED.
+const statusActive = (s) => cfg.statusActive[s] ?? s !== "CLOSED";
+let showClosed = false;
+try { showClosed = localStorage.getItem("incdash.showClosed") === "1"; } catch { /* storage blocked */ }
+const listIncidents = () => incidents.filter((i) => showClosed || statusActive(i.status));
 const CATEGORY_ICON = { FIRE: "🔥", EMS: "🚑", POLICE: "🚓", OTHER: "📋" };
 
 function category(i) {
@@ -418,9 +428,11 @@ function statusPill(s) {
 // Same bar as the Units tab: status chips (click to filter, click again to clear), search, count.
 function incidentToolbar(shownCount) {
   const counts = {};
+  const STATUSES = cfg.incidentStatuses;
+  const vis = listIncidents();
   STATUSES.forEach((s) => { counts[s] = 0; });
-  incidents.forEach((i) => { if (i.status in counts) counts[i.status]++; });
-  const unitsOut = incidents.reduce((n, i) => n + (i.units || []).filter((u) => !isRemoved(u)).length, 0);
+  vis.forEach((i) => { if (i.status in counts) counts[i.status]++; });
+  const unitsOut = vis.reduce((n, i) => n + (i.units || []).filter((u) => !isRemoved(u)).length, 0);
 
   const chip = (key, label, n) => `
     <button class="mini ${key} ${statusFilter === key ? "on" : ""}" data-status="${key}">
@@ -429,18 +441,19 @@ function incidentToolbar(shownCount) {
 
   return `
     <div class="toolbar">
-      ${chip("ALL", L("common.total"), incidents.length)}
-      ${STATUSES.filter((s) => s !== "CLOSED" || counts.CLOSED).map((s) => chip(s, LX("incidentStatus", s), counts[s])).join("")}
+      ${chip("ALL", L("common.total"), vis.length)}
+      ${STATUSES.filter((s) => counts[s] || statusActive(s)).map((s) => chip(s, LX("incidentStatus", s), counts[s])).join("")}
       <span class="mini static UNITS"><span class="dot"></span><span class="n">${unitsOut}</span>${LH("incidents.unitsOut")}</span>
       ${Tables.tools("incidents")}
       <input id="incSearch" class="search" type="search" placeholder="${LH("incidents.searchPlaceholder")}" value="${esc(incSearch)}" autocomplete="off">
-      <span class="gray">${LH("common.countOf", { shown: shownCount, total: incidents.length })}</span>
+      <label class="mini static toggle"><input type="checkbox" data-showclosed${showClosed ? " checked" : ""}> ${LH("incidents.showClosed")}</label>
+      <span class="gray">${LH("common.countOf", { shown: shownCount, total: vis.length })}</span>
     </div>`;
 }
 
 const unitChips = (i) => (i.units || []).filter((u) => !isRemoved(u)).map((u) => {
   const a = latestAssignment(u);
-  return `<span class="chip" style="${styleAttr(a?.style)}" title="${esc(unitLong(u))}${a ? " – " + esc(a.status) : ""}"><b>${esc(unitShort(u))}</b>${a ? `<span class="st">${esc(statusAbbr(a.status))}</span>` : ""}</span>`;
+  return `<span class="chip" style="${styleAttr(a?.style)}" title="${esc(unitLong(u))}${a ? " – " + esc(aStat(a.status)) : ""}"><b>${esc(unitShort(u))}</b>${a ? `<span class="st">${esc(aStat(statusAbbr(a.status)))}</span>` : ""}</span>`;
 }).join("");
 
 const latestLog = (i, type) => [...(i.log || [])].filter((l) => !type || l.type === type).sort((a, b) => b.time - a.time)[0];
@@ -453,18 +466,18 @@ Tables.define("incidents", [
   { id: "type", label: L("columns.incidents.type"), width: 22, min: 200, cell: (i) => `<td>
       <div class="typecell">
         <span class="icon">${CATEGORY_ICON[category(i)]}</span>
-        <div><div class="tname">${esc(i.type?.name)}</div><div class="sub">${esc(ago(i.time))} · #${esc(i.id)}</div></div>
+        <div><div class="tname">${esc(typeText(i))}</div><div class="sub">${esc(ago(i.time))} · #${esc(incNumber(i))}</div></div>
       </div>
     </td>` },
-  { id: "location", label: L("columns.incidents.location"), width: 24, min: 170, cell: (i) => { const { address } = splitLocation(i.location); return `<td>${address ? esc(address) : dash}</td>`; } },
+  { id: "location", label: L("columns.incidents.location"), width: 24, min: 170, cell: (i) => { const a = listAddress(i); return `<td>${a ? esc(a) : dash}</td>`; } },
   { id: "common", label: L("columns.incidents.common"), width: 20, min: 140, cell: (i) => `<td>${esc(splitLocation(i.location).common)}</td>` },
   { id: "units", label: L("columns.incidents.units"), width: 23, min: 180, cell: (i) => `<td><div class="chips">${unitChips(i)}</div></td>` },
   // ---- extra fields (hidden until turned on)
-  { id: "number", label: L("columns.incidents.number"), width: 9, min: 100, show: false, cell: (i) => `<td class="mono">#${esc(i.id)}</td>` },
+  { id: "number", label: L("columns.incidents.number"), width: 9, min: 100, show: false, cell: (i) => `<td class="mono">#${esc(incNumber(i))}</td>` },
   { id: "time", label: L("columns.incidents.time"), width: 14, min: 150, show: false, cell: (i) => `<td class="mono">${esc(fullTime(i.time))}</td>` },
   { id: "age", label: L("columns.incidents.age"), width: 8, min: 90, show: false, cell: (i) => `<td>${esc(ago(i.time))}</td>` },
   { id: "category", label: L("columns.incidents.category"), width: 9, min: 100, show: false, cell: (i) => `<td>${esc(CATEGORY_ICON[category(i)])} ${esc(i.type?.tag ?? "")}</td>` },
-  { id: "venue", label: L("columns.incidents.venue"), width: 14, min: 130, show: false, cell: (i) => `<td>${i.location?.venue ? esc(i.location.venue) : dash}</td>` },
+  { id: "venue", label: L("columns.incidents.venue"), width: 14, min: 130, show: false, cell: (i) => `<td>${i.location?.venue ? esc(caseText("venue", i.location.venue)) : dash}</td>` },
   { id: "loctype", label: L("columns.incidents.loctype"), width: 11, min: 120, show: false, cell: (i) => `<td>${i.location?.type ? esc(String(i.location.type).replace(/_/g, " ")) : dash}</td>` },
   { id: "unitcount", label: L("columns.incidents.unitcount"), width: 8, min: 90, show: false, cell: (i) => `<td>${(i.units || []).filter((u) => !isRemoved(u)).length}</td>` },
   { id: "published", label: L("columns.incidents.published"), width: 10, min: 110, show: false, cell: (i) => `<td>${esc(String(i.publishStatus ?? "").replace(/_/g, " "))}</td>` },
@@ -480,16 +493,16 @@ const incidentRowAttrs = (i) =>
 
 function incidentTable() {
   const q = incSearch.trim().toLowerCase();
-  const sorted = [...incidents]
+  const sorted = [...listIncidents()]
     .filter((i) => statusFilter === "ALL" || i.status === statusFilter)
     .filter((i) => {
       if (!q) return true;
-      const { address, common } = splitLocation(i.location);
-      return [i.type?.name, i.status, i.id, address, common, i.location?.venue, ...(i.units || []).filter((u) => !isRemoved(u)).map(unitShort)]
+      const { common } = splitLocation(i.location); const address = listAddress(i);
+      return [typeText(i), i.status, i.id, address, common, i.location?.venue, ...(i.units || []).filter((u) => !isRemoved(u)).map(unitShort)]
         .some((v) => String(v ?? "").toLowerCase().includes(q));
     });
 
-  const empty = !loadedOnce ? L("common.loading") : !incidents.length ? L("incidents.noActive") : L("incidents.noMatch");
+  const empty = !loadedOnce ? L("common.loading") : !listIncidents().length ? L("incidents.noActive") : L("incidents.noMatch");
 
   return incidentToolbar(sorted.length) + Tables.table("incidents", sorted, incidentRowAttrs, { empty });
 }
@@ -498,16 +511,16 @@ function incidentTable() {
 
 function unitStatusText(u) {
   const s = u.currentStatus || {};
-  return (s.status || "—") + (s.secondary ? " → " + s.secondary : "");
+  return oStat(s.status || "—") + (s.secondary ? " → " + s.secondary : "");
 }
 
 Tables.define("units", [
-  { id: "unit", label: L("columns.units.unit"), width: 9, min: 90, cell: (u) => `<td><b>${esc(u.short)}</b></td>` },
-  { id: "name", label: L("columns.units.name"), width: 25, min: 200, cell: (u) => `<td>${esc(u.long)}</td>` },
+  { id: "unit", label: L("columns.units.unit"), width: 9, min: 90, cell: (u) => `<td><b>${esc(uName(u.short))}</b></td>` },
+  { id: "name", label: L("columns.units.name"), width: 25, min: 200, cell: (u) => `<td>${esc(uLong(u.long))}</td>` },
   { id: "agency", label: L("columns.units.agency"), width: 11, min: 100, cell: (u) => `<td>${esc(cfg.agencyShort[u.parentAgency] || u.parentAgency)}</td>` },
   { id: "status", label: L("columns.units.status"), width: 22, min: 170, cell: (u) => `<td>${esc(unitStatusText(u))}</td>` },
   { id: "updated", label: L("columns.units.updated"), width: 21, min: 170, cell: (u) => `<td class="mono">${u.currentStatus?.lastUpdate ? esc(fullTime(u.currentStatus.lastUpdate)) : "—"}</td>` },
-  { id: "incident", label: L("columns.units.incident"), width: 12, min: 100, cell: (u) => { const iid = attachedIncidentId(u); return `<td>${iid ? `<a class="link" href="#incident=${esc(iid)}">#${esc(iid)}</a>` : "—"}</td>`; } },
+  { id: "incident", label: L("columns.units.incident"), width: 12, min: 100, cell: (u) => { const iid = attachedIncidentId(u); return `<td>${iid ? `<a class="link" href="#incident=${esc(iid)}">#${esc(incNumberById(iid, incidents))}</a>` : "—"}</td>`; } },
   // ---- extra fields (hidden until turned on)
   { id: "elapsed", label: L("columns.units.elapsed"), width: 9, min: 110, show: false, cell: (u) => `<td>${u.currentStatus?.lastUpdate ? esc(ago(u.currentStatus.lastUpdate)) : "—"}</td>` },
   { id: "secondary", label: L("columns.units.secondary"), width: 12, min: 110, show: false, cell: (u) => `<td>${u.currentStatus?.secondary ? esc(u.currentStatus.secondary) : dash}</td>` },
@@ -515,17 +528,17 @@ Tables.define("units", [
   { id: "utype", label: L("columns.units.utype"), width: 9, min: 90, show: false, cell: (u) => `<td>${esc(String(u.type ?? "").replace(/^\$/, "").replace(/_/g, " "))}</td>` },
   { id: "uid", label: L("columns.units.uid"), width: 9, min: 90, show: false, cell: (u) => `<td class="mono">${esc(u.id)}</td>` },
   // details of the incident the unit is on (shows — when the unit isn't on one)
-  { id: "itype", label: L("columns.units.itype"), width: 18, min: 160, show: false, cell: (u) => { const i = unitIncident(u); return `<td>${i?.type?.name ? esc(i.type.name) : "—"}</td>`; } },
+  { id: "itype", label: L("columns.units.itype"), width: 18, min: 160, show: false, cell: (u) => { const i = unitIncident(u); return `<td>${typeText(i) ? esc(typeText(i)) : "—"}</td>`; } },
   { id: "iloc", label: L("columns.units.iloc"), width: 22, min: 170, show: false, cell: (u) => { const a = incidentAddress(unitIncident(u)); return `<td>${a ? esc(a) : "—"}</td>`; } },
   { id: "icommon", label: L("columns.units.icommon"), width: 20, min: 150, show: false, cell: (u) => { const c = unitIncident(u) && splitLocation(unitIncident(u).location).common; return `<td>${c ? esc(c) : "—"}</td>`; } },
-  { id: "ivenue", label: L("columns.units.ivenue"), width: 14, min: 130, show: false, cell: (u) => { const v = unitIncident(u)?.location?.venue; return `<td>${v ? esc(v) : "—"}</td>`; } },
+  { id: "ivenue", label: L("columns.units.ivenue"), width: 14, min: 130, show: false, cell: (u) => { const v = unitIncident(u)?.location?.venue; return `<td>${v ? esc(caseText("venue", v)) : "—"}</td>`; } },
 ]);
 
 // Units list: newest status change first by default. Status sorts by how many units share that
 // status (fewest first); Agency sorts in the order of /api/agencies.
 // The active incident a unit is on (or null), and that incident's address text.
 const unitIncident = (u) => { const id = attachedIncidentId(u); return id == null ? null : incidents.find((i) => String(i.id) === id) || null; };
-const incidentAddress = (i) => (i ? splitLocation(i.location).address : "");
+const incidentAddress = (i) => (i ? listAddress(i) : "");
 const unitStatusName = (u) => u.currentStatus?.status || "UNKNOWN";
 const agencyKey = (u) => [cfg.agenciesByTitle[u.parentAgency]?.ordinal ?? 1e9, cfg.agencyShort[u.parentAgency] || u.parentAgency || ""];
 const lastUpdateOf = (u) => u.currentStatus?.lastUpdate ?? null;
@@ -546,7 +559,7 @@ Tables.addSort("units", {
     secondary: { sortKey: (u) => u.currentStatus?.secondary || null },
     utype: { sortKey: (u) => u.type || null },
     uid: { sortKey: (u) => Number(u.id) },
-    itype: { sortKey: (u) => unitIncident(u)?.type?.name || null },
+    itype: { sortKey: (u) => typeText(unitIncident(u)) || null },
     iloc: { sortKey: (u) => incidentAddress(unitIncident(u)) || null },
     icommon: { sortKey: (u) => { const i = unitIncident(u); return (i && splitLocation(i.location).common) || null; } },
     ivenue: { sortKey: (u) => unitIncident(u)?.location?.venue || null },
@@ -577,14 +590,14 @@ function unitsView() {
       </button>`;
   };
   const chips = chip("ALL", L("common.total"), unitsList.length, null)
-    + names.map((s) => chip(s, s, counts[s], unitsList.find((u) => u.currentStatus?.status === s))).join("");
+    + names.map((s) => chip(s, oStat(s), counts[s], unitsList.find((u) => u.currentStatus?.status === s))).join("");
 
   const q = unitSearch.trim().toLowerCase();
   const shown = unitsList.filter((u) => {
     if (unitStatusFilter !== "ALL" && (u.currentStatus?.status || "UNKNOWN") !== unitStatusFilter) return false;
     if (!q) return true;
     const inc = unitIncident(u);
-    return [u.short, u.long, u.parentAgency, cfg.agencyShort[u.parentAgency], unitStatusText(u), inc?.type?.name, incidentAddress(inc)]
+    return [u.short, u.long, u.parentAgency, cfg.agencyShort[u.parentAgency], unitStatusText(u), typeText(inc), incidentAddress(inc)]
       .some((v) => String(v ?? "").toLowerCase().includes(q));
   });
 
@@ -618,15 +631,15 @@ function unitPage(id) {
 
   const iid = attachedIncidentId(u);
   const inc = iid ? incidents.find((i) => String(i.id) === iid) : null;
-  const incAddress = inc ? splitLocation(inc.location).address : "";
+  const incAddress = inc ? listAddress(inc) : "";
   const incText = iid
-    ? `<a class="link" href="#incident=${esc(iid)}">#${esc(iid)}${inc ? ` · ${esc(inc.type?.name)}${incAddress ? " · " + esc(incAddress) : ""}` : ""}</a>`
+    ? `<a class="link" href="#incident=${esc(iid)}">#${esc(incNumberById(iid, incidents))}${inc ? ` · ${esc(typeText(inc))}${incAddress ? " · " + esc(incAddress) : ""}` : ""}</a>`
     : `<span class="gray">${LH("unit.none")}</span>`;
 
   // 1. Unit
   const g1 = `
     <div class="group">
-      <div class="big orange">${esc(u.long)}</div>
+      <div class="big orange">${esc(uLong(u.long))}</div>
       ${field(L("unit.agency"), esc(agency?.formatted || cfg.agencyShort[u.parentAgency] || u.parentAgency))}
     </div>`;
 
@@ -634,11 +647,11 @@ function unitPage(id) {
   const g2 = `
     <div class="group">
       <div class="big"><span class="statline${cssColor(s.style?.background, BG_COLORS) ? " filled" : ""}" style="${styleAttr(s.style)}">${esc(unitStatusText(u))}</span></div>
-      ${field(L("unit.shortName"), esc(u.short))}
+      ${field(L("unit.shortName"), esc(uName(u.short)))}
       ${field(L("unit.unitId"), esc(u.id))}
       ${field(L("unit.type"), esc(clean(u.type)))}
       ${u.number !== -999999 && u.number != null ? field(L("unit.number"), esc(u.number)) : ""}
-      ${field(L("unit.lastUpdated"), s.lastUpdate ? `${esc(fullTime(s.lastUpdate))} <span class="gray">(${esc(ago(s.lastUpdate))})</span>` : "—")}
+      ${field(L("unit.lastUpdated"), s.lastUpdate ? `${esc(fullTime(s.lastUpdate))} <span class="gray ago">(${esc(ago(s.lastUpdate))})</span>` : "—")}
       ${field(L("unit.currentIncident"), incText)}
     </div>`;
 
@@ -675,6 +688,7 @@ function incidentPage(id) {
     <div class="subhead">
       <button class="back" data-back="incidents">${LH("incident.back")}</button>
       <span class="gray">${LH("incident.heading", { id })}</span>
+      <button class="exportbtn" type="button" data-export="${esc(id)}">${LH("incident.export")}</button>
       ${editBtn}
     </div>`;
 
@@ -695,14 +709,14 @@ function timeOnly(sec) {
 
 // Units on one incident (the table on the incident page)
 const lastAssign = (u) => latestAssignment(u);
-const assignText = (u) => { const a = lastAssign(u); return a ? a.status + (a.secondary ? " → " + a.secondary : "") : "—"; };
+const assignText = (u) => { const a = lastAssign(u); return a ? aStat(a.status) + (a.secondary ? " → " + a.secondary : "") : "—"; };
 const incUnitRowAttrs = (u) => { const a = lastAssign(u); return `class="styled ${cfg.removedNames.has(a?.status) ? "removed" : ""}" style="${styleAttr(a?.style)}"`; };
 
 Tables.define("incidentUnits", [
   { id: "unit", label: L("columns.incidentUnits.unit"), width: 12, min: 90, cell: (u) => { const short = esc(unitShort(u)); return `<td><b>${unitsById[u.unit] ? `<a class="link" href="#unit=${esc(u.unit)}">${short}</a>` : short}</b></td>`; } },
   { id: "name", label: L("columns.incidentUnits.name"), width: 30, min: 180, cell: (u) => `<td>${esc(unitLong(u))}</td>` },
   { id: "status", label: L("columns.incidentUnits.status"), width: 28, min: 160, cell: (u) => `<td>${esc(assignText(u))}</td>` },
-  { id: "updated", label: L("columns.incidentUnits.updated"), width: 30, min: 200, cell: (u) => { const a = lastAssign(u); return `<td class="mono">${a ? `${esc(fullTime(a.timestamp))} <span class="gray">(${esc(ago(a.timestamp))})</span>` : "—"}</td>`; } },
+  { id: "updated", label: L("columns.incidentUnits.updated"), width: 30, min: 200, cell: (u) => { const a = lastAssign(u); return `<td class="mono">${a ? `${esc(fullTime(a.timestamp))} <span class="gray ago">(${esc(ago(a.timestamp))})</span>` : "—"}</td>`; } },
   // ---- extra fields (hidden until turned on)
   { id: "agency", label: L("columns.incidentUnits.agency"), width: 12, min: 100, show: false, cell: (u) => { const x = unitsById[u.unit]; return `<td>${x ? esc(cfg.agencyShort[x.parentAgency] || x.parentAgency) : "—"}</td>`; } },
   { id: "channel", label: L("columns.incidentUnits.channel"), width: 12, min: 110, show: false, cell: (u) => `<td>${esc(u.channel ?? "—")}</td>` },
@@ -735,19 +749,19 @@ function detailsTab(i) {
   const g1 = `
     <div class="group">
       ${lines.length
-        ? `<div class="big orange">${lines.map((t) => `<div>${esc(t)}</div>`).join("")}</div>`
-        : `<div class="big orange"><span class="gray">${LH("incident.noLocation")}</span></div>`}
-      ${loc.venue ? field(L("incident.venue"), esc(loc.venue)) : ""}
-      ${cross.length ? field(L("incident.crossStreets"), esc(cross.join(" & "))) : ""}
+        ? `<div class="big orange" data-xp="location">${lines.map((t) => `<div>${esc(t)}</div>`).join("")}</div>`
+        : `<div class="big orange" data-xp="location"><span class="gray">${LH("incident.noLocation")}</span></div>`}
+      ${loc.venue ? field(L("incident.venue"), esc(caseText("venue", loc.venue)), "location") : ""}
+      ${cross.length ? field(L("incident.crossStreets"), esc(caseText("crossStreets", cross.join(" & "))), "cross") : ""}
     </div>`;
 
   // 2. Incident type
   const g2 = `
     <div class="group">
-      <div class="big">${esc(i.type?.name)}</div>
-      ${field(L("incident.number"), esc(i.id))}
+      <div class="big">${esc(typeText(i))}</div>
+      ${field(L("incident.number"), esc(incNumber(i)), "number")}
       ${field(L("incident.status"), statusPill(i.status))}
-      ${field(L("incident.timestamp"), `${esc(fullTime(i.time))} <span class="gray">(${esc(ago(i.time))})</span>`)}
+      ${field(L("incident.timestamp"), `${esc(fullTime(i.time))} <span class="gray ago">(${esc(ago(i.time))})</span>`)}
       ${field(L("incident.contributorCount"), String((i.contributors || []).length))}
       ${field(L("incident.published"), esc(i.publishStatus))}
     </div>`;
@@ -755,14 +769,14 @@ function detailsTab(i) {
   // 3. Narrative
   const narrative = (i.log || []).filter((l) => l.type === "NARRATIVE");
   const g3 = `
-    <div class="group flush">
+    <div class="group flush" data-xp="narrative">
       <h3 class="group-title"><span>${LH("incident.narrativeTitle")}</span>${Tables.tools("narrative")}</h3>
       ${Tables.entryTable("narrative", narrative, { empty: L("incident.noNarrative") })}
     </div>`;
 
   // 4. Units (rows take the color of their status style)
   const g4 = `
-    <div class="group flush">
+    <div class="group flush" data-xp="units">
       <h3 class="group-title"><span>${LH("incident.unitsTitle")}</span>${Tables.tools("incidentUnits")}</h3>
       ${Tables.table("incidentUnits", i.units || [], incUnitRowAttrs, { empty: L("incident.noUnits") })}
     </div>`;
@@ -869,6 +883,9 @@ $("view").addEventListener("click", (e) => {
     return;
   }
 
+  const ex = e.target.closest("[data-export]");
+  if (ex) { e.stopPropagation(); openExportMenu(ex); return; }
+
   const back = e.target.closest("[data-back]");
   if (back) { location.hash = back.dataset.back; return; }
 
@@ -926,3 +943,181 @@ window.addEventListener("hashchange", () => {
 render();
 refresh();
 setInterval(refresh, REFRESH_MS);
+
+
+// ---- Export an incident page: PNG / JPG picture, or a link to share ---------------------------
+// The picture is drawn without any library: the page's content is copied with its computed styles written
+// in, wrapped in an SVG <foreignObject>, and painted onto a canvas. (Web fonts that aren't installed on the
+// viewing computer fall back to a similar one.)
+let exportMenu = null;
+function closeExportMenu() {
+  if (!exportMenu) return;
+  exportMenu.remove();
+  exportMenu = null;
+  document.removeEventListener("mousedown", onExportOutside, true);
+  document.removeEventListener("keydown", onExportKey, true);
+}
+const onExportOutside = (e) => { if (exportMenu && !exportMenu.contains(e.target) && !e.target.closest("[data-export]")) closeExportMenu(); };
+const onExportKey = (e) => { if (e.key === "Escape") closeExportMenu(); };
+
+function exportNote(msg, bad) {
+  const n = document.createElement("div");
+  n.className = "export-toast" + (bad ? " bad" : "");
+  n.textContent = msg;
+  document.body.append(n);
+  setTimeout(() => n.remove(), bad ? 6000 : 2500);
+}
+
+// What goes into the picture. Remembered in this browser.
+const EXPORT_OPTS_KEY = "incdash.exportOpts";
+const EXPORT_PARTS = [["location", "incident.exportShowLocation"], ["cross", "incident.exportShowCross"], ["number", "incident.exportShowNumber"], ["narrative", "incident.exportShowNarrative"], ["units", "incident.exportShowUnits"], ["users", "incident.exportShowUsers"]];
+const exportOpts = (() => {
+  const o = Object.fromEntries(EXPORT_PARTS.map(([k]) => [k, true]));
+  try { Object.assign(o, JSON.parse(localStorage.getItem(EXPORT_OPTS_KEY) || "{}")); } catch { /* storage blocked / bad value: all on */ }
+  return o;
+})();
+const saveExportOpts = () => { try { localStorage.setItem(EXPORT_OPTS_KEY, JSON.stringify(exportOpts)); } catch { /* ignore */ } };
+
+function openExportMenu(btn) {
+  const was = !!exportMenu;
+  closeExportMenu();
+  if (was) return;
+  const id = btn.dataset.export;
+  const mk = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
+  const action = (text, fn) => { const b = mk("button", "", text); b.type = "button"; b.onclick = () => { closeExportMenu(); fn(); }; return b; };
+  const check = ([key, langKey]) => {
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = !!exportOpts[key];
+    box.onchange = () => { exportOpts[key] = box.checked; saveExportOpts(); };
+    return mk("label", "export-opt", box, " " + L(langKey));
+  };
+  exportMenu = mk("div", "export-menu",
+    mk("div", "export-sec", L("incident.exportImageTitle")),
+    ...EXPORT_PARTS.map(check),
+    mk("div", "export-row", action(L("incident.exportPng"), () => exportImage(id, "png")), action(L("incident.exportJpg"), () => exportImage(id, "jpg"))),
+    mk("div", "export-sep"),
+    mk("div", "export-sec", L("incident.exportShareTitle")),
+    action(L("incident.exportLink"), () => copyLink()));
+  document.body.append(exportMenu);
+  const r = btn.getBoundingClientRect();
+  exportMenu.style.top = r.bottom + window.scrollY + 4 + "px";
+  exportMenu.style.left = Math.max(8, r.right + window.scrollX - exportMenu.offsetWidth) + "px";
+  document.addEventListener("mousedown", onExportOutside, true);
+  document.addEventListener("keydown", onExportKey, true);
+}
+
+async function copyLink() {
+  const url = location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    exportNote(L("incident.exportLinkCopied"));
+  } catch {
+    window.prompt(L("incident.exportLinkPrompt"), url);       // clipboard blocked (e.g. plain http): let them copy by hand
+  }
+}
+
+// copies `src` with every computed style written into the copy, so it looks the same outside the page
+const SKIP_EXPORT_PROPS = new Set(["height", "block-size", "min-height", "min-block-size", "max-height", "max-block-size"]);
+function inlineStyles(src, dst) {
+  const cs = getComputedStyle(src);
+  let css = "";
+  for (let k = 0; k < cs.length; k++) {
+    if (SKIP_EXPORT_PROPS.has(cs[k])) continue;          // heights are left to flow, so parts that were switched off close up
+    css += `${cs[k]}:${cs.getPropertyValue(cs[k])};`;
+  }
+  dst.setAttribute("style", css);
+  for (let c = 0; c < src.children.length; c++) inlineStyles(src.children[c], dst.children[c]);
+}
+
+async function exportImage(id, kind) {
+  const page = document.querySelector("#view .page");
+  if (!page) return;
+  exportNote(L("incident.exportWorking"));
+  try {
+    const i = incidents.find((x) => String(x.id) === String(id));
+    const width = Math.ceil(page.getBoundingClientRect().width);
+    const clone = page.cloneNode(true);
+    inlineStyles(page, clone);
+    clone.querySelectorAll(".subhead, .subtabs, .tbl-tools, .export-menu").forEach((n) => n.remove());   // buttons make no sense in a picture
+    // the parts the person switched off in the Export menu
+    const drop = (key) => clone.querySelectorAll(`[data-xp="${key}"]`).forEach((n) => n.remove());
+    ["location", "cross", "number", "narrative", "units"].forEach((k) => { if (!exportOpts[k]) drop(k); });
+    // relative times ("12m ago") are only right at the moment you look, so they never go into a picture
+    clone.querySelectorAll(".ago").forEach((n) => n.remove());
+    clone.querySelectorAll('th[data-col="elapsed"], th[data-col="age"]').forEach((th) => {
+      const t = th.closest("table"), idx = [...th.parentNode.children].indexOf(th);
+      t.querySelectorAll("tr").forEach((tr) => tr.children[idx]?.remove());
+    });
+    if (!exportOpts.users) {
+      clone.querySelectorAll("table").forEach((t) => {
+        t.querySelectorAll('th[data-col="user"], th[data-col="by"]').forEach((th) => {
+          const idx = [...th.parentNode.children].indexOf(th);
+          t.querySelectorAll("tr").forEach((tr) => tr.children[idx]?.remove());
+        });
+      });
+    }
+    clone.querySelectorAll("table").forEach((t) => { t.style.width = "100%"; t.style.minWidth = "0"; });   // fill the card even if a column was dropped
+    clone.querySelectorAll(".group").forEach((g) => { if (!g.children.length) g.remove(); });
+    // a title line so the picture says what it is
+    const title = document.createElement("div");
+    title.setAttribute("style", "font-weight:700;font-size:18px;margin:0 0 12px;");
+    title.textContent = (exportOpts.number ? `${L("incident.exportTitle", { id: i ? incNumber(i) : id })} · ` : "") + new Date().toLocaleString();
+    clone.prepend(title);
+    clone.style.width = width + "px";
+    clone.style.boxSizing = "border-box";
+    clone.style.margin = "0";
+    // a padded frame around it, so nothing touches the picture's edge
+    const PAD = 20;
+    const frame = document.createElement("div");
+    frame.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+    frame.setAttribute("style", `padding:${PAD}px;box-sizing:content-box;width:${width}px;`);
+    frame.append(clone);
+
+    // measure it where it will be laid out (content can run past the nominal width, so take what it really needs)
+    const probe = document.createElement("div");
+    probe.setAttribute("style", "position:fixed;left:-99999px;top:0;");
+    probe.append(frame.cloneNode(true));
+    document.body.append(probe);
+    const imgW = Math.ceil(Math.max(width + PAD * 2, probe.scrollWidth));
+    const imgH = Math.ceil(Math.max(probe.getBoundingClientRect().height, probe.scrollHeight)) + 2;
+    probe.remove();
+
+    const bg = getComputedStyle(document.body).backgroundColor;
+    const body = new XMLSerializer().serializeToString(frame);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${imgW}" height="${imgH}"><foreignObject x="0" y="0" width="100%" height="100%">${body}</foreignObject></svg>`;
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("render")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+
+    const scale = 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = imgW * scale;
+    canvas.height = imgH * scale;
+    const g = canvas.getContext("2d");
+    g.fillStyle = bg && bg !== "rgba(0, 0, 0, 0)" ? bg : "#fff";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.scale(scale, scale);
+    g.drawImage(img, 0, 0);
+    const mime = kind === "jpg" ? "image/jpeg" : "image/png";
+    const blob = await new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("canvas"))), mime, 0.92));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `incident${exportOpts.number ? "-" + (i ? incNumber(i) : id) : ""}.${kind}`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  } catch (ex) {
+    exportNote(L("incident.exportFailed", { error: ex.message }), true);
+  }
+}
+
+
+// "Show closed incidents" in the list's toolbar (remembered in this browser)
+$("view").addEventListener("change", (e) => {
+  if (!e.target.matches("[data-showclosed]")) return;
+  showClosed = e.target.checked;
+  try { localStorage.setItem("incdash.showClosed", showClosed ? "1" : "0"); } catch { /* storage blocked */ }
+  if (!showClosed && statusFilter !== "ALL" && !statusActive(statusFilter)) statusFilter = "ALL";
+  render();
+});

@@ -8,7 +8,6 @@
   ],
   "_apiBase": "Where your API lives. Leave empty (\"\") if the pages are served from the same host as the API. A missing http:// is added for you.",
   "apiBase": "127.0.0.1:8080",
-  "apiBase_": "https://incidents.scannrv.com",
   "_configPrefix": "Folder name used in config file paths, e.g. MontCo/units.json",
   "configPrefix": "MontCo",
   "_userNameField": "Which field of /api/users/<id> is shown as the username, e.g. \"name\" or \"login\".",
@@ -19,6 +18,19 @@
   "createPath": "/api/incidents/create",
   "_unitStatusSendAs": "Editor only: what PATCH /api/units gets in \"status\": \"short\" (AVL, ENR, DSP) or \"name\" (IN SERVICE, ENROUTE, DISPATCHED).",
   "unitStatusSendAs": "short",
+  "_textCase": "How user-typed text is shown: \"upper\" (ALL CAPS), \"original\" (exactly as entered) or \"lower\". Set it per kind: address (the location's own data), commonName, venue, crossStreets, narrative, incidentType, unitName (BFD1), unitLongName (BLACKSBURG FIRE 1), assignmentStatus (ENROUTE, CLEAR...), operationalStatus (AVAILABLE FOR CALLS...). Only changes how it is displayed, never what is stored.",
+  "textCase": {
+    "address": "original",
+    "commonName": "upper",
+    "venue": "original",
+    "crossStreets": "original",
+    "narrative": "original",
+    "incidentType": "original",
+    "unitName": "original",
+    "unitLongName": "original",
+    "assignmentStatus": "original",
+    "operationalStatus": "original"
+  },
   "_links": "Links between the two pages. Set showEditorLink to false to hide the 'Editor' link on the viewer.",
   "showEditorLink": true,
   "editorUrl": "editor.html",
@@ -28,6 +40,10 @@
     "STATUS": 5,
     "UPDATE": 40,
     "UNIT": 140,
-    "NARRATIVE": 210
+    "NARRATIVE": 210,
+    "NOTE": 72,
+    "CRITICAL": 0,
+    "HIDDEN": 249,
+    "HIDDEN_CRITICAL": 350
   }
 }

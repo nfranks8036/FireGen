@@ -71,7 +71,7 @@ async function moveFromOtherIncident(g, sendIt) {
   const where = (s) => {
     if (!s.incident) return L("unitEditor.anotherIncident", { unit: s.short });
     const inc = incidents.find((i) => String(i.id) === s.incident);
-    const what = inc ? ` (${[inc.type?.name, incidentAddress(inc)].filter(Boolean).join(" · ")})` : "";
+    const what = inc ? ` (${[typeText(inc), incidentAddress(inc)].filter(Boolean).join(" · ")})` : "";
     return L("unitEditor.onIncident", { unit: s.short, incident: s.incident }) + what;
   };
   const yes = await askConfirm({
@@ -116,9 +116,80 @@ let unitsLoaded = false;
 let unitSearch = "";
 let unitStatusFilter = "ALL";     // ALL | <operational status name>
 
+// ---- Selection and selectors ----------------------------------------------
+// Tick units to select them, or type a selector. A selector is terms separated by commas, and a unit must
+// match every term:   @BFD (units of that agency)   $ENROUTE (units with that status; names may contain spaces)
+//                     #2026-1234567 (units on that incident).   e.g.  @BFD,$ENROUTE
+const unitSelection = new Set();       // unit short names (ticked / "Select matches")
+const selectorExcluded = new Set();    // matches of the typed selector that were un-ticked again
+
+// The typed selector narrows the list to what it matches (plus anything already selected). Its matches count as
+// selected while it is typed, so you can set a status without pressing "Select matches". That button makes
+// them part of the selection for good and clears the field, which brings the whole list back.
+function selectorScope() {
+  const { units, error } = runSelector(unitSelector);
+  const active = !error && !!unitSelector.trim();
+  // ids pick out the exact rows (short names can repeat across agencies); shorts are what gets selected and sent
+  return { active, error, ids: new Set(active ? units.map((u) => u.id) : []), matches: new Set(active ? units.map((u) => u.short) : []) };
+}
+function effectiveSelection() {
+  const sel = new Set(unitSelection);
+  selectorScope().matches.forEach((sh) => { if (!selectorExcluded.has(sh)) sel.add(sh); });
+  return sel;
+}
+const isSelected = (short) => effectiveSelection().has(short);
+function clearSelectorState() { unitSelector = ""; selectorExcluded.clear(); }
+let unitSelector = "";
+let selNow = new Set();                // effective selection, refreshed at each redraw (used by the row templates)
+let lastTicked = null;                 // for shift+click ranges
+
+function unitStatusKeys(u) {           // everything a "$status" term may match for this unit (names and short codes)
+  const out = new Set();
+  const add = (n) => {
+    if (!n) return;
+    out.add(String(n).toLowerCase());
+    const sh = cfg.statusShort?.[n]; if (sh) out.add(String(sh).toLowerCase());
+    const nm = cfg.statusName?.[n]; if (nm) out.add(String(nm).toLowerCase());
+  };
+  add(u.currentStatus?.status);
+  const inc = unitIncident(u);
+  const iu = inc && (inc.units || []).find((x) => String(x.unit) === String(u.id) || x.short === u.short);
+  add(iu && latestAssignment(iu)?.status);
+  return out;
+}
+
+// -> { units, error }. Empty text selects nothing (and is not an error).
+function runSelector(text) {
+  const terms = String(text).split(",").map((t) => t.trim()).filter(Boolean);
+  if (!terms.length) return { units: [], error: "" };
+  const tests = [];
+  for (const t of terms) {
+    const v = t.slice(1).trim().toLowerCase();
+    if (!v) return { units: [], error: L("unitEditor.selEmptyTerm", { term: t }) };
+    if (t[0] === "@") tests.push((u) => (cfg.agencyShort[u.parentAgency] || "").toLowerCase() === v || String(u.parentAgency || "").toLowerCase() === v);
+    else if (t[0] === "$") tests.push((u) => unitStatusKeys(u).has(v));
+    else if (t[0] === "#") tests.push((u) => { const id = attachedIncidentId(u); return !!id && (id.toLowerCase() === v || incNumberById(id, incidents).toLowerCase() === v || id.toLowerCase().endsWith("-" + v)); });
+    else return { units: [], error: L("unitEditor.selBadTerm", { term: t }) };
+  }
+  return { units: unitsList.filter((u) => u.type !== "$AGENCY" && tests.every((f) => f(u))), error: "" };
+}
+
 const SKIP_REMOVE_KEY = "incdash.unitEdit.skipRemovePrompt";
 const skipRemovePrompt = () => { try { return localStorage.getItem(SKIP_REMOVE_KEY) === "1"; } catch { return false; } };
 const setSkipRemovePrompt = (on) => { try { on ? localStorage.setItem(SKIP_REMOVE_KEY, "1") : localStorage.removeItem(SKIP_REMOVE_KEY); } catch { /* ignore */ } };
+
+// Loads /api/units in the background. Several callers at once share one request; when the list arrives
+// the Unit Editor (if it is open) redraws itself.
+let unitsFetching = null;
+let unitsFetchedAt = 0;
+function fetchUnits() {
+  if (unitsFetching) return unitsFetching;
+  unitsFetching = request("/api/units")
+    .then((un) => { setUnits(un); unitsFetchedAt = Date.now(); if (view === "units") renderUnits(); })
+    .catch(() => { /* the regular refresh reports connection problems */ })
+    .finally(() => { unitsFetching = null; });
+  return unitsFetching;
+}
 
 function setUnits(list) {
   unitsList = list;
@@ -146,11 +217,11 @@ function attachedIncidentId(unit) {
   return assignmentToId(unit.currentStatus?.assignment);
 }
 const unitIncident = (u) => { const id = attachedIncidentId(u); return id == null ? null : incidents.find((i) => String(i.id) === id) || null; };
-const incidentAddress = (i) => (i ? splitLocation(i.location).address : "");
+const incidentAddress = (i) => (i ? listAddress(i) : "");
 
 const unitStatusText = (u) => {
   const s = u.currentStatus || {};
-  return (s.status || "—") + (s.secondary ? " → " + s.secondary : "");
+  return oStat(s.status || "—") + (s.secondary ? " → " + s.secondary : "");
 };
 const unitStatusName = (u) => u.currentStatus?.status || "UNKNOWN";
 const lastUpdateOf = (u) => u.currentStatus?.lastUpdate ?? null;
@@ -163,12 +234,12 @@ const agencyKey = (u) => [cfg.agenciesByTitle[u.parentAgency]?.ordinal ?? 1e9, c
 const uDash = '<span class="sub">—</span>';
 
 Tables.define("unitEdit", [
-  { id: "unit", label: L("columns.units.unit"), width: 8, min: 90, cell: (u) => `<td><b>${esc(u.short)}</b></td>` },
-  { id: "name", label: L("columns.units.name"), width: 22, min: 200, cell: (u) => `<td>${esc(u.long)}</td>` },
+  { id: "unit", label: L("columns.units.unit"), width: 10, min: 120, cell: (u) => `<td><label class="usel"><input type="checkbox" data-usel="${esc(u.short)}"${selNow.has(u.short) ? " checked" : ""}> <b>${esc(uName(u.short))}</b></label></td>` },
+  { id: "name", label: L("columns.units.name"), width: 22, min: 200, cell: (u) => `<td>${esc(uLong(u.long))}</td>` },
   { id: "agency", label: L("columns.units.agency"), width: 9, min: 100, cell: (u) => `<td>${esc(cfg.agencyShort[u.parentAgency] || u.parentAgency)}</td>` },
   { id: "status", label: L("columns.units.status"), width: 18, min: 170, cell: (u) => `<td>${esc(unitStatusText(u))}</td>` },
   { id: "updated", label: L("columns.units.updated"), width: 18, min: 170, cell: (u) => `<td class="mono">${u.currentStatus?.lastUpdate ? esc(fullTime(u.currentStatus.lastUpdate)) : "—"}</td>` },
-  { id: "incident", label: L("columns.units.incident"), width: 10, min: 100, cell: (u) => { const iid = attachedIncidentId(u); return `<td>${iid ? `<a class="link" href="#edit=${esc(iid)}">#${esc(iid)}</a>` : "—"}</td>`; } },
+  { id: "incident", label: L("columns.units.incident"), width: 10, min: 100, cell: (u) => { const iid = attachedIncidentId(u); return `<td>${iid ? `<a class="link" href="#edit=${esc(iid)}">#${esc(incNumberById(iid, incidents))}</a>` : "—"}</td>`; } },
   { id: "actions", label: "", width: 12, min: 140, locked: true, cell: (u) => `<td class="actions"><button type="button" class="btn small" data-setstatus="${esc(u.short)}">${LH("unitEditor.setStatus")}</button></td>` },
   // ---- extra fields (hidden until turned on)
   { id: "elapsed", label: L("columns.units.elapsed"), width: 9, min: 110, show: false, cell: (u) => `<td>${u.currentStatus?.lastUpdate ? esc(ago(u.currentStatus.lastUpdate)) : "—"}</td>` },
@@ -176,10 +247,10 @@ Tables.define("unitEdit", [
   { id: "agencyfull", label: L("columns.units.agencyfull"), width: 18, min: 180, show: false, cell: (u) => `<td>${esc(u.parentAgency ?? "")}</td>` },
   { id: "utype", label: L("columns.units.utype"), width: 9, min: 90, show: false, cell: (u) => `<td>${esc(String(u.type ?? "").replace(/^\$/, "").replace(/_/g, " "))}</td>` },
   { id: "uid", label: L("columns.units.uid"), width: 9, min: 90, show: false, cell: (u) => `<td class="mono">${esc(u.id)}</td>` },
-  { id: "itype", label: L("columns.units.itype"), width: 18, min: 160, show: false, cell: (u) => { const i = unitIncident(u); return `<td>${i?.type?.name ? esc(i.type.name) : "—"}</td>`; } },
+  { id: "itype", label: L("columns.units.itype"), width: 18, min: 160, show: false, cell: (u) => { const i = unitIncident(u); return `<td>${typeText(i) ? esc(typeText(i)) : "—"}</td>`; } },
   { id: "iloc", label: L("columns.units.iloc"), width: 22, min: 170, show: false, cell: (u) => { const a = incidentAddress(unitIncident(u)); return `<td>${a ? esc(a) : "—"}</td>`; } },
   { id: "icommon", label: L("columns.units.icommon"), width: 20, min: 150, show: false, cell: (u) => { const i = unitIncident(u); const c = i && splitLocation(i.location).common; return `<td>${c ? esc(c) : "—"}</td>`; } },
-  { id: "ivenue", label: L("columns.units.ivenue"), width: 14, min: 130, show: false, cell: (u) => { const v = unitIncident(u)?.location?.venue; return `<td>${v ? esc(v) : "—"}</td>`; } },
+  { id: "ivenue", label: L("columns.units.ivenue"), width: 14, min: 130, show: false, cell: (u) => { const v = unitIncident(u)?.location?.venue; return `<td>${v ? esc(caseText("venue", v)) : "—"}</td>`; } },
 ]);
 
 // Newest status change first. Status sorts by how many units share it (fewest first); Agency in /api/agencies order.
@@ -200,7 +271,7 @@ Tables.addSort("unitEdit", {
     secondary: { sortKey: (u) => u.currentStatus?.secondary || null },
     utype: { sortKey: (u) => u.type || null },
     uid: { sortKey: (u) => Number(u.id) },
-    itype: { sortKey: (u) => unitIncident(u)?.type?.name || null },
+    itype: { sortKey: (u) => typeText(unitIncident(u)) || null },
     iloc: { sortKey: (u) => incidentAddress(unitIncident(u)) || null },
     icommon: { sortKey: (u) => { const i = unitIncident(u); return (i && splitLocation(i.location).common) || null; } },
     ivenue: { sortKey: (u) => unitIncident(u)?.location?.venue || null },
@@ -208,7 +279,7 @@ Tables.addSort("unitEdit", {
   },
 });
 
-const unitRowAttrs = (u) => `class="styled" data-uid="${esc(u.id)}" style="${styleAttr(u.currentStatus?.style)}"`;
+const unitRowAttrs = (u) => `class="styled${selNow.has(u.short) ? " selected" : ""}" data-uid="${esc(u.id)}" style="${styleAttr(u.currentStatus?.style)}"`;
 
 let lastUnitsHtml = null;
 
@@ -240,19 +311,24 @@ function renderUnits() {
       </button>`;
   };
   const chips = chip("ALL", L("common.total"), unitsList.length, null)
-    + names.map((s) => chip(s, s, counts[s], unitsList.find((u) => unitStatusName(u) === s))).join("");
+    + names.map((s) => chip(s, oStat(s), counts[s], unitsList.find((u) => unitStatusName(u) === s))).join("");
 
   const q = unitSearch.trim().toLowerCase();
+  selNow = effectiveSelection();
+  const scope = selectorScope();
   const shown = unitsList.filter((u) => {
+    if (scope.active && !scope.ids.has(u.id) && !unitSelection.has(u.short)) return false;   // typed selector: only what it would select (+ what is already selected)
     if (unitStatusFilter !== "ALL" && unitStatusName(u) !== unitStatusFilter) return false;
     if (!q) return true;
     const inc = unitIncident(u);
-    return [u.short, u.long, u.parentAgency, cfg.agencyShort[u.parentAgency], unitStatusText(u), inc?.type?.name, incidentAddress(inc)]
+    return [u.short, u.long, u.parentAgency, cfg.agencyShort[u.parentAgency], unitStatusText(u), typeText(inc), incidentAddress(inc)]
       .some((v) => String(v ?? "").toLowerCase().includes(q));
   });
 
+  [...unitSelection].forEach((sh) => { if (!unitsList.some((u) => u.short === sh)) unitSelection.delete(sh); });   // gone from the list
+
   const a = document.activeElement;
-  const keep = a && a.id === "unitSearch" ? [a.selectionStart, a.selectionEnd] : null;
+  const keep = a && (a.id === "unitSearch" || a.id === "unitSelector") ? [a.id, a.selectionStart, a.selectionEnd] : null;
 
   const html = `
     <div class="hint" style="margin:0 0 8px">${LH("unitEditor.hint")}</div>
@@ -263,11 +339,21 @@ function renderUnits() {
       <span class="gray">${LH("common.countOf", { shown: shown.length, total: unitsList.length })}</span>
       ${skipRemovePrompt() ? `<button type="button" class="btn small" data-reprompt>${LH("unitEditor.reprompt")}</button>` : ""}
     </div>
+    <div class="selbar">
+      <input id="unitSelector" class="search" type="text" placeholder="${LH("unitEditor.selectorPlaceholder")}" value="${esc(unitSelector)}" autocomplete="off" spellcheck="false" title="${esc(L("unitEditor.selectorHelp"))}">
+      <button type="button" class="btn small" data-selapply>${LH("unitEditor.selectorApply")}</button>
+      <span class="gray" id="selInfo"></span>
+      <span class="selgap"></span>
+      <button type="button" class="btn small" data-selshown>${LH("unitEditor.selectShown")}</button>
+      <span class="selcount" id="selCount"></span>
+      <button type="button" class="btn small primary" data-selbulk>${LH("unitEditor.setStatusSelected")}</button>
+      <button type="button" class="btn small" data-selclear>${LH("unitEditor.selectClear")}</button>
+    </div>
     ${Tables.table("unitEdit", shown, unitRowAttrs, { empty: L("units.noMatch") })}`;
 
   // Nothing changed since the last redraw (the usual case on a refresh): leave the page alone, so there
   // is no flicker and your scroll position can't move.
-  if (wasUnits && html === lastUnitsHtml) return;
+  if (wasUnits && html === lastUnitsHtml) { paintSelection(); return; }
   lastUnitsHtml = html;
   root.innerHTML = html;
 
@@ -275,10 +361,38 @@ function renderUnits() {
     document.querySelectorAll("#view .table-wrap").forEach((w, i) => { if (wrapScroll[i]) w.scrollLeft = wrapScroll[i]; });
     if (window.scrollY !== sy || window.scrollX !== sx) window.scrollTo(sx, sy);
   }
+  paintSelection();
   if (keep) {
-    const s = $("unitSearch");
-    if (s) { s.focus(); s.setSelectionRange(keep[0], keep[1]); }
+    const s = $(keep[0]);
+    if (s) { s.focus(); s.setSelectionRange(keep[1], keep[2]); }
   }
+}
+
+// the count, the buttons and the selector's match count: updated in place, no redraw
+function paintSelection() {
+  const sel = effectiveSelection();
+  const n = sel.size;
+  const c = $("selCount"); if (!c) return;
+  c.textContent = n ? L("unitEditor.nSelected", { n }) : "";
+  document.querySelector("[data-selbulk]").disabled = !n;
+  document.querySelector("[data-selclear]").disabled = !n;
+  const { units, error } = runSelector(unitSelector);
+  const info = $("selInfo");
+  info.textContent = error || (unitSelector.trim() ? L("unitEditor.selMatches", { n: units.length }) : "");
+  info.classList.toggle("bad", !!error);
+  document.querySelector("[data-selapply]").disabled = !!error || !units.length;
+  document.querySelectorAll("#view tr[data-uid]").forEach((tr) => {
+    const box = tr.querySelector("[data-usel]");
+    if (box) box.checked = sel.has(box.dataset.usel);
+    tr.classList.toggle("selected", !!box && box.checked);
+  });
+}
+function applySelector() {
+  const { units, error } = runSelector(unitSelector);
+  if (error) { toast(error, "error"); return; }
+  effectiveSelection().forEach((sh) => unitSelection.add(sh));   // the matches become part of the selection...
+  clearSelectorState();                                            // ...and the field empties, so the whole list is back
+  renderUnits();
 }
 
 // reload units + incidents right now (after a change) and redraw
@@ -287,6 +401,7 @@ async function reloadUnitsNow() {
     const [inc, un] = await Promise.all([request("/api/incidents"), request("/api/units")]);
     incidents = inc;
     setUnits(un);
+    unitsFetchedAt = Date.now();
   } catch { /* the regular refresh will report problems */ }
   if (view === "units") renderUnits();
 }
@@ -299,10 +414,38 @@ async function reloadUnitsNow() {
     if (us) { unitStatusFilter = unitStatusFilter === us.dataset.ustatus ? "ALL" : us.dataset.ustatus; renderUnits(); return; }
     if (e.target.closest("[data-reprompt]")) { setSkipRemovePrompt(false); renderUnits(); return; }
     const sb = e.target.closest("[data-setstatus]");
-    if (sb) { e.stopPropagation(); openStatusPicker(sb, sb.dataset.setstatus); }
+    if (sb) { e.stopPropagation(); openStatusPicker(sb, sb.dataset.setstatus); return; }
+    const box = e.target.closest("[data-usel]");
+    if (box) {                                   // tick; shift+click ticks everything between this and the last tick
+      const all = [...document.querySelectorAll("#view [data-usel]")];
+      if (e.shiftKey && lastTicked) {
+        const a = all.findIndex((b) => b.dataset.usel === lastTicked), b = all.indexOf(box);
+        if (a >= 0 && b >= 0) all.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => { x.checked = box.checked; });
+      }
+      lastTicked = box.dataset.usel;
+      const matches = selectorScope().matches;
+      const range = e.shiftKey && lastTicked ? (() => { const i0 = all.findIndex((b) => b.dataset.usel === lastTicked), i1 = all.indexOf(box); return i0 >= 0 && i1 >= 0 ? all.slice(Math.min(i0, i1), Math.max(i0, i1) + 1) : [box]; })() : [box];
+      range.forEach((x) => {
+        const sh = x.dataset.usel;
+        if (box.checked) { unitSelection.add(sh); selectorExcluded.delete(sh); }
+        else { unitSelection.delete(sh); if (matches.has(sh)) selectorExcluded.add(sh); }
+      });
+      paintSelection();
+      return;
+    }
+    if (e.target.closest("[data-selapply]")) { applySelector(); return; }
+    if (e.target.closest("[data-selshown]")) { document.querySelectorAll("#view [data-usel]").forEach((x) => { unitSelection.add(x.dataset.usel); selectorExcluded.delete(x.dataset.usel); }); renderUnits(); return; }
+    if (e.target.closest("[data-selclear]")) { unitSelection.clear(); clearSelectorState(); renderUnits(); return; }
+    const bulk = e.target.closest("[data-selbulk]");
+    if (bulk) { e.stopPropagation(); openStatusPicker(bulk, [...effectiveSelection()]); }
   });
   root.addEventListener("input", (e) => {
-    if (view === "units" && e.target.id === "unitSearch") { unitSearch = e.target.value; renderUnits(); }
+    if (view !== "units") return;
+    if (e.target.id === "unitSearch") { unitSearch = e.target.value; renderUnits(); }
+    if (e.target.id === "unitSelector") { unitSelector = e.target.value; selectorExcluded.clear(); renderUnits(); }
+  });
+  root.addEventListener("keydown", (e) => {
+    if (view === "units" && e.target.id === "unitSelector" && e.key === "Enter") { e.preventDefault(); applySelector(); }
   });
 })();
 
@@ -320,7 +463,7 @@ function closePicker() {
   picker = null;
 }
 function onPickerOutside(e) {
-  if (picker && !picker.box.contains(e.target) && !e.target.closest("[data-setstatus]")) closePicker();
+  if (picker && !picker.box.contains(e.target) && !e.target.closest("[data-setstatus],[data-selbulk]")) closePicker();
 }
 function onPickerKey(e) {
   if (e.key === "Escape" && picker) { e.preventDefault(); closePicker(); }
@@ -398,22 +541,27 @@ function pickList({ placeholder, groups, free = false, onPick }) {
   return { el: el("div", {}, input, list), focus: () => input.focus() };
 }
 
-function openStatusPicker(anchor, short) {
-  const wasSame = picker && picker.short === short;
+// shorts: one unit ("BFD1") or a list of them (the Unit Editor's selection). A list is sent together.
+function openStatusPicker(anchor, shortsIn) {
+  const shorts = [].concat(shortsIn);
+  const key = shorts.join("\n");
+  const wasSame = picker && picker.key === key;
   closePicker();
   if (wasSame) return;                         // clicking the same button again just closes it
 
-  const unit = unitsList.find((u) => u.short === short);
-  if (!unit) return;
+  const units = shorts.map((sh) => unitsList.find((u) => u.short === sh)).filter(Boolean);
+  if (!units.length) return;
+  const many = units.length > 1;
+  const label = many ? L("unitEditor.nUnits", { n: units.length }) : units[0].short;   // what the texts call "the unit(s)"
 
   const box = el("div", { class: "upop" });
   document.body.append(box);
-  picker = { short, box, anchor };
+  picker = { key, box, anchor };
   document.addEventListener("mousedown", onPickerOutside, true);
   document.addEventListener("keydown", onPickerKey, true);
 
   const head = el("div", { class: "upop-head" },
-    el("b", {}, unit.short), el("span", { class: "sub" }, unit.long || ""),
+    el("b", {}, many ? label : uName(units[0].short)), el("span", { class: "sub" }, many ? "" : uLong(units[0].long || "")),
     el("button", { class: "upop-x", type: "button", title: L("editor.cancel"), onclick: closePicker }, "×"));
   const body = el("div", { class: "upop-body" });
   box.append(head, body);
@@ -435,41 +583,49 @@ function openStatusPicker(anchor, short) {
   const stepStatus = () => {
     const pl = pickList({
       placeholder: L("unitEditor.pickerSearch"),
-      groups: statusGroups(unitStatusName(unit)),
+      groups: statusGroups(many ? "" : unitStatusName(units[0])),
       onPick: (value) => chosen(value),
     });
     show(pl.el);
     pl.focus();
   };
 
-  // ---- after a status is chosen: check the unit's current assignment, then ask only what is needed
+  // ---- after a status is chosen: check each unit's current assignment, then ask only what is needed
   async function chosen(status) {
-    note(L("unitEditor.checking", { unit: short }));
-    let fresh = unit;
-    try {
-      fresh = await request(`/api/units/${encodeURIComponent(short)}`);
-    } catch { /* fall back to what the list has */ }
-    if (!picker || picker.short !== short) return;      // closed meanwhile
+    note(L("unitEditor.checking", { unit: label }));
+    // a single unit is re-read from the server; for a selection the list we already have is used
+    const freshOf = async (u) => {
+      if (many) return u;
+      try { const f = await request(`/api/units/${encodeURIComponent(u.short)}`); return { ...u, currentStatus: f?.currentStatus || u.currentStatus }; }
+      catch { return u; }
+    };
+    const checked = await Promise.all(units.map(async (u) => ({ unit: u, onId: attachedIncidentId(await freshOf(u)) })));
+    if (!picker || picker.key !== key) return;      // closed meanwhile
 
-    const onId = attachedIncidentId({ ...unit, currentStatus: fresh?.currentStatus || unit.currentStatus });
     const assign = isAssignmentStatus(status);
     const statusName = cfg.statusName[status] || status;
-
     const removing = assign && cfg.removedNames.has(statusName);
-    if (removing && !onId) {
-      toast(L("unitEditor.notOnIncident", { unit: short }), "error");
-      closePicker();
-      return;
+
+    let targets = checked;
+    if (removing) {
+      targets = checked.filter((c) => c.onId);
+      if (!targets.length) {
+        toast(many ? L("unitEditor.noneOnIncident") : L("unitEditor.notOnIncident", { unit: label }), "error");
+        closePicker();
+        return;
+      }
     }
+    const offIncident = targets.filter((c) => !c.onId);
+    const onIncident = targets.filter((c) => c.onId);
 
     const go = { status, sec: "", withIncident: "" };
     const steps = [];
     if (assign && secFor(status).length) steps.push(() => stepSecondary(go, next));
-    if (assign && !onId && !removing) steps.push(() => stepIncident(go, next));
-    if (!assign && onId && !skipRemovePrompt()) steps.push(() => stepRemove(go, onId, statusName, next));
+    if (assign && offIncident.length && !removing) steps.push(() => stepIncident(go, next, offIncident.length));
+    if (!assign && onIncident.length && !skipRemovePrompt()) steps.push(() => stepRemove(go, onIncident, statusName, next));
 
     let n = 0;
-    function next() { if (n < steps.length) steps[n++](); else send(go); }
+    function next() { if (n < steps.length) steps[n++](); else send(go, targets); }
     next();
   }
 
@@ -487,15 +643,15 @@ function openStatusPicker(anchor, short) {
     pl.focus();
   }
 
-  // ---- the unit isn't on an incident: which one?
-  function stepIncident(go, next) {
+  // ---- some units aren't on an incident: which one?
+  function stepIncident(go, next, count) {
     const open = incidents.filter((i) => i.status !== "CLOSED").sort((a, b) => b.time - a.time);
     const items = open.map((i) => {
       const { address, common } = splitLocation(i.location);
       return {
-        value: String(i.id), main: `#${i.id}`, sub: [i.type?.name, common || address].filter(Boolean).join(" · "),
+        value: String(i.id), main: `#${incNumber(i)}`, sub: [typeText(i), common || listAddress(i)].filter(Boolean).join(" · "),
         tag: LX("incidentStatus", i.status),
-        hay: [i.id, i.type?.name, address, common, i.location?.venue, ...(i.units || []).filter((u) => !isRemoved(u)).map(unitShort)].join(" ").toLowerCase(),
+        hay: [i.id, incNumber(i), typeText(i), address, common, i.location?.venue, ...(i.units || []).filter((u) => !isRemoved(u)).map(unitShort)].join(" ").toLowerCase(),
       };
     });
     const pl = pickList({
@@ -503,31 +659,35 @@ function openStatusPicker(anchor, short) {
       groups: [{ title: "", items }],
       onPick: (v) => { go.withIncident = v; next(); },
     });
-    show(el("div", { class: "upop-title" }, L("unitEditor.incidentTitle", { unit: short, status: go.status })), pl.el);
+    show(el("div", { class: "upop-title" }, L("unitEditor.incidentTitle", { unit: count > 1 || many ? L("unitEditor.nUnits", { n: count }) : units[0].short, status: go.status })), pl.el);
     pl.focus();
   }
 
-  // ---- the unit is on an incident and an operational status was picked: remove it from the incident?
-  function stepRemove(go, onId, statusName, next) {
-    const inc = incidents.find((i) => String(i.id) === onId);
-    const what = inc ? `#${onId} (${[inc.type?.name, incidentAddress(inc)].filter(Boolean).join(" · ")})` : `#${onId}`;
+  // ---- units are on an incident and an operational status was picked: take them off it?
+  function stepRemove(go, onIncident, statusName, next) {
+    const what = [...new Set(onIncident.map((c) => c.onId))].map((id) => {
+      const inc = incidents.find((i) => String(i.id) === id);
+      return `#${incNumberById(id, incidents)}` + (inc ? ` (${[typeText(inc), incidentAddress(inc)].filter(Boolean).join(" · ")})` : "");
+    }).join("; ");
     const dont = el("input", { type: "checkbox", id: "upopDont" });
     show(
-      el("div", { class: "upop-title" }, L("unitEditor.removeTitle", { unit: short })),
-      el("p", { class: "upop-text" }, L("unitEditor.removeBody", { status: statusName, incident: what })),
+      el("div", { class: "upop-title" }, onIncident.length > 1 ? L("unitEditor.removeTitleMany", { n: onIncident.length }) : L("unitEditor.removeTitle", { unit: onIncident[0].unit.short })),
+      el("p", { class: "upop-text" }, many ? L("unitEditor.removeBodyMany", { status: statusName, incident: what }) : L("unitEditor.removeBody", { status: statusName, incident: what })),
       el("label", { class: "upop-check" }, dont, " ", L("unitEditor.dontShow")),
       el("div", { class: "upop-actions" },
         el("button", { class: "btn small primary", type: "button", onclick: () => { if (dont.checked) setSkipRemovePrompt(true); next(); } }, L("unitEditor.removeYes", { status: go.status })),
         el("button", { class: "btn small", type: "button", onclick: closePicker }, L("editor.cancel"))));
   }
 
-  // ---- send it
-  async function send(go) {
+  // ---- send it (units already on an incident keep it; the others go on the chosen one)
+  async function send(go, targets) {
     note(L("unitEditor.sending"));
+    const items = targets.map((c) => ({ short: c.unit.short, status: go.status, sec: go.sec, withIncident: c.onId ? "" : go.withIncident }));
     try {
-      await patchUnits([{ short, status: go.status, sec: go.sec, withIncident: go.withIncident }]);
-      toast(L("unitEditor.statusSet", { unit: short, status: cfg.statusName[go.status] || go.status }));
+      await patchUnits(items);
+      toast(L("unitEditor.statusSet", { unit: many ? L("unitEditor.nUnits", { n: items.length }) : label, status: cfg.statusName[go.status] || go.status }));
       closePicker();
+      if (many) { unitSelection.clear(); clearSelectorState(); }
       await reloadUnitsNow();
     } catch (ex) {
       toast(ex.message, "error");

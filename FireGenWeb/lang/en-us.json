@@ -51,7 +51,8 @@
     "noActive": "No active incidents.",
     "noMatch": "No incidents match.",
     "unitsOut": "UNITS OUT",
-    "searchPlaceholder": "Search type, location, units, #id…"
+    "searchPlaceholder": "Search type, location, units, #id…",
+    "showClosed": "Show closed incidents"
   },
   "columns": {
     "incidents": {
@@ -131,7 +132,24 @@
     "unitsTitle": "Units",
     "noUnits": "No units assigned.",
     "edit": "✎ Edit",
-    "crossStreets": "Cross-streets"
+    "crossStreets": "Cross-streets",
+    "export": "Export as ▾",
+    "exportPng": "PNG image",
+    "exportJpg": "JPG image",
+    "exportLink": "Copy link",
+    "exportLinkCopied": "Link copied",
+    "exportLinkPrompt": "Copy this link:",
+    "exportWorking": "Making the image…",
+    "exportFailed": "Couldn't make the image: {error}",
+    "exportTitle": "Incident {id}",
+    "exportImageTitle": "Image",
+    "exportShareTitle": "Link",
+    "exportShowLocation": "Show Location",
+    "exportShowCross": "Show Cross Streets",
+    "exportShowNarrative": "Show Narrative",
+    "exportShowUnits": "Show Units",
+    "exportShowUsers": "Show Usernames",
+    "exportShowNumber": "Show Incident Number"
   },
   "notFound": {
     "incidentTitle": "Incident Not Found",
@@ -161,7 +179,7 @@
     "units": "Units"
   },
   "unitEditor": {
-    "hint": "Use a unit's Set status button to change its status. Search the list, pick one, and it is sent right away.",
+    "hint": "Use a unit's Set status button, or tick several units (or type a selector) and use Set status for the selection. Pick a status and it is sent right away.",
     "setStatus": "Set status ▾",
     "pickerSearch": "Search statuses…",
     "groupOperational": "Operational",
@@ -187,7 +205,21 @@
     "moveTitle": "Already on another incident",
     "moveBody": "{list}. Remove it from there and assign it to incident #{target} instead?",
     "moveYes": "Yes, remove and assign",
-    "moveCancelled": "Not changed. The unit was left on its incident."
+    "moveCancelled": "Not changed. The unit was left on its incident.",
+    "nUnits": "{n} units",
+    "nSelected": "{n} selected",
+    "noneOnIncident": "None of the selected units are on an incident, so there is nothing to remove.",
+    "removeTitleMany": "Remove {n} units from their incidents?",
+    "removeBodyMany": "Setting {status} takes the units off their current incidents: {incident}. Is that what you meant?",
+    "selectorPlaceholder": "Selector, e.g. @BFD,$ENROUTE or #2026-1234567",
+    "selectorHelp": "Terms separated by commas; a unit must match all of them. @AGENCY = units of an agency, $STATUS = units with a status (spaces allowed), #NUMBER = units on an incident.",
+    "selectorApply": "Select matches",
+    "selMatches": "{n} match",
+    "selEmptyTerm": "“{term}” needs something after it.",
+    "selBadTerm": "“{term}” isn't a selector. Start terms with @ (agency), $ (status) or # (incident).",
+    "selectShown": "Select shown",
+    "selectClear": "Clear",
+    "setStatusSelected": "Set status for selection ▾"
   },
   "maps": {
     "underConstruction": "Under construction"
@@ -219,8 +251,10 @@
     "quickFill": "Quick fill",
     "type": "Location Type",
     "crossStreets": "Cross-streets",
-    "crossStreetsPlaceholder": "e.g. Main St, Oak Ave",
-    "crossStreetsHint": "Separate with commas. Leave empty for none."
+    "crossStreetsPlaceholder": "e.g. Main St",
+    "crossStreetsHint": "One street per box. + adds a box, − removes it. No boxes means no cross-streets.",
+    "crossStreetsAdd": "Add a cross-street",
+    "crossStreetsRemove": "Remove this cross-street"
   },
   "editor": {
     "requestFailed": "Request failed (HTTP {status})",
@@ -300,9 +334,9 @@
     "publishedLabel": "Published",
     "unitsHint": "Change a unit's status or secondary and press Enter. The secondary can be any text. Remove sends REM.",
     "bulkLabel": "Quick add several units",
-    "bulkPlaceholder": "BFD:DSP, BVRS:ENR, R54:LEF>LGHM",
+    "bulkPlaceholder": "BFD:DSP, BVRS:ENR, @BFD:ENR, R54:LEF>LGHM",
     "bulkAdd": "Add all",
-    "bulkHint": "Separate units with commas: UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY. A unit already on the incident gets the new status.",
+    "bulkHint": "Sent exactly as typed, so selectors work too (e.g. @BFD). Separate with commas: UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY.",
     "bulkErrEmpty": "Type some units first, e.g. BFD:DSP, BVRS:ENR.",
     "bulkErrBad": "Can't read “{token}”. Use UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY.",
     "bulkErrStatus": "“{token}”: “{status}” isn't a known status.",
@@ -310,7 +344,22 @@
     "bulkErrDup": "{unit} is listed more than once.",
     "bulkDone": "Sent: {units}",
     "shortcuts": "Shortcuts: {mod}+T type · {mod}+S timestamp · {mod}+L location · {mod}+C cross-streets · {mod}+U units · {mod}+Q quick add units · {mod}+N narrative",
-    "crossStreetsUpdated": "Cross-streets updated"
+    "crossStreetsUpdated": "Cross-streets updated",
+    "closeAnyway": "Close anyway",
+    "closeUnitsNotClear": "{n} unit(s) not clear: {units}. If you close anyway, they will be set to clear.",
+    "noteBtn": "Note",
+    "noteTitle": "Send this entry as a NOTE: it goes in the incident log only, not the narrative",
+    "noteAdded": "Note added to the log",
+    "criticalBtn": "Critical",
+    "criticalTitle": "Send this entry marked CRITICAL (\"CRITICAL:\" is put in front of it)",
+    "criticalAdded": "Critical entry added",
+    "timeBtn": "Time",
+    "timeTitle": "Give this entry its own time. Start the text with T1804 (today at 18:04) or D07162026T1804 (July 16, 2026 at 18:04). Not for notes.",
+    "narrTimeBad": "“{token}” isn't a real time. Use T1804 (today) or D07162026T1804 (month, day, year).",
+    "narrTimeFuture": "That time is in the future, and the server won't accept it.",
+    "narrTimeBeforeStart": "That time is before the incident's own time ({time}), and the server won't accept it.",
+    "narrTimeNote": "Notes can't be given a time. Untick Note, or remove the time from the start of the text.",
+    "narrTimeNoText": "Type the entry text after the time."
   },
   "create": {
     "narrativePlaceholder": "Initial narrative (optional)",
@@ -330,7 +379,7 @@
     "title": "Create Incident",
     "groupIncident": "Incident",
     "typeHint": "Required. Starts as the new-incident type; type to search.",
-    "timestampHint": "Leave blank for the current time. 24-hour, your local time.",
+    "timestampHint": "Starts as the time you opened this form. Change it if the call came in earlier; clear it to use the time the incident is created. 24-hour, your local time.",
     "initialNarrative": "Initial Narrative",
     "groupLocation": "Location (optional)",
     "locationHint": "Set right after the incident is created. Needs the CHANGE_LOCATION permission (USE_CUSTOM_LOCATION for the custom type).",
@@ -349,6 +398,10 @@
     "STATUS": "STATUS",
     "UPDATE": "UPDATE",
     "UNIT": "UNIT",
-    "NARRATIVE": "NARRATIVE"
+    "NARRATIVE": "NARRATIVE",
+    "NOTE": "NOTE",
+    "CRITICAL": "CRITICAL",
+    "HIDDEN": "HIDDEN",
+    "HIDDEN_CRITICAL": "HIDDEN CRITICAL"
   }
 }

@@ -1,0 +1,21 @@
+{
+  "editor": {
+    "noteBtn": "Note",
+    "noteTitle": "Send this entry as a NOTE: it goes in the incident log only, not the narrative",
+    "noteAdded": "Note added to the log",
+    "criticalBtn": "Critical",
+    "criticalTitle": "Send this entry marked CRITICAL (\"CRITICAL:\" is put in front of it)",
+    "criticalAdded": "Critical entry added"
+  },
+  "incident": {
+    "export": "Export as ▾",
+    "exportPng": "PNG image",
+    "exportJpg": "JPG image",
+    "exportLink": "Copy link",
+    "exportLinkCopied": "Link copied",
+    "exportLinkPrompt": "Copy this link:",
+    "exportWorking": "Making the image…",
+    "exportFailed": "Couldn't make the image: {error}",
+    "exportTitle": "Incident {id}"
+  }
+}

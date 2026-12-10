@@ -16,7 +16,8 @@ const SETTINGS = (() => {
     showEditorLink: true,
     editorUrl: "editor.html",
     viewerUrl: "index.html",
-    logTypeHues: { STATUS: 5, UPDATE: 40, UNIT: 140, NARRATIVE: 210 },
+    logTypeHues: { STATUS: 5, UPDATE: 40, UNIT: 140, NARRATIVE: 210, NOTE: 72, CRITICAL: 0, HIDDEN: 249, HIDDEN_CRITICAL: 350 },
+    textCase: { address: "original", commonName: "original", venue: "original", crossStreets: "original", narrative: "original", incidentType: "original", unitName: "original", unitLongName: "original", assignmentStatus: "original", operationalStatus: "original" },
   };
   const problems = [];
 
@@ -43,7 +44,10 @@ const SETTINGS = (() => {
   const user = readJson("config.json", "config.json") || {};
   const s = { ...defaults };
   Object.keys(defaults).forEach((k) => { if (k in user && !k.startsWith("_")) s[k] = user[k]; });
-  if (!user.logTypeHues || typeof user.logTypeHues !== "object") s.logTypeHues = defaults.logTypeHues;
+  // your hues win; types you leave out keep the built-in ones
+  s.logTypeHues = { ...defaults.logTypeHues, ...(user.logTypeHues && typeof user.logTypeHues === "object" ? user.logTypeHues : {}) };
+  // textCase: per kind of user-typed text, "upper" (ALL CAPS) or "original" (exactly as entered). "lower" also works.
+  s.textCase = { ...defaults.textCase, ...(user.textCase && typeof user.textCase === "object" ? user.textCase : {}) };
   s.apiBase = String(s.apiBase ?? "");
   s.refreshMs = Math.max(1000, Number(s.refreshMs) || defaults.refreshMs);
 
@@ -211,3 +215,61 @@ function apiErrorText(body, status) {
   if (body?.error) return String(body.error);
   return L("editor.requestFailed", { status: body?.status ?? status });
 }
+
+// ---- Incident numbers as shown to people -------------------------------
+// The API's id is just a number (or already "YYYY-NNNNNNN"). People see "<year opened>-<number>".
+// incNumber(incident) uses the incident's open time; incNumberById(id, list) looks the incident up
+// first and falls back to the bare id when its year isn't known.
+function incNumber(inc) {
+  const id = String(inc?.id ?? "");
+  if (!id || /^\d{4}-/.test(id)) return id;
+  const t = Number(inc?.time);
+  if (!t) return id;
+  return `${new Date(t * 1000).getFullYear()}-${id}`;
+}
+function incNumberById(id, list) {
+  const found = (list || []).find((i) => String(i.id) === String(id));
+  return found ? incNumber(found) : String(id);
+}
+
+// ---- Hidden "pub-" incident type prefix --------------------------------
+// Type names may arrive as "pub-FIRE ALARM". The UI accepts it everywhere but never shows the prefix.
+const PUB_PREFIX = /^pub-/i;
+const stripPub = (name) => String(name ?? "").replace(PUB_PREFIX, "");
+const typeLabel = (inc) => stripPub(inc?.type?.name);          // the type as stored (without "pub-"): for comparing and for sending
+const typeText = (inc) => caseText("incidentType", typeLabel(inc));   // the type as shown
+
+// Cross-streets as one string ("Main St & Oak Ln"); empty when there are none.
+const crossText = (i) => (Array.isArray(i?.crossStreets) ? i.crossStreets : []).map((c) => String(c).trim()).filter(Boolean).join(" & ");
+
+// ---- Text case for user-typed text (config.json "textCase") -------------------
+// kind: address | commonName | venue | crossStreets | narrative | incidentType | unitName | unitLongName | assignmentStatus | operationalStatus
+function caseText(kind, text) {
+  const t = String(text ?? "");
+  const mode = String(SETTINGS.textCase?.[kind] || "original").toLowerCase();
+  return mode === "upper" ? t.toUpperCase() : mode === "lower" ? t.toLowerCase() : t;
+}
+
+// ---- A location, split for lists ----------------------------------------------
+// address = only the location's own data ("460 West Campus Dr"), not the formatted whole
+// ("460 West Campus Dr, Blacksburg, VA"); common = the common name. Both come back with the configured case.
+const LOC_DELIMS = { ADDRESS: " ", MILE_MARKER: " @ ", LATITUDE_LONGITUDE: ", ", INTERSECTION: " / ", CUSTOM: ", " };
+function splitLocation(loc = {}) {
+  const common = (loc.commonName || "").trim();
+  let address = (Array.isArray(loc.data) ? loc.data : []).map((d) => String(d ?? "").trim()).filter(Boolean).join(LOC_DELIMS[loc.type] ?? ", ");
+  if (!address) {                         // no data list: fall back to the formatted text minus the common name
+    address = (loc.format || "").trim();
+    if (common && address.startsWith(common + ", ")) address = address.slice(common.length + 2);
+  }
+  return { address: caseText("address", address), common: caseText("commonName", common) };
+}
+
+// display-only versions (what is stored and sent never changes)
+const uName = (t) => caseText("unitName", t);
+const uLong = (t) => caseText("unitLongName", t);
+const aStat = (t) => caseText("assignmentStatus", t);     // assignment statuses: ENROUTE, ON SCENE, CLEAR ...
+const oStat = (t) => caseText("operationalStatus", t);    // operational statuses: AVAILABLE FOR CALLS ...
+
+// Log entry types that are narrative text. The viewer's Narrative section shows only NARRATIVE; the editor's shows all of
+// these. (The viewer's Log tab and the editor everywhere show every type.)
+const NARRATIVE_TYPES = ["NARRATIVE", "NOTE", "CRITICAL", "HIDDEN", "HIDDEN_CRITICAL"];

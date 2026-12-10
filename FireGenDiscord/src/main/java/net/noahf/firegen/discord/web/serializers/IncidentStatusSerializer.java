@@ -11,7 +11,12 @@ public class IncidentStatusSerializer extends JsonSerializer<IncidentStatusEmoji
 
     @Override
     public void serialize(IncidentStatusEmoji statusEmoji, JsonGenerator gen, SerializerProvider serializers) throws IOException {
-        gen.writeString(statusEmoji.getStatus().name());
+        gen.writeStartObject();
+
+        gen.writeStringField("name", statusEmoji.getStatus().name());
+        gen.writeBooleanField("active", statusEmoji.getStatus().isInProgress());
+
+        gen.writeEndObject();
     }
 
 }

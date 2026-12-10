@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.SerializerProvider;
 import net.noahf.firegen.api.incidents.location.IncidentLocation;
+import net.noahf.firegen.discord.incidents.structure.location.LocationPreset;
 
 import java.io.IOException;
 
@@ -24,6 +25,14 @@ public class IncidentLocationSerializer extends JsonSerializer<IncidentLocation>
             gen.writeString(data);
         }
         gen.writeEndArray();
+
+        if (location instanceof LocationPreset preset) {
+            gen.writeArrayFieldStart("crossStreets");
+            for (String street: preset.getCrossStreets()) {
+                gen.writeString(street);
+            }
+            gen.writeEndArray();
+        }
 
 
         gen.writeEndObject();

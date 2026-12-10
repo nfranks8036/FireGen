@@ -163,8 +163,8 @@ const Tables = (() => {
     defaultSort: [{ id: "status", dir: 1 }, { id: "time", dir: -1 }],
     cols: {
       status: { sortKey: (i) => { const k = (cfg.incidentStatuses || []).indexOf(i.status); return k < 0 ? 999 : k; } },
-      type: { sortKey: (i) => i.type?.name },
-      location: { sortKey: (i) => splitLocation(i.location).address || null },
+      type: { sortKey: (i) => typeText(i) },
+      location: { sortKey: (i) => splitLocation(i.location).address || caseText("crossStreets", crossText(i)) || null },
       common: { sortKey: (i) => splitLocation(i.location).common || null },
       units: { sortKey: activeUnits },
       number: { sortKey: (i) => Number(i.id) },

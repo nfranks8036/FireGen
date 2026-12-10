@@ -1,0 +1,14 @@
+{
+  "incident": {
+    "exportImageTitle": "Image",
+    "exportShareTitle": "Link",
+    "exportShowLocation": "Show Location",
+    "exportShowCross": "Show Cross Streets",
+    "exportShowNarrative": "Show Narrative",
+    "exportShowUnits": "Show Units",
+    "exportShowUsers": "Show Usernames"
+  },
+  "create": {
+    "timestampHint": "Starts as the time you opened this form. Change it if the call came in earlier; clear it to use the time the incident is created. 24-hour, your local time."
+  }
+}

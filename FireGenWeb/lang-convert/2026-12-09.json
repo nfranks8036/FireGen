@@ -1,0 +1,34 @@
+{
+  "editor": {
+    "closeAnyway": "Close anyway",
+    "closeUnitsNotClear": "{n} unit(s) not clear: {units}. If you close anyway, they will be set to clear.",
+    "noteBtn": "NOTE",
+    "noteTitle": "Add this as a NOTE: it goes in the incident log only, not the narrative (Ctrl+Enter does the same)",
+    "noteAdded": "Note added to the log",
+    "bulkPlaceholder": "BFD:DSP, BVRS:ENR, @BFD:ENR, R54:LEF>LGHM",
+    "bulkHint": "Sent exactly as typed, so selectors work too (e.g. @BFD). Separate with commas: UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY."
+  },
+  "location": {
+    "crossStreetsPlaceholder": "e.g. Main St",
+    "crossStreetsHint": "One street per box. + adds a box, − removes it. No boxes means no cross-streets.",
+    "crossStreetsAdd": "Add a cross-street",
+    "crossStreetsRemove": "Remove this cross-street"
+  },
+  "unitEditor": {
+    "hint": "Use a unit's Set status button, or tick several units (or type a selector) and use Set status for the selection. Pick a status and it is sent right away.",
+    "nUnits": "{n} units",
+    "nSelected": "{n} selected",
+    "noneOnIncident": "None of the selected units are on an incident, so there is nothing to remove.",
+    "removeTitleMany": "Remove {n} units from their incidents?",
+    "removeBodyMany": "Setting {status} takes the units off their current incidents: {incident}. Is that what you meant?",
+    "selectorPlaceholder": "Selector, e.g. @BFD,$ENROUTE or #2026-1234567",
+    "selectorHelp": "Terms separated by commas; a unit must match all of them. @AGENCY = units of an agency, $STATUS = units with a status (spaces allowed), #NUMBER = units on an incident.",
+    "selectorApply": "Select matches",
+    "selMatches": "{n} match",
+    "selEmptyTerm": "“{term}” needs something after it.",
+    "selBadTerm": "“{term}” isn't a selector. Start terms with @ (agency), $ (status) or # (incident).",
+    "selectShown": "Select shown",
+    "selectClear": "Clear",
+    "setStatusSelected": "Set status for selection ▾"
+  }
+}

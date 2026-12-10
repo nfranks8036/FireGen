@@ -91,11 +91,11 @@ public class AddNarrative implements ButtonAction, ModalAction {
             return;
         }
 
-        ServiceResponse<?> response = this.onSubmit(incident, user, textMapping.getAsString());
+        ServiceResponse<?> response = this.onSubmit(incident, user, textMapping.getAsString(), false);
         DiscordMessages.noMessage(event, response);
     }
 
-    public ServiceResponse<?> onSubmit(Incident incident, FireGenUser user, String narrative) {
+    public ServiceResponse<?> onSubmit(Incident incident, FireGenUser<?> user, String narrative, boolean critical) {
         FireGenVariables vars = Main.config.getFireGenVariables();
 
         narrative = narrative.toUpperCase();
@@ -110,7 +110,7 @@ public class AddNarrative implements ButtonAction, ModalAction {
 
         incident.addContributor(user);
         IncidentLogEntryImpl entry = (IncidentLogEntryImpl)
-                IncidentLogEntryImpl.of(user, narrative, IncidentLogEntry.EntryType.NARRATIVE);
+                IncidentLogEntryImpl.of(user, narrative, critical ? IncidentLogEntry.EntryType.CRITICAL : IncidentLogEntry.EntryType.NARRATIVE);
         LocalDateTime time = entry.getCustomTimeOrDefault();
         if (time.isAfter(LocalDateTime.now())) {
             return ServiceResponse.fail(user, "The time of the current narrative entry cannot be after the current moment!");

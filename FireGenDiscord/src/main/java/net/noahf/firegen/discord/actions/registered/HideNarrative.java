@@ -76,7 +76,7 @@ public class HideNarrative implements ButtonAction, StringDropdownAction {
         List<IncidentLogEntry> narrative = ((IncidentImpl) ctx.getIncident()).getNarrative();
         if (narrative.isEmpty()) {
             DiscordMessages.error(event, "There is no narrative text to hide.\n" +
-                    "Note: You cannot remove sections of the narrative not labelled 'NARRATIVE'");
+                    "Note: You cannot remove sections of the narrative not labelled 'NARRATIVE' or 'CRITICAL'");
             return;
         }
 
@@ -105,12 +105,12 @@ public class HideNarrative implements ButtonAction, StringDropdownAction {
             IncidentLogEntryImpl.EntryType type = entry.getType();
 
             if (
-                    type == IncidentLogEntryImpl.EntryType.NARRATIVE &&
+                    type.shouldShowNarrative() &&
                     values.contains(String.valueOf(entry.getId()))) {
                 // this means that the user has requested this entry to be hidden but it's currently viewable
 
                 unconfirmedChanges = true;
-                entry.setType(IncidentLogEntryImpl.EntryType.HIDDEN);
+                entry.setType(type.oppositeNarrative());
 
             } else if (
                     type == IncidentLogEntryImpl.EntryType.HIDDEN &&
@@ -118,7 +118,7 @@ public class HideNarrative implements ButtonAction, StringDropdownAction {
                 // this means that the user has requested to show this entry but it's currently hidden
 
                 unconfirmedChanges = true;
-                entry.setType(IncidentLogEntryImpl.EntryType.NARRATIVE);
+                entry.setType(type.oppositeNarrative());
 
             }
 

@@ -26,6 +26,7 @@ public class StructureController {
             return ApiResponse.ok(
                 configs.stream()
                         .map(SingleObjectConfiguration::getPath)
+                        .map(s -> s.replace(".json", ""))
                         .toList()
             );
 
@@ -34,7 +35,10 @@ public class StructureController {
         }
 
         SingleObjectConfiguration<?> config = configs.stream()
-                .filter(s -> s.getPath().equalsIgnoreCase(file))
+                .filter(s ->
+                        s.getPath().equalsIgnoreCase(file)
+                        || s.getPath().equalsIgnoreCase(file + ".json")
+                )
                 .findFirst().orElse(null);
 
         if (config == null) {
@@ -47,7 +51,7 @@ public class StructureController {
     private ResponseEntity<ApiResponse<?>> all(List<SingleObjectConfiguration<?>> configs) {
         Map<String, Object> returned = new HashMap<>();
         for (SingleObjectConfiguration<?> config : configs) {
-            returned.put(config.getPath(), config.get());
+            returned.put(config.getPath().replace(".json", ""), config.get());
         }
         return ApiResponse.ok(returned);
     }

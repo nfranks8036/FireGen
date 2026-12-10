@@ -1,0 +1,23 @@
+{
+  "incident": {
+    "exportShowNumber": "Show Incident Number"
+  },
+  "incidents": {
+    "showClosed": "Show closed incidents"
+  },
+  "editor": {
+    "timeBtn": "Time",
+    "timeTitle": "Give this entry its own time. Start the text with T1804 (today at 18:04) or D07162026T1804 (July 16, 2026 at 18:04). Not for notes.",
+    "narrTimeBad": "“{token}” isn't a real time. Use T1804 (today) or D07162026T1804 (month, day, year).",
+    "narrTimeFuture": "That time is in the future, and the server won't accept it.",
+    "narrTimeBeforeStart": "That time is before the incident's own time ({time}), and the server won't accept it.",
+    "narrTimeNote": "Notes can't be given a time. Untick Note, or remove the time from the start of the text.",
+    "narrTimeNoText": "Type the entry text after the time."
+  },
+  "logType": {
+    "NOTE": "NOTE",
+    "CRITICAL": "CRITICAL",
+    "HIDDEN": "HIDDEN",
+    "HIDDEN_CRITICAL": "HIDDEN CRITICAL"
+  }
+}
