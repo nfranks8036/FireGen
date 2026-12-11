@@ -13,6 +13,12 @@
       "style": "YELLOW"
     },
     {
+      "name": "IN THE AREA",
+      "short": "ARE",
+      "emoji": "<:IN_THE_AREA:1524543350286581951>",
+      "style": "BRIGHT YELLOW"
+    },
+    {
       "name": "ONSCENE",
       "short": "ONS",
       "emoji": "<:ONSCENE:1499197432624578701>",
@@ -22,7 +28,7 @@
       "name": "STAGED",
       "short": "STG",
       "emoji": "<:STAGED:1524543350286581951>",
-      "style": "BACKGROUND_GREEN"
+      "style": "BRIGHT_GREEN"
     },
     {
       "name": "LEFT FOR SECONDARY",

@@ -1,0 +1,20 @@
+{
+  "nav": {
+    "consoleTab": "Console"
+  },
+  "console": {
+    "fAll": "All",
+    "fCommands": "Commands",
+    "fChanges": "Changes",
+    "fReads": "Reads",
+    "showReads": "Show reads",
+    "showReadsTitle": "In “All”, also list the GET requests (mostly the page refreshing itself)",
+    "help": "Help",
+    "clear": "Clear",
+    "run": "Run",
+    "placeholder": "Type a command — press Tab to see what's available",
+    "empty": "Nothing here yet. Type <b>help</b>, or use the other tabs: every request they send shows up in this list.",
+    "tip": "Tab lists the commands · type a command and its choices appear with an explanation · help explains each one",
+    "keys": "Tab complete · ↑ ↓ choose (or earlier commands when no list is open) · Enter run · Esc close list · Ctrl+L clear screen · start with “dry” to only preview"
+  }
+}

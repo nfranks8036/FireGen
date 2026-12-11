@@ -66,7 +66,7 @@ let loginNotice = "";
 let busy = false;
 let incidents = [];
 let loadedOnce = false;
-let view = "loading";        // loading | login | list | form | units
+let view = "loading";        // loading | login | list | form | units | console
 let statusFilter = "ALL";
 let repaintNarrative = null; // set while an incident page is open
 let liveSync = null;         // set while the live edit page is open
@@ -166,7 +166,20 @@ function apiFail(body, status) {
 
 // Sends a request. Normally returns the "response" part of the usual
 // {"success","status","timestamp","response"} wrapper; with raw: true returns the body as is.
-async function request(path, { method = "GET", json, auth = false, raw = false } = {}) {
+// Every request is also written to the Console tab's log (apiLogStart / apiLogEnd, console.js).
+async function request(path, opts = {}) {
+  const entry = apiLogStart(opts.method || "GET", path, opts.json, opts.src);
+  try {
+    const out = await requestRaw(path, opts, entry.req);
+    apiLogEnd(entry, { ok: true, status: entry.req.status, response: entry.req.rawResponse });
+    return out;
+  } catch (ex) {
+    apiLogEnd(entry, { ok: false, status: entry.req.status, error: ex.message, response: entry.req.rawResponse });
+    throw ex;
+  }
+}
+
+async function requestRaw(path, { method = "GET", json, auth = false, raw = false } = {}, log = {}) {
   const headers = {};
   if (json !== undefined) headers["Content-Type"] = "application/json";
   if (auth && token) headers["Authorization"] = "Bearer " + token;
@@ -185,9 +198,11 @@ async function request(path, { method = "GET", json, auth = false, raw = false }
     .replace(/("contributors"\s*:\s*)\[([^\]]*)\]/g, (m, p, inner) =>
       p + "[" + inner.replace(/\d{16,}/g, (d) => '"' + d + '"') + "]");
 
+  log.status = res.status;
   let body;
   try { body = JSON.parse(text); } catch { throw new Error(L("editor.unexpectedResponse", { status: res.status })); }
   noteServerTime(body.timestamp);
+  if (!/\/auth\//.test(path)) log.rawResponse = body.response !== undefined ? body.response : body;     // never keep the login token
 
   if (res.status === 401 && auth) {
     logout(L("editor.sessionExpired"));
@@ -912,17 +927,21 @@ function makeLocationEditor({ initial = null, initialCross = null, showQuickFill
 
 function showView() {
   jumpKeys = null;
+  conUnmount();
   Tables.closeMenu();
   updateUserBox();
   repaintNarrative = null;
   liveSync = null;
   if (!token) { showLogin(); return; }
   const r = route();
-  $("tab-incidents").classList.toggle("on", r.name !== "units");
+  if (r.name === "edit") CON.last = String(r.id);      // "." in the Console means the incident you were on
+  $("tab-incidents").classList.toggle("on", r.name !== "units" && r.name !== "console");
   $("tab-units").classList.toggle("on", r.name === "units");
+  $("tab-console").classList.toggle("on", r.name === "console");
   closePicker();
   if (r.name === "list") renderList();
   else if (r.name === "units") renderUnits();
+  else if (r.name === "console") renderConsole();
   else openForm(r);
 }
 
@@ -933,6 +952,7 @@ function route() {
   if (m) return { name: "edit", id: dec(m[1]) };
   if (h === "new") return { name: "new" };
   if (h === "units") return { name: "units" };
+  if (h === "console") return { name: "console" };
   return { name: "list" };
 }
 
@@ -1654,26 +1674,8 @@ function buildEditPage(inc) {
   // ("12/10/26 18:03", "12/10/2026 6:03pm"); on sending it becomes the API's  THHMM  /  DMMDDYYYYTHHMM  prefix (after
   // "CRITICAL:" when that is ticked). Not available for notes. The API refuses times in the future or before the
   // incident's own time (to the minute), so those are caught here with a clear message.
-  const minute = (ms) => Math.floor(ms / 60000);
-  const p2 = (n) => String(n).padStart(2, "0");
-  // -> { token, date } or { error }
-  function parseNarrTime(raw) {
-    const m = raw.trim().match(/^(?:(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})[ ,T]+)?(\d{1,2}):?(\d{2})\s*([ap])?\.?m?\.?$/i);
-    const bad = { error: L("editor.narrTimeBad", { token: raw.trim() }) };
-    if (!m) return bad;
-    const now = new Date();
-    let hh = +m[4]; const mm = +m[5];
-    if (m[6]) { if (hh < 1 || hh > 12) return bad; hh = hh % 12 + (m[6].toLowerCase() === "p" ? 12 : 0); }
-    let y = now.getFullYear(), mo = now.getMonth() + 1, d = now.getDate();
-    const dated = m[1] != null;
-    if (dated) { mo = +m[1]; d = +m[2]; y = +m[3]; if (y < 100) y += 2000; }
-    const t = new Date(y, mo - 1, d, hh, mm);
-    if (hh > 23 || mm > 59 || t.getMonth() !== mo - 1 || t.getDate() !== d) return bad;
-    if (minute(t.getTime()) > minute(Date.now())) return { error: L("editor.narrTimeFuture") };
-    if (cur.time && minute(t.getTime()) < minute(cur.time * 1000)) return { error: L("editor.narrTimeBeforeStart", { time: fullTime(cur.time) }) };
-    const today = y === now.getFullYear() && mo === now.getMonth() + 1 && d === now.getDate();
-    return { token: today ? `T${p2(hh)}${p2(mm)}` : `D${p2(mo)}${p2(d)}${y}T${p2(hh)}${p2(mm)}`, date: t };
-  }
+  // shared with the Console's commands (console.js)
+  const parseNarrTime = (raw) => parseNarrTimeFor(raw, cur.time);
   async function sendNarrative() {
     const text = narrInput.value.trim();
     if (!text) return;
@@ -1845,6 +1847,7 @@ window.addEventListener("hashchange", () => {
 
 $("tab-incidents").addEventListener("click", () => { location.hash = "list"; });
 $("tab-units").addEventListener("click", () => { location.hash = "units"; });
+$("tab-console").addEventListener("click", () => { location.hash = "console"; });
 
 showView();
 fetchUnits();          // starts straight away, alongside the config and incident requests
