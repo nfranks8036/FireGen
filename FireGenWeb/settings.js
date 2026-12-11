@@ -191,6 +191,14 @@ const LH = SETTINGS.tHtml;
 const LB = SETTINGS.tBold;
 const LX = SETTINGS.label;
 
+// The emoji for an incident type's tag (FIRE, EMS, MOTOR_VEHICLE_CRASH …), from the language file's "incidentTag" group.
+// A tag with no entry there uses incidentTag.OTHER, so new tags from the API never break the list.
+const tagIcon = (tag) => {
+  const k = String(tag ?? "");
+  const hit = LX("incidentTag", k);
+  return hit !== k ? hit : LX("incidentTag", "OTHER");
+};
+
 // Turns an error reply from the API into one line of text for the person to read.
 //   firegen errors:   {"response": {"error": "DOES_NOT_EXIST", "code": 2, "description": "Unit does not exist: SUP6"}}
 //                     -> "Unit does not exist: SUP6 [DOES_NOT_EXIST · code 2]"   (all three fields)

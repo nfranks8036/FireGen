@@ -1,0 +1,12 @@
+{
+  "incidentTag": {
+    "FIRE": "🔥",
+    "EMS": "🚑",
+    "POLICE": "🚓",
+    "POLICE_WITH_WEAPON": "🚓",
+    "MOTOR_VEHICLE_CRASH": "🚗",
+    "NEW_INCIDENT": "🆕",
+    "GENERIC": "📋",
+    "OTHER": "📋"
+  }
+}

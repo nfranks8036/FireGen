@@ -523,3 +523,10 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
 }
 .tip.show { opacity: 1; transform: none; }
 [data-tip] { cursor: help; }
+
+/* Log entry given a different time than when it was made: the time it was given, in a box by the text */
+.entry-time {
+  display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--border, #ccc);
+  border-radius: 4px; font-size: .8em; line-height: 1.5; white-space: nowrap;
+  font-variant-numeric: tabular-nums; opacity: .85;
+}

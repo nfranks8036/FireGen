@@ -419,13 +419,12 @@ const statusActive = (s) => cfg.statusActive[s] ?? s !== "CLOSED";
 let showClosed = false;
 try { showClosed = localStorage.getItem("incdash.showClosed") === "1"; } catch { /* storage blocked */ }
 const listIncidents = () => incidents.filter((i) => showClosed || statusActive(i.status));
-const CATEGORY_ICON = { FIRE: "🔥", EMS: "🚑", POLICE: "🚓", MOTOR_VEHICLE_CRASH: "🚗",OTHER: "📋" };
 
 function category(i) {
   const t = i.type?.tag;
   if (t === "FIRE") return "FIRE";
   if (t === "EMS") return "EMS";
-  if (t === "POLICE" || t === "POLICE_WITH_WEAPON") return "POLICE";
+  if (t === "POLICE" || t === "POLICE_WITH_WEAPON") return "POLICE";      // row colour only; the icon comes from the language file
   return "OTHER";
 }
 
@@ -473,7 +472,7 @@ Tables.define("incidents", [
   { id: "status", label: L("columns.incidents.status"), width: 11, min: 110, cell: (i) => `<td>${statusPill(i.status)}</td>` },
   { id: "type", label: L("columns.incidents.type"), width: 22, min: 200, cell: (i) => `<td>
       <div class="typecell">
-        <span class="icon">${CATEGORY_ICON[category(i)]}</span>
+        <span class="icon">${tagIcon(i.type?.tag)}</span>
         <div><div class="tname">${esc(typeText(i))}</div><div class="sub">${esc(ago(i.time))} · #${esc(incNumber(i))}</div></div>
       </div>
     </td>` },
@@ -484,7 +483,7 @@ Tables.define("incidents", [
   { id: "number", label: L("columns.incidents.number"), width: 9, min: 100, show: false, cell: (i) => `<td class="mono">#${esc(incNumber(i))}</td>` },
   { id: "time", label: L("columns.incidents.time"), width: 14, min: 150, show: false, cell: (i) => `<td class="mono">${esc(fullTime(i.time))}</td>` },
   { id: "age", label: L("columns.incidents.age"), width: 8, min: 90, show: false, cell: (i) => `<td>${esc(ago(i.time))}</td>` },
-  { id: "category", label: L("columns.incidents.category"), width: 9, min: 100, show: false, cell: (i) => `<td>${esc(CATEGORY_ICON[category(i)])} ${esc(i.type?.tag ?? "")}</td>` },
+  { id: "category", label: L("columns.incidents.category"), width: 9, min: 100, show: false, cell: (i) => `<td>${esc(tagIcon(i.type?.tag))} ${esc(i.type?.tag ?? "")}</td>` },
   { id: "venue", label: L("columns.incidents.venue"), width: 14, min: 130, show: false, cell: (i) => `<td>${i.location?.venue ? esc(caseText("venue", i.location.venue)) : dash}</td>` },
   { id: "loctype", label: L("columns.incidents.loctype"), width: 11, min: 120, show: false, cell: (i) => `<td>${i.location?.type ? esc(String(i.location.type).replace(/_/g, " ")) : dash}</td>` },
   { id: "unitcount", label: L("columns.incidents.unitcount"), width: 8, min: 90, show: false, cell: (i) => `<td>${(i.units || []).filter((u) => !isRemoved(u)).length}</td>` },
@@ -810,7 +809,7 @@ function logGroup(i) {
     <div class="group flush">
       <h3 class="group-title"><span>${LH(active.length ? "incident.logTitleFiltered" : "incident.logTitle", { shown: shown.length, total: allLog.length })}</span>${Tables.tools("log")}</h3>
       ${filters}
-      ${Tables.entryTable("log", shown, { empty: L("incident.noLogEntries") })}
+      ${Tables.entryTable("log", shown, { empty: L("incident.noLogEntries"), viewer: true })}
     </div>`;
 }
 

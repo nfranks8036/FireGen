@@ -248,10 +248,28 @@ const Tables = (() => {
 
   // ---- log / narrative entries (same columns in the viewer and the editor) ----
 
+  // Viewer mode: the Time column is when the entry was really made (trueTime). When the entry was
+  // given a different time (backdated), that time is shown in a box beside the text: just the time
+  // on the same day as trueTime, day and time otherwise.
+  let viewerEntries = false;
+  const trueOf = (l) => l.trueTime ?? l.time;
+  const shownTime = (l) => (viewerEntries ? trueOf(l) : l.time);
+  const sameDay = (a, b) => new Date(a * 1000).toDateString() === new Date(b * 1000).toDateString();
+  function entryTextCell(l) {
+    let box = "";
+    if (viewerEntries && l.trueTime != null && l.time != null && l.trueTime !== l.time) {
+      const t = sameDay(l.time, l.trueTime)
+        ? timeOnly(l.time)
+        : new Date(l.time * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + " " + timeOnly(l.time);
+      box = `<span class="entry-time" title="${esc(fullTime(l.time))}">${esc(t)}</span> `;
+    }
+    return `<td>${box}${esc(entryText(l))}</td>`;
+  }
+
   const ENTRY_COLS = [
     { id: "time", label: L("columns.entries.time"), width: "6.5rem", min: 100,
-      sortKey: (l) => l.time, firstDir: -1,
-      cell: (l) => `<td class="meta mono nowrap" title="${esc(fullTime(l.time))}">${esc(timeOnly(l.time))}</td>` },
+      sortKey: (l) => shownTime(l), firstDir: -1,
+      cell: (l) => `<td class="meta mono nowrap" title="${esc(fullTime(shownTime(l)))}">${esc(timeOnly(shownTime(l)))}</td>` },
     { id: "type", label: L("columns.entries.type"), width: "10rem", min: 130,
       sortKey: (l) => l.type,
       cell: (l) => `<td class="meta">${logTag(l.type)}</td>` },
@@ -260,7 +278,7 @@ const Tables = (() => {
       cell: (l) => `<td class="meta">${userHtml(l.contributor)}</td>` },
     // hard rule: entry text can never be sorted
     { id: "text", label: L("columns.entries.text"), width: null, min: 220, sortable: false,
-      cell: (l) => `<td>${esc(entryText(l))}</td>` },
+      cell: entryTextCell },
     { id: "date", label: L("columns.entries.date"), width: 10, min: 110, show: false,
       sortKey: (l) => l.time, firstDir: -1,
       cell: (l) => `<td class="meta mono nowrap">${esc(new Date(l.time * 1000).toLocaleDateString())}</td>` },
@@ -273,8 +291,11 @@ const Tables = (() => {
   define("narrative", ENTRY_COLS, { defaultSort: [{ id: "time", dir: -1 }] });
   define("log", ENTRY_COLS, { defaultSort: [{ id: "time", dir: -1 }] });
 
-  function entryTable(key, list, { empty } = {}) {
-    return table(key, list, (l) => (l.type === "CRITICAL" || l.type === "HIDDEN_CRITICAL" ? 'class="row-crit"' : ""), { empty });
+  function entryTable(key, list, { empty, viewer } = {}) {
+    viewerEntries = !!viewer;
+    try {
+      return table(key, list, (l) => (l.type === "CRITICAL" || l.type === "HIDDEN_CRITICAL" ? 'class="row-crit"' : ""), { empty });
+    } finally { viewerEntries = false; }
   }
 
   // The page redraws a table by replacing its HTML (every 5 s, and on every change), which would

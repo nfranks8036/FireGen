@@ -45,17 +45,17 @@
       "tag": "HOSPITALS"
     },
     {
+      "name": "ADVISED",
+      "short": "ADV",
+      "emoji": "<:ADVISED:1502511917707694184>",
+      "style": "CYAN"
+    },
+    {
       "name": "CLEAR",
       "short": "CLR",
       "emoji": "<:CLEAR:1499197493689188352>",
       "style": "WHITE",
       "purpose": "UNIT_CLEAR"
-    },
-    {
-      "name": "ADVISED",
-      "short": "ADV",
-      "emoji": "<:ADVISED:1502511917707694184>",
-      "style": "CYAN"
     }
   ],
 
