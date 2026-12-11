@@ -419,7 +419,7 @@ const statusActive = (s) => cfg.statusActive[s] ?? s !== "CLOSED";
 let showClosed = false;
 try { showClosed = localStorage.getItem("incdash.showClosed") === "1"; } catch { /* storage blocked */ }
 const listIncidents = () => incidents.filter((i) => showClosed || statusActive(i.status));
-const CATEGORY_ICON = { FIRE: "🔥", EMS: "🚑", POLICE: "🚓", OTHER: "📋" };
+const CATEGORY_ICON = { FIRE: "🔥", EMS: "🚑", POLICE: "🚓", MOTOR_VEHICLE_CRASH: "🚗",OTHER: "📋" };
 
 function category(i) {
   const t = i.type?.tag;
