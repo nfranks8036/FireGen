@@ -6,6 +6,8 @@ import net.noahf.firegen.discord.utilities.errors.ErrorBolus;
 import net.noahf.firegen.discord.utilities.errors.ErrorCode;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.function.Consumer;
+
 public record ServiceResponse<T>(
         boolean success,
         T response
@@ -56,6 +58,11 @@ public record ServiceResponse<T>(
 
     public ServiceResponse<?> onSuccess(Runnable runnable) {
         if (this.success()) runnable.run();
+        return this;
+    }
+
+    public ServiceResponse<T> onSuccess(Consumer<T> consumer) {
+        if (this.success()) consumer.accept(this.response());
         return this;
     }
 

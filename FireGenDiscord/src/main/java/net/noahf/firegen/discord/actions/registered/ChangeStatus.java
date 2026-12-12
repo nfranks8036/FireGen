@@ -17,6 +17,7 @@ import net.noahf.firegen.discord.incidents.structure.IncidentLogEntryImpl;
 import net.noahf.firegen.discord.services.ServiceResponse;
 import net.noahf.firegen.discord.users.FireGenUser;
 import net.noahf.firegen.discord.users.Permission;
+import net.noahf.firegen.discord.users.SystemUser;
 import net.noahf.firegen.discord.utilities.Log;
 import org.jetbrains.annotations.Nullable;
 
@@ -99,7 +100,11 @@ public class ChangeStatus implements ButtonAction {
         if (parameterStatus != null) {
             narrative = "Changed Incident Status: " + oldStatus.name() + " --> " + newStatus.name();
         }
-        incident.addLog(user, IncidentLogEntryImpl.EntryType.STATUS, narrative);
+
+
+        if (!user.equals(SystemUser.get())) {
+            incident.addLog(user, IncidentLogEntryImpl.EntryType.STATUS, narrative);
+        }
 
         incident.getMessagingService().sendAll();
         incident.getMessagingService().notifyPublishChange();

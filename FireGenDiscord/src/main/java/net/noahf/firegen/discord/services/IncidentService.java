@@ -53,13 +53,18 @@ public class IncidentService {
         @Override public String getAction() { return "created an incident with parameters"; }
     }
 
+    @SuppressWarnings("unchecked")
     public record IncidentEditRequest(
             String type, String location, String[] units, LocalDateTime timestamp, String narrative,
             Boolean published, String status, String[] crossStreets
     ) implements ServiceRequest {
         @Override
         public @NonNull String toString() {
-            return "";
+            return ServicesManager.toStringFields(
+                    of("type", type), of("location", location), of("units", units), of("timestamp", timestamp),
+                    of("narrative", narrative), of("published", published), of("status", status),
+                    of("crossStreets", crossStreets)
+            );
         }
         @Override public String getAction() { return "edited an incident"; }
     }
@@ -103,7 +108,8 @@ public class IncidentService {
             Main.incidents.commitIncident(incident);
         }
 
-        return response;
+        return response
+                .onSuccess(() -> Log.info(request.toStringUser(user)));
     }
 
     public ServiceResponse<?> editIncident(FireGenUser<?> user, Incident incident, IncidentEditRequest request) {
@@ -152,7 +158,7 @@ public class IncidentService {
             EditMode.editIncidents.put(user, incident);
         }
 
-        return response;
+        return response.onSuccess(() -> Log.info(request.toStringUser(user)));
     }
 
     public ServiceResponse<?> type(Incident incident, FireGenUser<?> user, String input) {

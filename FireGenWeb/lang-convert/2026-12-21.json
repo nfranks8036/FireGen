@@ -1,0 +1,5 @@
+{
+  "create": {
+    "noNewIncidentType": "No incident type is tagged NEW_INCIDENT, so a new incident can't be created. Tag one in incident_types."
+  }
+}

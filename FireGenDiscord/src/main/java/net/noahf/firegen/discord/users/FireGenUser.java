@@ -21,6 +21,7 @@ import java.util.List;
 @Getter
 @AllArgsConstructor
 @JsonSerialize(using = FireGenUserSerializer.class)
+@EqualsAndHashCode(of = {"username"})
 public class FireGenUser<T> implements Contributor<T>, Descriptor, UserDetails {
 
     private final long id;

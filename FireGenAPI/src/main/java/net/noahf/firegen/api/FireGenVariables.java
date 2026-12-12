@@ -50,6 +50,8 @@ public class FireGenVariables {
                     "http://127.0.0.1:5500", "http://localhost:5500"
             ));
 
+            this.onlineBaseUrl = "http://127.0.0.1:5500";
+
             this.shortTimeFormat = "HH:mm";
             this.longTimeFormat = "HH:mm:ss";
             this.dateFormat = "MM/dd/yyyy";
@@ -102,6 +104,8 @@ public class FireGenVariables {
     private String dateFormat;
 
     private List<String> allowedCors;
+
+    private String onlineBaseUrl;
 
     private IncidentTypeTag defaultTag;
     private IncidentType defaultType;

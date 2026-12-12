@@ -347,7 +347,12 @@ conCmd("new create", "new <type> [time=<when>] [units=E13:ENR,@BFD:DSP] [narr=\"
     let loc = null;
     if (a.opts.loc) { const [type, ...data] = a.opts.loc.split("|").map((s) => s.trim()); loc = { type, data, commonName: a.opts.common || "", venue: a.opts.venue || "" }; }
     const cross = a.opts.cross ? a.opts.cross.split("|").map((s) => s.trim()).filter(Boolean) : null;
-    const res = await conSend("POST", CREATE_PATH, p);
+    let res;
+    try { res = await conSend("POST", CREATE_PATH, p); }
+    catch (ex) {
+      if (ex.apiCode === ALREADY_ASSIGNED) throw new Error(`${ex.message}\nSome of those units are on another incident. Clear them first (clr <units>) and run it again.`);
+      throw ex;
+    }
     if (res == null) return;
     conTake(res);
     const nid = res && typeof res === "object" ? String(res.id ?? res.incident?.id ?? res.incidentId ?? "") : "";
@@ -433,11 +438,21 @@ conCmd("loc location", "loc <inc> <type id> <field> [<field> …] [common=…] [
   });
 
 // unit lists
-conCmd("add", "add <inc> <unit[:STATUS[>secondary]]> …", "Put units on an incident (the server understands selectors such as @BFD:DSP).", async (a) => {
+conCmd("add", "add <inc> <unit[:STATUS[>secondary]]> … [--move]", "Put units on an incident (the server understands selectors such as @BFD:DSP). --move clears units that are on another incident first.", async (a) => {
   conNeed(a, 2, "add <inc> <unit[:STATUS]> …");
   const inc = conFindInc(a.pos[0]);
   const toks = a.pos.slice(1).flatMap(conSplitList);
-  const res = await conSend("PATCH", conIncPath(inc), { units: toks });
+  const run = () => conSend("PATCH", conIncPath(inc), { units: toks });
+  let res;
+  try { res = await run(); }
+  catch (ex) {
+    if (ex.apiCode !== ALREADY_ASSIGNED) throw ex;
+    if (!a.flags.has("move")) throw new Error(`${ex.message}\nAdd --move to clear those units off their other incident first.`);
+    const units = await shortsOfEntries(toks);
+    if (!units.length) throw ex;
+    await conSend("PATCH", "/api/units", { units, status: statusWire(cfg.clearShort) });
+    res = await run();
+  }
   if (res !== null) { conTake(res); conOut(`sent ${toks.length} unit entr${toks.length > 1 ? "ies" : "y"}`); fetchUnits(); }
 });
 
@@ -450,7 +465,7 @@ const conUnitsFrom = (words) => {
 };
 
 conCmd("status st", "status <units/selector> <STATUS[>secondary]> [inc=<inc>] [--move]",
-  "Set unit statuses (PATCH /api/units). With inc= the units are put on that incident. --move clears units that are on another incident first.", async (a) => {
+  "Set unit statuses (PATCH /api/units). The units are put on inc=<inc>, or on the selected incident (.) when inc= is left out (not for clear / removed statuses; inc=none sends no incident). --move clears units that are on another incident first.", async (a) => {
     conNeed(a, 2, "status <units/selector> <STATUS[>secondary]> [inc=<inc>]");
     if (!unitsLoaded) await fetchUnits();
     const stText = a.pos[a.pos.length - 1];
@@ -458,7 +473,17 @@ conCmd("status st", "status <units/selector> <STATUS[>secondary]> [inc=<inc>] [-
     const units = conUnitsFrom(a.pos.slice(0, -1));
     const body = { units, status: statusWire(status.toUpperCase()) };
     if (sec) body.secondary = sec;
-    if (a.opts.inc) body.incident = String(conFindInc(a.opts.inc).id);
+    // No inc=  → the selected incident (".") — except for clear / removed statuses, which don't attach a unit anywhere.
+    // inc=none sends no incident at all.
+    let onInc = "";
+    if (/^(none|-)$/i.test(a.opts.inc || "")) { /* explicitly no incident */ }
+    else if (a.opts.inc) onInc = String(conFindInc(a.opts.inc).id);
+    else if (CON.last) {
+      const sh = status.toUpperCase(), nm = cfg.statusName[sh] || sh;
+      const detaches = [cfg.removedNames, cfg.clearNames].some((set) => set.has(nm) || set.has(sh));
+      if (!detaches) onInc = CON.last;
+    }
+    if (onInc) body.incident = onInc;
     const run = () => conSend("PATCH", "/api/units", body);
     try { await run(); }
     catch (ex) {
@@ -467,7 +492,7 @@ conCmd("status st", "status <units/selector> <STATUS[>secondary]> [inc=<inc>] [-
       await conSend("PATCH", "/api/units", { units, status: statusWire(cfg.clearShort) });
       await run();
     }
-    conOut(`${units.length} unit${units.length > 1 ? "s" : ""} → ${status.toUpperCase()}${sec ? ">" + sec : ""}`);
+    conOut(`${units.length} unit${units.length > 1 ? "s" : ""} → ${status.toUpperCase()}${sec ? ">" + sec : ""}${onInc ? `  on incident ${onInc}${a.opts.inc ? "" : "  (the selected one)"}` : ""}`);
     fetchUnits(); await conRefresh();
   });
 

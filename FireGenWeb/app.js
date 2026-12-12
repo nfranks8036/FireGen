@@ -246,6 +246,12 @@ function latestAssignment(u) {
 function isRemoved(u) {
   return cfg.removedNames.has(latestAssignment(u)?.status);
 }
+const isClear = (u) => cfg.clearNames.has(latestAssignment(u)?.status);       // purpose UNIT_CLEAR
+const incClosed = (i) => !statusActive(i.status);
+
+// The units to show for an incident: not the removed ones, and not the clear ones either while the incident is
+// open. Once it is closed every unit is clear anyway, so those are listed (by short name only; see unitChip).
+const shownUnits = (i) => (i.units || []).filter((u) => !isRemoved(u) && (!isClear(u) || incClosed(i)));
 
 function statusAbbr(name) {
   return cfg.statusShort[name] || name;
@@ -442,7 +448,7 @@ function incidentToolbar(shownCount) {
   const vis = listIncidents();
   STATUSES.forEach((s) => { counts[s] = 0; });
   vis.forEach((i) => { if (i.status in counts) counts[i.status]++; });
-  const unitsOut = vis.reduce((n, i) => n + (i.units || []).filter((u) => !isRemoved(u)).length, 0);
+  const unitsOut = vis.reduce((n, i) => n + shownUnits(i).length, 0);
 
   const chip = (key, label, n) => `
     <button class="mini ${key} ${statusFilter === key ? "on" : ""}" data-status="${key}">
@@ -461,18 +467,20 @@ function incidentToolbar(shownCount) {
     </div>`;
 }
 
-const unitChip = (u) => {
+// closed = the incident is closed: its units are all clear, so just the short name (no status, no colour).
+const unitChip = (u, closed) => {
+  if (closed) return `<span class="chip" title="${esc(unitLong(u))}"><b>${esc(unitShort(u))}</b></span>`;
   const a = latestAssignment(u);
   return `<span class="chip" style="${styleAttr(a?.style)}" title="${esc(unitLong(u))}${a ? " – " + esc(aStat(a.status)) : ""}"><b>${esc(unitShort(u))}</b>${a ? `<span class="st">${esc(aStat(statusAbbr(a.status)))}</span>` : ""}</span>`;
 };
 // At most SETTINGS.maxUnitsShown chips (config.json "maxUnitsShown", 0 = all); the rest become one "+N more" chip.
 const unitChips = (i) => {
-  const all = (i.units || []).filter((u) => !isRemoved(u));
+  const all = shownUnits(i), closed = incClosed(i);
   const max = SETTINGS.maxUnitsShown;
-  if (!max || all.length <= max) return all.map(unitChip).join("");
+  if (!max || all.length <= max) return all.map((u) => unitChip(u, closed)).join("");
   const rest = all.slice(max);
   const names = rest.map(unitShort).join(", ");
-  return all.slice(0, max).map(unitChip).join("")
+  return all.slice(0, max).map((u) => unitChip(u, closed)).join("")
     + `<span class="chip more" title="${esc(names)}">${esc(L("incidents.moreUnits", { n: rest.length }))}</span>`;
 };
 
@@ -509,7 +517,7 @@ Tables.define("incidents", [
   { id: "category", label: L("columns.incidents.category"), width: 9, min: 100, show: false, cell: (i) => `<td>${esc(tagIcon(i.type?.tag))} ${esc(i.type?.tag ?? "")}</td>` },
   { id: "venue", label: L("columns.incidents.venue"), width: 14, min: 130, show: false, cell: (i) => `<td>${i.location?.venue ? esc(caseText("venue", i.location.venue)) : dash}</td>` },
   { id: "loctype", label: L("columns.incidents.loctype"), width: 11, min: 120, show: false, cell: (i) => `<td>${i.location?.type ? esc(String(i.location.type).replace(/_/g, " ")) : dash}</td>` },
-  { id: "unitcount", label: L("columns.incidents.unitcount"), width: 8, min: 90, show: false, cell: (i) => `<td>${(i.units || []).filter((u) => !isRemoved(u)).length}</td>` },
+  { id: "unitcount", label: L("columns.incidents.unitcount"), width: 8, min: 90, show: false, cell: (i) => `<td>${shownUnits(i).length}</td>` },
   { id: "published", label: L("columns.incidents.published"), width: 10, min: 110, show: false, cell: (i) => `<td>${esc(String(i.publishStatus ?? "").replace(/_/g, " "))}</td>` },
   { id: "contributors", label: L("columns.incidents.contributors"), width: 10, min: 110, show: false, cell: (i) => `<td>${contributorsHtml(i)}</td>` },
   { id: "narrative", label: L("columns.incidents.narrative"), width: 24, min: 220, show: false, cell: (i) => { const l = latestLog(i, "NARRATIVE"); return `<td>${l ? esc(entryText(l)) : dash}</td>`; } },
@@ -528,7 +536,7 @@ function incidentTable() {
     .filter((i) => {
       if (!q) return true;
       const { common } = splitLocation(i.location); const address = listAddress(i);
-      return [typeText(i), i.status, i.id, address, common, i.location?.venue, ...(i.units || []).filter((u) => !isRemoved(u)).map(unitShort)]
+      return [typeText(i), i.status, i.id, address, common, i.location?.venue, ...shownUnits(i).map(unitShort)]
         .some((v) => String(v ?? "").toLowerCase().includes(q));
     });
 
@@ -739,13 +747,14 @@ function timeOnly(sec) {
 
 // Units on one incident (the table on the incident page)
 const lastAssign = (u) => latestAssignment(u);
+let unitsClosedView = false;         // drawing the units of a closed incident: no status column text
 const assignText = (u) => { const a = lastAssign(u); return a ? aStat(a.status) + (a.secondary ? " → " + a.secondary : "") : "—"; };
-const incUnitRowAttrs = (u) => { const a = lastAssign(u); return `class="styled ${cfg.removedNames.has(a?.status) ? "removed" : ""}" style="${styleAttr(a?.style)}"`; };
+const incUnitRowAttrs = (u) => { const a = lastAssign(u); return unitsClosedView ? `class="styled"` : `class="styled ${cfg.removedNames.has(a?.status) ? "removed" : ""}" style="${styleAttr(a?.style)}"`; };
 
 Tables.define("incidentUnits", [
   { id: "unit", label: L("columns.incidentUnits.unit"), width: 12, min: 90, cell: (u) => { const short = esc(unitShort(u)); return `<td><b>${unitsById[u.unit] ? `<a class="link" href="#unit=${esc(u.unit)}">${short}</a>` : short}</b></td>`; } },
   { id: "name", label: L("columns.incidentUnits.name"), width: 30, min: 180, cell: (u) => `<td>${esc(unitLong(u))}</td>` },
-  { id: "status", label: L("columns.incidentUnits.status"), width: 28, min: 160, cell: (u) => `<td>${esc(assignText(u))}</td>` },
+  { id: "status", label: L("columns.incidentUnits.status"), width: 28, min: 160, cell: (u) => `<td>${unitsClosedView ? "" : esc(assignText(u))}</td>` },
   { id: "updated", label: L("columns.incidentUnits.updated"), width: 30, min: 200, cell: (u) => { const a = lastAssign(u); return `<td class="mono">${a ? `${esc(fullTime(a.timestamp))} <span class="gray ago">(${esc(ago(a.timestamp))})</span>` : "—"}</td>`; } },
   // ---- extra fields (hidden until turned on)
   { id: "agency", label: L("columns.incidentUnits.agency"), width: 12, min: 100, show: false, cell: (u) => { const x = unitsById[u.unit]; return `<td>${x ? esc(cfg.agencyShort[x.parentAgency] || x.parentAgency) : "—"}</td>`; } },
@@ -792,7 +801,7 @@ function detailsTab(i) {
       ${field(L("incident.number"), esc(incNumber(i)), "number")}
       ${field(L("incident.status"), statusPill(i.status))}
       ${field(L("incident.timestamp"), `${esc(fullTime(i.time))} <span class="gray ago">(${esc(ago(i.time))})</span>`)}
-      ${field(L("incident.contributorCount"), contributorsHtml(i))}
+      ${field(L("incident.contributorCount"), contributorsHtml(i), "contributors")}
       ${field(L("incident.published"), esc(i.publishStatus))}
     </div>`;
 
@@ -808,7 +817,7 @@ function detailsTab(i) {
   const g4 = `
     <div class="group flush" data-xp="units">
       <h3 class="group-title"><span>${LH("incident.unitsTitle")}</span>${Tables.tools("incidentUnits")}</h3>
-      ${Tables.table("incidentUnits", i.units || [], incUnitRowAttrs, { empty: L("incident.noUnits") })}
+      ${(() => { unitsClosedView = incClosed(i); try { return Tables.table("incidentUnits", (i.units || []).filter((u) => !isClear(u) || incClosed(i)), incUnitRowAttrs, { empty: L("incident.noUnits") }); } finally { unitsClosedView = false; } })()}
     </div>`;
 
   return g1 + g2 + g3 + g4;
@@ -1088,6 +1097,7 @@ async function exportImage(id, kind) {
     // the parts the person switched off in the Export menu
     const drop = (key) => clone.querySelectorAll(`[data-xp="${key}"]`).forEach((n) => n.remove());
     ["location", "cross", "number", "narrative", "units"].forEach((k) => { if (!exportOpts[k]) drop(k); });
+    if (!exportOpts.users) drop("contributors");      // "Show usernames" off: no names anywhere, so not the contributors either
     // relative times ("12m ago") are only right at the moment you look, so they never go into a picture
     clone.querySelectorAll(".ago").forEach((n) => n.remove());
     // removes a column everywhere: its cells AND its <col> entry (tables are fixed-layout, so a <col> left behind

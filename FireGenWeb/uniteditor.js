@@ -84,8 +84,35 @@ async function moveFromOtherIncident(g, sendIt) {
   const shorts = stuck.map((s) => s.short);
   for (const status of [cfg.clearShort, cfg.removeShort]) {     // first try clearing; if that isn't enough, remove
     await request("/api/units", { method: "PATCH", json: { units: shorts, status: statusWire(status) }, auth: true });
-    try { await sendIt(); return; }
+    try { return await sendIt(); }
     catch (ex) { if (ex.apiCode !== ALREADY_ASSIGNED || status === cfg.removeShort) throw ex; }
+  }
+}
+
+// Putting units on an incident any other way than patchUnits (the quick-add box PATCHes the incident's own "units"):
+// if the server answers UNIT_ALREADY_ASSIGNED_TO_OTHER_INCIDENT, ask whether to take those units off their other
+// incident, clear them and send again. `entries` are unit short names or quick-add pieces like "E13:ENR" / "@BFD:DSP"
+// (the part before the ":" is read like a selector). Returns what sendIt returns.
+async function shortsOfEntries(entries) {
+  if (!unitsLoaded) { try { await fetchUnits(); } catch { /* use the names as typed */ } }
+  const out = new Set();
+  for (const t of entries) {
+    const spec = String(t).split(":")[0].trim();
+    if (!spec) continue;
+    const r = runSelector(spec);
+    if (!r.error && r.units.length) r.units.forEach((u) => out.add(u.short));
+    else if (!/^[@$#]/.test(spec)) out.add(spec);
+  }
+  return [...out];
+}
+async function withMoveRetry(entries, incidentId, sendIt) {
+  try {
+    return await sendIt();
+  } catch (ex) {
+    if (ex.apiCode !== ALREADY_ASSIGNED) throw ex;
+    const units = await shortsOfEntries(entries);
+    if (!units.length) throw ex;
+    return await moveFromOtherIncident({ units, withIncident: incidentId }, sendIt);
   }
 }
 

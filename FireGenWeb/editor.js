@@ -956,7 +956,6 @@ function route() {
   const dec = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
   const m = h.match(/^edit=(.*)$/);
   if (m) return { name: "edit", id: dec(m[1]) };
-  if (h === "new") return { name: "new" };
   if (h === "units") return { name: "units" };
   if (h === "console") return { name: "console" };
   return { name: "list" };
@@ -1101,7 +1100,7 @@ $("view").addEventListener("click", (e) => {
     renderList();
     return;
   }
-  if (e.target.closest("[data-new]")) { location.hash = "new"; return; }
+  if (e.target.closest("[data-new]")) { createIncident(); return; }
   const ro = e.target.closest("[data-reopen]");
   if (ro) { autoReopen = ro.dataset.reopen; location.hash = `edit=${ro.dataset.reopen}`; return; }
   const ed = e.target.closest("[data-edit]");
@@ -1133,8 +1132,6 @@ function openForm(r) {
     $("view").replaceChildren(el("div", { class: "group gray" }, L("common.loading")));
     return;
   }
-  if (r.name === "new") { buildCreateForm(); return; }
-
   const inc = incidents.find((i) => String(i.id) === r.id);
   if (!inc) {
     view = "form";
@@ -1147,212 +1144,40 @@ function openForm(r) {
   buildEditPage(inc);
 }
 
-// -- CREATE: one form, sent with a single button --
+// -- CREATE: no form. "New Incident" makes an incident with the first incident type tagged NEW_INCIDENT right away
+// (POST /api/incidents/create, only "type"), then opens it in the edit page, where everything else is filled in. --
 
-function buildCreateForm() {
-  view = "form";
+let creating = false;
+async function createIncident() {
+  if (creating) return;
+  const type = cfg.defaultType;                       // the first incident type whose tag is NEW_INCIDENT
+  if (!type) { toast(L("create.noNewIncidentType"), "error"); return; }
+  creating = true;
+  const btn = document.querySelector("[data-new]");
+  if (btn) btn.disabled = true;
+  try {
+    const before = new Set(incidents.map((i) => String(i.id)));
+    const res = await request(CREATE_PATH, { method: "POST", json: { type }, auth: true });
+    toast(L("create.created"));
+    if (looksLikeIncident(res)) incidents = mergeIncident(incidents, res);      // POST .../create answers with the new incident
+    else { resetIncidentSync(); incidents = await syncIncidents(request, incidents); }
 
-  const typeCombo = makeCombo({ options: cfg.types, customPrefix: CUSTOM_TYPE_PREFIX, acceptPub: true, value: cfg.defaultType, placeholder: L("editor.typeSearch"), onChange: () => update() });
-  const locEditor = makeLocationEditor({ onChange: () => update() });
-  // starts as the moment this form was opened (New Incident / Reset), so it only needs editing if the call came in earlier
-  const tsInput = el("input", { class: "text", type: "text", value: fmtTs(Math.floor(Date.now() / 1000)), placeholder: L("editor.timestampFormat"), oninput: () => update() });
-  const tsNow = el("button", { class: "btn small", type: "button", onclick: () => { tsInput.value = fmtTs(Math.floor(Date.now() / 1000)); update(); } }, L("editor.now"));
-  const narrative = el("input", { class: "text", type: "text", placeholder: L("create.narrativePlaceholder"), oninput: () => update() });
-
-  // validation messages float over the page, so they never push anything around
-  const errBox = el("div", { class: "formerr floating", hidden: true });
-  const summary = el("div", { class: "grow" });
-  const preview = el("pre", {});
-  const saveBtn = el("button", { class: "btn primary", type: "button" }, L("create.submit"));
-  const resetBtn = el("button", { class: "btn", type: "button", onclick: () => buildCreateForm() }, L("create.reset"));
-
-  // units
-  const rows = [];
-  const rawUnits = [];                 // quick-add pieces, sent exactly as typed
-  const unitsBox = el("div", {});
-  const addUnit = makeCombo({ options: cfg.unitOptions, allowCustom: true, placeholder: L("editor.addUnit"), compact: true, showName: true, onCommit: () => addPair.st.focus() });
-  const addPair = statusPair({ showName: true, onStatusCommit: () => addPair.sec.focus(), onSecCommit: () => addRow() });
-
-  function paintUnits() {
-    unitsBox.replaceChildren();
-    if (rawUnits.length) {
-      unitsBox.append(el("div", { class: "raw-units" }, rawUnits.map((t) =>
-        el("span", { class: "raw-chip" }, t, el("button", { type: "button", title: L("editor.remove"), onclick: () => { rawUnits.splice(rawUnits.indexOf(t), 1); paintUnits(); update(); } }, "×")))));
+    // find the new incident: use the response if it has a numeric id, otherwise the one that just appeared
+    let nid = null;
+    const rid = res && typeof res === "object" ? (res.id ?? res.incident?.id ?? res.incidentId) : null;
+    if (rid != null && /^(\d+|\d{4}-\d+)$/.test(String(rid))) nid = String(rid);
+    else {
+      const fresh = incidents.filter((i) => !before.has(String(i.id))).sort((a, b) => b.time - a.time);
+      if (fresh.length) nid = String(fresh[0].id);
     }
-    rows.forEach((row) => {
-      unitsBox.append(el("div", { class: "unit-edit-row" },
-        el("div", { class: "uname" }, el("b", {}, uName(row.short)), el("span", { class: "gray" }, uLong(row.long))),
-        row.pair.st.el,
-        row.pair.sec.el,
-        el("button", { class: "btn small", type: "button", onclick: () => { rows.splice(rows.indexOf(row), 1); paintUnits(); update(); } }, L("editor.remove"))));
-    });
+    if (!nid) toast(L("create.createdUnknown"), "error");
+    location.hash = nid ? `edit=${nid}` : "list";
+  } catch (ex) {
+    toast(ex.message, "error");
+  } finally {
+    creating = false;
+    if (btn && btn.isConnected) btn.disabled = false;
   }
-
-  function addRow() {
-    const typed = addUnit.get();
-    if (!typed) return;
-    const known = cfg.unitOptions.find((u) => u.value.toLowerCase() === typed.toLowerCase());
-    const short = known ? known.value : typed;
-    if (rows.some((r) => r.short.toLowerCase() === short.toLowerCase())) {
-      toast(L("create.unitDup", { unit: short }), "error");
-      return;
-    }
-    if (!addPair.st.valid()) { toast(L("editor.unitStatusBad"), "error"); return; }
-    const pair = statusPair({ status: addPair.st.get(), secondary: addPair.sec.get(), onChange: () => update() });
-    rows.push({ short, long: cfg.unitLong[short] || "", pair });
-    addUnit.set("");
-    addPair.st.set("");
-    addPair.sec.set("");
-    paintUnits();
-    update();
-    addUnit.focus();
-  }
-
-  // the one-line "powertool": the pieces are kept as typed (shown as chips) and go out in the create request's "units"
-  function addBulk() {
-    const tokens = rawUnitTokens(bulk.input.value);
-    if (!tokens.length) { toast(L("editor.bulkErrEmpty"), "error"); return; }
-    tokens.forEach((t) => { if (!rawUnits.includes(t)) rawUnits.push(t); });
-    bulk.input.value = "";
-    paintUnits();
-    update();
-    bulk.input.focus();
-  }
-  const bulk = bulkRow(addBulk);
-
-  function compute() {
-    const p = {};
-    const errors = [];
-
-    const t = typeCombo.get();
-    if (!typeCombo.valid()) errors.push(L("create.errTypeList"));
-    else if (!t) errors.push(L("create.errTypePick"));
-    else p.type = t;                                   // the only required field
-
-    if (rows.length || rawUnits.length) {
-      p.units = [];
-      for (const r of rows) {
-        if (!r.pair.st.valid()) { errors.push(L("create.errStatus", { unit: r.short })); continue; }
-        p.units.push(unitItem(r.short, r.pair.st.get(), r.pair.sec.get()));
-      }
-      p.units.push(...rawUnits);
-    }
-
-    const ts = tsInput.value.trim();
-    if (ts) {
-      const s = apiTs(ts);
-      if (!s) errors.push(L("editor.errTimestamp"));
-      else p.timestamp = s;
-    }
-
-    const n = narrative.value.trim();
-    if (n) p.initialNarrative = n;
-
-    // The location is optional. If filled in, it's set (PATCH .../location) right after the incident is created.
-    // The cross-streets are separate from the location and can be entered without one.
-    let locBody = null;
-    const lr = locEditor.read();
-    if (hasLocation(lr)) {
-      const locErrors = locEditor.validate();
-      errors.push(...locErrors);
-      if (!locErrors.length) locBody = locPartOf(lr);
-    }
-    const crossBody = lr.crossStreets.length ? lr.crossStreets : null;
-
-    return { p, errors, locBody, crossBody };
-  }
-
-  function update() {
-    const { p, errors, locBody, crossBody } = compute();
-    errBox.hidden = !errors.length;
-    errBox.textContent = errors.join(" ");
-    saveBtn.disabled = errors.length > 0 || !p.type;
-    summary.textContent = L("create.willSend", { fields: Object.keys(p).join(", ") || L("create.willSendNothing"), location: (locBody ? L("create.willSendLocation") : "") + (crossBody ? L("create.willSendCross") : "") });
-    preview.textContent = `POST ${CREATE_PATH}\n${JSON.stringify(p, null, 2)}`
-      + (locBody ? `\n\nthen PATCH /api/incidents/{new id}/location\n${JSON.stringify(locBody, null, 2)}` : "")
-      + (crossBody ? `\n\nthen PATCH /api/incidents/{new id}/cross-streets\n${JSON.stringify(crossBody)}` : "");
-  }
-
-  saveBtn.addEventListener("click", async () => {
-    const { p, errors, locBody, crossBody } = compute();
-    if (errors.length || !p.type) return;
-    saveBtn.disabled = true;
-    resetBtn.disabled = true;
-    try {
-      const before = new Set(incidents.map((i) => String(i.id)));
-      const res = await request(CREATE_PATH, { method: "POST", json: p, auth: true });
-      toast(L("create.created"));
-      if (looksLikeIncident(res)) incidents = mergeIncident(incidents, res);      // POST .../create answers with the new incident
-      else { resetIncidentSync(); incidents = await syncIncidents(request, incidents); }
-
-      // find the new incident: use the response if it has a numeric id, otherwise the one that just appeared
-      let nid = null;
-      const rid = res && typeof res === "object" ? (res.id ?? res.incident?.id ?? res.incidentId) : null;
-      if (rid != null && /^(\d+|\d{4}-\d+)$/.test(String(rid))) nid = String(rid);
-      else {
-        const fresh = incidents.filter((i) => !before.has(String(i.id))).sort((a, b) => b.time - a.time);
-        if (fresh.length) nid = String(fresh[0].id);
-      }
-
-      if (locBody || crossBody) {
-        if (!nid) toast(L("create.createdUnknown"), "error");
-        else {
-          try {
-            if (locBody) await request(`/api/incidents/${nid}/location`, { method: "PATCH", json: locBody, auth: true });
-          } catch (ex) {
-            toast(L("create.createdNoLocation", { message: ex.message }), "error");
-          }
-          try {
-            if (crossBody) await request(`/api/incidents/${nid}/cross-streets`, { method: "PATCH", json: crossBody, auth: true });
-          } catch (ex) {
-            toast(L("create.createdNoCross", { message: ex.message }), "error");
-          }
-          try { resetIncidentSync(); incidents = await syncIncidents(request, incidents); } catch { /* the page refreshes anyway */ }
-        }
-      }
-      location.hash = nid ? `edit=${nid}` : "list";
-    } catch (ex) {
-      toast(ex.message, "error");
-      saveBtn.disabled = false;
-    } finally {
-      resetBtn.disabled = false;
-    }
-  });
-
-  const page = el("div", { class: "page" },
-    el("div", { class: "subhead" },
-      el("button", { class: "back", onclick: () => { location.hash = "list"; } }, L("editor.backToList")),
-      el("span", { class: "gray" }, L("create.crumb"))),
-    el("div", { class: "page-title" }, el("div", { class: "big orange" }, L("create.title"))),
-    el("div", { class: "live-note" }, L("editor.shortcuts", { mod: MOD_NAME })),
-
-    group(L("create.groupIncident"),
-      frow(keyed(L("editor.type"), "T"), typeCombo.el, L("create.typeHint")),
-      frow(keyed(L("editor.timestamp"), "S"), el("div", { class: "inline" }, tsInput, tsNow), L("create.timestampHint")),
-      frow(keyed(L("create.initialNarrative"), "N"), narrative)),
-
-    group(keyed(L("create.groupLocation"), "L"),
-      locEditor.el,
-      el("div", { class: "hint" }, L("create.locationHint"))),
-
-    group(keyed(L("editor.groupUnits"), "U"),
-      unitsBox,
-      el("div", { class: "add-unit-row" }, addUnit.el, addPair.st.el, addPair.sec.el, el("button", { class: "btn small", type: "button", onclick: addRow }, L("editor.add"))),
-      bulk.el,
-      el("div", { class: "hint" }, L("create.unitsHint"))),
-
-    el("details", { class: "preview" }, el("summary", {}, L("create.preview")), preview),
-    errBox,
-    el("div", { class: "savebar" }, summary, resetBtn, saveBtn));
-
-  $("view").replaceChildren(page);
-  jumpKeys = {
-    KeyT: () => typeCombo.input, KeyS: () => tsInput, KeyL: () => firstInput(locEditor.el), KeyC: () => locEditor.cross,
-    KeyU: () => addUnit.input, KeyQ: () => bulk.input, KeyN: () => narrative,
-  };
-  paintUnits();
-  update();
-  typeCombo.focus();
 }
 
 // -- EDIT: live. Every change is sent the moment you apply it. --
@@ -1370,9 +1195,11 @@ function buildEditPage(inc) {
   let base = snapshot();            // what the server had the last time we synced
 
   // Send one change (PATCH), then reload so the page shows what the server now has.
-  async function send(body, okMsg = L("editor.saved"), sub = "") {
+  async function send(body, okMsg = L("editor.saved"), sub = "", unitEntries = null) {
     try {
-      const res = await request(path + sub, { method: "PATCH", json: body, auth: true });
+      const go = () => request(path + sub, { method: "PATCH", json: body, auth: true });
+      // units that are already on another incident: ask whether to take them off it, then send again
+      const res = unitEntries ? await withMoveRetry(unitEntries, cur.id, go) : await go();
       toast(okMsg);
       // PATCH /api/incidents/{id} answers with the edited incident, so no reload is needed
       if (!sub && looksLikeIncident(res)) { incidents = mergeIncident(incidents, res); apply(); return true; }
@@ -1665,7 +1492,7 @@ function buildEditPage(inc) {
     const tokens = rawUnitTokens(bulk.input.value);
     if (!tokens.length) { toast(L("editor.bulkErrEmpty"), "error"); return; }
     bulk.input.disabled = true;
-    const ok = await send({ units: tokens }, L("editor.bulkDone", { units: tokens.join(", ") }));
+    const ok = await send({ units: tokens }, L("editor.bulkDone", { units: tokens.join(", ") }), "", tokens);
     bulk.input.disabled = false;
     if (ok !== false) bulk.input.value = "";
     bulk.input.focus();

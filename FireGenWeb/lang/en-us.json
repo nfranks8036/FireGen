@@ -391,7 +391,8 @@
     "unitsHint": "Sent as e.g. 101, 101:ENR or 101:LEF>LGHM. The status and secondary are optional, and the secondary can be any text.",
     "preview": "Request preview",
     "willSendCross": " + cross-streets",
-    "createdNoCross": "Incident created, but the cross-streets weren't set: {message}"
+    "createdNoCross": "Incident created, but the cross-streets weren't set: {message}",
+    "noNewIncidentType": "No incident type is tagged NEW_INCIDENT, so a new incident can't be created. Tag one in incident_types."
   },
   "incidentStatus": {
     "PENDING": "PENDING",

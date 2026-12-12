@@ -14,6 +14,7 @@ import net.noahf.firegen.api.incidents.status.IncidentStatus;
 import net.noahf.firegen.api.incidents.types.IncidentType;
 import net.noahf.firegen.api.incidents.units.*;
 import net.noahf.firegen.discord.Main;
+import net.noahf.firegen.discord.actions.registered.ChangeStatus;
 import net.noahf.firegen.discord.config.files.ConfigAssignmentStatuses;
 import net.noahf.firegen.discord.config.files.ConfigIncidentTypes;
 import net.noahf.firegen.discord.incidents.IncidentManager;
@@ -397,16 +398,13 @@ public class IncidentImpl implements net.noahf.firegen.api.incidents.Incident {
                     + (secondary != null ? ">" + secondary.shortName() : "");
         }).collect(Collectors.joining(","));
         Log.info("Re-create statuses: " + recreateEvents);
-        this.addLog(LocalDateTime.now(), SystemUser.get(), IncidentLogEntry.EntryType.NOTE,
-                "All Units " + clear.getName().toUpperCase() + " - Recreate Statuses: " + recreateEvents
-        );
 
         this.getUnitAssignments().forEach(a -> a.assign(SystemUser.get(), clear, null));
 
         this.addLog(LocalDateTime.now(), SystemUser.get(), IncidentLogEntry.EntryType.UPDATE,
                 "Incident Closed - " + Main.config.getFireGenVariables().incidentStaleCloseMinutes() + "m Inactivity"
         );
-        this.status = IncidentStatus.CLOSED;
+        Main.actions.getAction(ChangeStatus.class).onSubmit(this, SystemUser.get(), IncidentStatus.CLOSED);
         this.update(false);
     }
 

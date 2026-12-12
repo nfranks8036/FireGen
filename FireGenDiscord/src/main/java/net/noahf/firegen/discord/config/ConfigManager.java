@@ -50,6 +50,7 @@ public class ConfigManager extends Manager<ConfigManager> {
                     .longTimeFormat(asStr(root, "long_time"))
                     .dateFormat(asStr(root, "date"))
                     .allowedCors(element(root, "cors", false, (f) -> f.getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList()))
+                    .onlineBaseUrl(asStr(root, "online_base_url", vars.get().onlineBaseUrl()))
                     .incidentTypesFile(asStr(files, "incident_types"))
                     .unitsFile(asStr(files, "units"))
                     .venuesFile(asStr(files, "venues"))

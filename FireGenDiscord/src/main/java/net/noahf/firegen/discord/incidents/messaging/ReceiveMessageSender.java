@@ -27,8 +27,11 @@ import net.noahf.firegen.discord.utilities.Log;
 import java.net.URLEncoder;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.StringJoiner;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class ReceiveMessageSender extends MessageSender {
@@ -133,7 +136,9 @@ public class ReceiveMessageSender extends MessageSender {
     public ImmutablePair<String, List<MessageEmbed>> getReceivingFormat() {
         IncidentImpl incident = super.getIncident();
 
-        List<String> log = super.getService().getNarrativeFormatted(incident, false, false);
+        List<String> narrativeList = super.getService().getNarrativeFormatted(incident, false, false);
+        String narrativeTitle ="\n\n**Narrative:**\n";
+        Function<List<String>, String> narrativeGet = (list) -> (!list.isEmpty() ? narrativeTitle + String.join("\n", list) : "");
 
         IncidentStatusEmoji status = Main.config.get(ConfigIncidentStatuses.class).asEmoji(incident.getStatus());
         IncidentTimeImpl time = (IncidentTimeImpl) incident.getTime();
@@ -161,19 +166,39 @@ public class ReceiveMessageSender extends MessageSender {
                             time.formatTimeShort(Main.config.getFireGenVariables()) + "` // " +
                         "<t:" + time.getUnix() + ":R>]\n\n" +
 
-                        "**Units:** " + this.getUnitsFormatted() + locationFormat + links +
-                        (!log.isEmpty() ? "\n\n**Narrative:**\n" + String.join("\n", log) : "");
+                        "**Units:** " + this.getUnitsFormatted() + locationFormat + links;
+
+        int totalLength = stringForm.length() + narrativeGet.apply(narrativeList).length();
 
         List<MessageEmbed> embedForm = new ArrayList<>();
-        if (stringForm.length() >= Message.MAX_CONTENT_LENGTH) {
-            stringForm = stringForm.split(String.valueOf(Character.MAX_VALUE))[0];
+        if (totalLength < MessageEmbed.DESCRIPTION_MAX_LENGTH && totalLength > Message.MAX_CONTENT_LENGTH) {
             embedForm.add(new EmbedBuilder()
                     .setTitle("Narrative:")
-                    .setDescription(DiscordMessages.truncate(String.join("\n", log), MessageEmbed.DESCRIPTION_MAX_LENGTH, "... *unable to show full output!*"))
+                    .setDescription(DiscordMessages.truncate(String.join("\n", narrativeList), MessageEmbed.DESCRIPTION_MAX_LENGTH, "... *unable to show full output!*"))
                     .build());
-        }
+        } else {
+            if (totalLength >= Message.MAX_CONTENT_LENGTH) {
+                String viewOnlineIncident =
+                        "`--:--` **NARRATIVE TOO LONG, VIEW ONLINE BY [CLICKING HERE](<" +
+                                (Main.config.getFireGenVariables().onlineBaseUrl() + "/#incident=" + incident.getId())
+                                + ">), ONLY LATEST ENTRIES SHOWN**";
+                int length = 0, index = 0;
+                for (String entry : narrativeList.reversed()) {
+                    if (stringForm.length() + length + entry.length() + viewOnlineIncident.length() + narrativeTitle.length()
+                            >= Message.MAX_CONTENT_LENGTH) {
+                        break;
+                    }
 
-        stringForm = stringForm.replace(String.valueOf(Character.MAX_VALUE), "");
+                    length += entry.length();
+                    index++;
+                }
+
+                narrativeList = new LinkedList<>(narrativeList.reversed().stream().limit(index).toList()).reversed();
+                narrativeList.addFirst(viewOnlineIncident);
+            }
+
+            stringForm = stringForm + narrativeGet.apply(narrativeList);
+        }
 
         return ImmutablePair.of(stringForm, embedForm);
     }
