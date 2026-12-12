@@ -11,6 +11,8 @@ const SETTINGS = (() => {
     configPrefix: "MontCo",
     userNameField: "name",
     refreshMs: 5000,
+    maxUnitsShown: 15,
+    maxContributorsShown: 3,
     createPath: "/api/incidents/create",
     unitStatusSendAs: "short",
     showEditorLink: true,
@@ -50,6 +52,9 @@ const SETTINGS = (() => {
   s.textCase = { ...defaults.textCase, ...(user.textCase && typeof user.textCase === "object" ? user.textCase : {}) };
   s.apiBase = String(s.apiBase ?? "");
   s.refreshMs = Math.max(1000, Number(s.refreshMs) || defaults.refreshMs);
+  // most unit chips shown per incident on the viewer's list; 0 = show all
+  s.maxContributorsShown = Number.isFinite(Number(user.maxContributorsShown)) && user.maxContributorsShown !== null && user.maxContributorsShown !== "" ? Math.max(0, Math.floor(Number(user.maxContributorsShown))) : defaults.maxContributorsShown;
+  s.maxUnitsShown = Number.isFinite(Number(user.maxUnitsShown)) && user.maxUnitsShown !== null && user.maxUnitsShown !== "" ? Math.max(0, Math.floor(Number(user.maxUnitsShown))) : defaults.maxUnitsShown;
 
   // ---- language ------------------------------------------------------------
   // lang/en-us.json is always loaded as the fallback, so a translation can leave out anything it doesn't change.
@@ -353,7 +358,38 @@ const tipAttr = (text) => (text ? ` data-tip="${String(text).replace(/&/g, "&amp
     watch = setInterval(() => { if (!owner || !owner.isConnected || !owner.matches(":hover")) hide(); }, 250);
   };
   const target = (e) => (e.target instanceof Element ? e.target.closest("[data-tip]") : null);
+
+  // Every other tooltip on the pages is a plain title="..." (in the HTML, built by the scripts, or set with .title = ...).
+  // Those are turned into the same quick tooltip: the text moves from title to data-tip as soon as the element
+  // appears, so the browser's slow default box never shows. The element keeps its own cursor (data-tipauto).
+  const adopt = (el) => {
+    const t = el.getAttribute("title");
+    if (t == null) return;
+    el.removeAttribute("title");
+    if (!t.trim()) return;
+    if (!el.hasAttribute("data-tip")) { el.setAttribute("data-tip", t); el.setAttribute("data-tipauto", ""); }
+    if (!el.hasAttribute("aria-label") && !el.textContent.trim() && !el.hasAttribute("aria-labelledby")) el.setAttribute("aria-label", t);
+  };
+  const adoptTree = (root) => {
+    if (root.nodeType !== 1) return;
+    if (root.hasAttribute("title")) adopt(root);
+    root.querySelectorAll("[title]").forEach(adopt);
+  };
+  let pend = new Set(), queued = false;
+  const flush = () => { queued = false; const p = pend; pend = new Set(); p.forEach((n) => { if (n.isConnected) adoptTree(n); }); };
+  const later = (n) => { pend.add(n); if (!queued) { queued = true; queueMicrotask(flush); } };
+  new MutationObserver((list) => {
+    for (const m of list) {
+      if (m.type === "attributes") later(m.target);
+      else m.addedNodes.forEach((n) => { if (n.nodeType === 1) later(n); });
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["title"] });
+  adoptTree(document.documentElement);
+  document.addEventListener("DOMContentLoaded", () => adoptTree(document.documentElement));
+
   document.addEventListener("mouseover", (e) => {
+    const near = e.target instanceof Element ? e.target.closest("[title]") : null;     // in case one slipped through
+    if (near) adopt(near);
     const el = target(e);
     if (!el || el === owner) return;
     hide();

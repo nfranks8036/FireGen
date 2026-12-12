@@ -1,0 +1,4242 @@
+[
+  {
+    "data": [
+      "460",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Agnew Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "500",
+      "Plantation Rd"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Alphin-Stuart Livestock Teaching Arena",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "700",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Ambler Johnston Hall East",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "720",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Ambler Johnston Hall West",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "140",
+      "Otey St NW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Architecture Annex",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "Draper Rd NW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Armory",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "355",
+      "Old Turner St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Art & Design Learning Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "530",
+      "Stadium Rd"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Beamer-Lawson Indoor Practice Facility",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1345",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Bishop-Favrao Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1327",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Burchard Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "570",
+      "Beamer Way"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Burrows-Burleson Tennis Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "800",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Burruss Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "320",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Campbell Hall East",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "300",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Campbell Hall Main",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "560",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Newman Library",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "675",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Cassell Coliseum",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "190",
+      "Alumni Mall"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Center for the Arts",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "310",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Cheatham Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "927",
+      "Southgate Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Chicken Hill Lot",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1455",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Classroom Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "770",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Cochrane Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "Stanger St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "College of Liberal Arts & Human Sciences Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "355",
+      "Old Turner St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Corps Leadership and Military Science Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1325",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Cowgill Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "185",
+      "Kent St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Creativity and Innovation District Residence Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "5250",
+      "Whitethorne Rd"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Dairy Science Complex - Kentland Farm",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "727",
+      "Prices Fork Rd"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Data & Decision Sciences",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1040",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Davidson Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "926",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Derring Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "285",
+      "Ag Quad Ln"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Dietrick Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "The Drillfield",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "598",
+      "Warren St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Old Growth Forest (Stadium Woods)",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1145",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Durham Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "410",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Eggleston Hall West",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "440",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Eggleston Hall Main",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "500",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Eggleston Hall East",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "340",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Engel Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "260",
+      "Duck Pond Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "English Field",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "280",
+      "Stanger St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Femoyer Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "360",
+      "Duck Pond Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Food Science and Technology Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "360",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Fralin Life Science Institute",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "711",
+      "Southgate Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "German Club Alumni Foundation",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "920",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Johnston Student Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "635",
+      "Prices Fork Rd"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Goodwin Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "155",
+      "Otey St NW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Graduate Life Center at Donaldson Brown",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "Garden Ln"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Hahn Garden Pavilion and Horticulture Garden",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "900",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Hahn Hall North",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "800",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Hahn Hall South",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "605",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Hahn Hurst Basketball Practice Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "240",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Harper Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "285",
+      "Duck Pond Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Harry T. Peters Jr. Large Animal Clinic",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "675",
+      "Research Center Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Health and Safety Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "195",
+      "Alumni Mall"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Henderson Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "385",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Hillcrest Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "570",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Hoge Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "445",
+      "Old Turner St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Holden Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "901",
+      "Prices Fork Rd"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "The Inn at Virginia Tech",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1230",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Human and Agricultural Biosciences Building I",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Hutcheson Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1075",
+      "Life Science Cir"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Institute for Critical Technology and Applied Science (ICTAS II)",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "21",
+      "Beamer Way"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Jamerson Athletic Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "350",
+      "Beamer Way"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Johnson-Miller Track Complex",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "490",
+      "Old Turner St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Hancock Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "500",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Johnson Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "325",
+      "Stanger St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Kelly Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "280",
+      "Alumni Mall"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Lane Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "185",
+      "Beamer Way"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Lane Stadium",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "185",
+      "Beamer Way"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Worsham Field",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "220",
+      "Ag Quad Ln"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Latham Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "430",
+      "Old Turner St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Lavery Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "970",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Life Sciences I Facility",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "175",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Litton-Reaves Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "220",
+      "Stanger St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Major Williams Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "741",
+      "Southgate Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Marching Virginians Field",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "799",
+      "Southgate Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Marching Virginians Field",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "225",
+      "Stanger St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "McBryde Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "895",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "McComas Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "130",
+      "Otey St NW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Media Annex",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "101",
+      "Draper Rd NW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Media Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "25",
+      "Beamer Way"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Merryman Athletic Facility",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "410",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Miles Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "320",
+      "Stanger St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Military Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "171",
+      "Turner St NW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Monteith Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "190",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "New Hall West",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "590",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "New Residence Hall East",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "Kent St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Newman Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "495",
+      "Old Turner St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Norris Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "300",
+      "Turner St NW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "North End Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "530",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "O'Shaughnessy Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "310",
+      "Stanger St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Old Security Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "150",
+      "Kent St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Owens Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "880",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Pamplin Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "505",
+      "Beamer Way"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Parking Services",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "750",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Patton Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "600",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Payne Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "260",
+      "Alumni Mall"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Pearson Hall East",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "310",
+      "Alumni Mall"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Pearson Hall West",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "610",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Peddrew-Yates Residence Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1330",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Perry Street Parking Garage",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "170",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Price Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "630",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Pritchard Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "330",
+      "Sterrett Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Public Safety Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "460",
+      "Old Turner St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Randolph Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "510",
+      "Beamer Way"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Rec Sports Field House",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "230",
+      "Beamer Way"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Rector Field House",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "265",
+      "Duck Pond Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Richard B. Talbot Educational Resources Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "850",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Robeson Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "210",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Sandy Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "490",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Saunders Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "155",
+      "Ag Quad Ln"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Seitz Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "181",
+      "Turner St NW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Shanks Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "Ag Quad Ln"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Slusher Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "870",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Smith Career Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "185",
+      "Ag Quad Ln"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Smyth Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "821",
+      "Southgate Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Sochinski-McKee Marching Virginians Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "240",
+      "Beamer Way"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Virginia Tech Softball Field",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "705",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Solitude",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "290",
+      "College Ave"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Squires Student Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1015",
+      "Life Science Cir"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Steger Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "230",
+      "Sterrett Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Sterrett Facility Complex",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "800",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Student Services",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "400",
+      "Stanger St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Surge Space Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "435",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Tennis Courts",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "443",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Tennis Courts",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "225",
+      "Grove Ln"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "The Grove",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "College Ave"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Theatre 101",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "191",
+      "Turner St NW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Thomas Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "867",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Thompson Field",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "620",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Torgersen Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Transit Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Transit Center, Orange Loop",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Transit Center, Maroon Loop",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "115",
+      "Kent St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "University Bookstore",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "180",
+      "Kent St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Vawter Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "811",
+      "Southgate Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Venture Out Challenge Course",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1085",
+      "Duck Pond Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Virginia Tech Golf Course Pro Shop",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "320",
+      "Stanger St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Virginia Tech Rescue Squad",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "205",
+      "Duck Pond Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Virginia-Maryland Regional College of Veterinary Medicine",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "925",
+      "Prices Fork Rd"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Visitor and Undergraduate Admissions Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "295",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Wallace Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "601",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "War Memorial Chapel",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "370",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "War Memorial Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "240",
+      "Kent St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Whitehurst Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1185",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Whittemore Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "295",
+      "Duck Pond Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "William E. Lavery Animal Health Research Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "890",
+      "Drillfield Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Williams Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "765",
+      "West Campus Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Wright House",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2750",
+      "Oak Ln Sph A"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Alpha Chi Omega",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2740",
+      "Oak Ln Sph B"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Pi Kappa Alpha",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2720",
+      "Oak Ln Sph C"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Phi Kappa Psi",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2805",
+      "Oak Ln Sph D"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Sigma Kappa",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2705",
+      "Oak Ln Sph E"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Pi Beta Phi",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2615",
+      "Oak Ln Sph F"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Alpha Phi",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2575",
+      "Oak Ln Sph G"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Delta Delta Delta",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2875",
+      "Oak Ln Sph H & R & Q"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Alpha Tau Omega & Alpha Sigma Phi/Phi Kappa Tau & Alpha Delta Pi",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3160",
+      "Oak Ln Sph I"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Delta Gamma",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3170",
+      "Oak Ln Sph J"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Kappa Kappa Gamma",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3115",
+      "Oak Ln Sph K & L"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Gamma Phi Beta & Zeta Tau Alpha",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3025",
+      "Oak Ln Sph M & N"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Chi Omega & Kappa Alpha Theta",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2965",
+      "Oak Ln Sph O & P"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Kappa Delta & Delta Sigma Phi",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2475",
+      "Oak Ln Speh"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Sigma Phi Epsilon & Main Office",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "245",
+      "Duck Pond Dr"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "VT Veterinary Medicine Phase I",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1385",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Hitt Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "895",
+      "Washington St SW"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "McComas Hall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "550",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Church on Main",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1311",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Cook Out",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1614",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "B&B Theatres Blacksburg",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "868",
+      "Prices Fork Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Chipotle Mexican Grill",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "900",
+      "Plantation Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Hilton Garden Inn",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3700",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "LewisGale Hospital Montgomery",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1601",
+      "Research Center Dr"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "VT Montgomery Airport",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "Clay St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Police Department",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "105",
+      "Southpark Dr"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Courtyard by Marriot",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "220",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Sharkey's",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "117",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Cabo Fish Taco",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1205",
+      "Old Mill Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "St. Mary's Catholic Church",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "902",
+      "Prices Fork Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "University Gateway Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "650",
+      "University City Blvd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Hyatt Place",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "413",
+      "Roanoke St E"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Lambda Chi Alpha",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "830",
+      "Davis St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "LewisGale Physicians ENT & The Hearing Clinic",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "829",
+      "Davis St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Pediatrics PLC",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "825",
+      "Davis St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "LewisGale Physicians Internal Medicine",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "817",
+      "Davis St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "LewisGale Physicians Breast Care & Carilion Clinic Cosmetic Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "801",
+      "Davis St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "LewisGale Physicians Cardiology",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "810",
+      "Hospital Dr"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Medical Associates of SWVA",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3706",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "River Ridge Dermatology",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3708",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "NRV Endodontics & Opulent Pediatrics",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3610",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Heritage Hall Healthcare & Rehabilitation Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3400",
+      "South Point Dr"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "English Meadows Assisted Living",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1301",
+      "Rugby Ln"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg South KinderCare",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "824",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Papa John's Pizza",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "800",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Advance Auto Parts",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "712",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "D’Rose Flowers and Gifts",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "712",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Edward Jones Financial",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "712",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Graf Research",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "708",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Eats Natural Grocery",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "708",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Valley Women’s Clinic",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "704",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Team Mannon BJJ",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "704",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Puzzlr",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "704",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Halwa Bakery & Cafe",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "704",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "New River Naturals",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "704",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Northpoint Insurance Advisors",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "704",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Wagner & Huber",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "704",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Mill Mountain Coffee & Tea",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "701",
+      "Progress St NE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Shelter Alternatives",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "701",
+      "Progress St NE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Energy Check",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "622",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "622 North",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "620",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Orange Bandana",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "620",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Insomnia Cookies",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "620",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Johnson Curran Optometry",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "620",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Tuck Chiropractic Clinic",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "620",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Manoca’s Salon",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "620",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "107 Success",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "618",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Stateson Homes",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "610",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Waffle House",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "610",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Easy Way Packaging",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "610",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Slake",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "608",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Taco Bell",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "606",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Auto Experts",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "600",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Shell",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "550",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Baptist Church",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "432",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "PK’s Bar & Grill",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "428",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Hefun Japanese Restaurant",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "424",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Morph Body Arts",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "420",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Herban Legend",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "418",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "The Maroon Door",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "410",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Executive Cutz",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "408",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Pipe & Tobacco",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "400",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Rustic Roots Olive Oils",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "106",
+      "Faculty St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Mosaic Pediatric Therapy",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "322",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Hokie House",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "322",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Top Cuts",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "318",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "CMG Leasing",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "318",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Creekmore Law",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "318",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Downtown Blacksburg Inc",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "314",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Chipotle",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "312",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Hanbury",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "306",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Modern Barber Shop",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "304",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "VT Thrift",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "302",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "The Cellar Restaurant",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "220",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Sharkey’s",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "208",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "310 Rosemont",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Colley Architects",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Virginia Credit Union",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "139",
+      "Jackson St NE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Sweet Appalachia Tattoo",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "120",
+      "Church St NE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Christ Episcopal Church",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "Roanoke St E"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Jewish Community",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "111",
+      "Church St SE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "United Methodist Church",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "Church St SE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Partnership",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "Church St SE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Law Office of Joel Jackson",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "Church St SE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Rosewood Pierce",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "205",
+      "Church St SE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "WDP & Associates",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "Washington St SE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "NRV Family Dentistry",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "303",
+      "Church St SE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Accounting Associates",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "118",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "USPS",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "116",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Adornment Body Piercing",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "114",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Bonnie Charlotte’s Botanicals",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "112",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Square 5 Public House",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "102",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Sugar Magnolia",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1020",
+      "Plantation Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Holiday Inn Express",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "105",
+      "Roanoke St E"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "QCowork",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "111",
+      "Roanoke St E"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Davidson Wealth Management",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "111",
+      "Roanoke St E"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Psychiatry",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "119",
+      "Church St NE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Verity",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "104",
+      "Jackson St NE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Yeah Siam",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "101",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "New River Art & Fiber",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "103",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Tavern",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "117",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Cabo Fish Taco",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "110",
+      "Roanoke St E"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "First Church of God",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "205",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Main Street Inn",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "207",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Mellow Mushroom",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "301",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "ATCS",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "301",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Twisted Liquid",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "301",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Pink Crush Salon",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "301",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Peacock Holland Construction",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "301",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Olio Financial",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "301",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Not Your Mama’s Pasta",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "301",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "New River Radio",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "301",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Cook Family Dentistry",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "301",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Capone's Jewelry",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "301",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Brownstone Barber Shop",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "608",
+      "University City Blvd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Your Pie Pizza",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Books",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "South Main Chiropractic",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Rogers Physical Therapy",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "N High Supply",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Little Bookworm",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Coins",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "403",
+      "Draper Rd SW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Hamro Kitchen",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "400",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Motor Company",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "300",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Municipal Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "ARC Blood Donations",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Underground Printing",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Sculpt",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "RK&K",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Real Life Dental",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Pointe West",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "OrthoVirginia",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "NRV Paw Wash",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Kingsview Partners",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "KIEF",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Kent Jewelers",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "250",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "JH Bards Spirits Co.",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "202",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "GES Inc.",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "202",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Moeya Japanese",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "202",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Trinity Real Estate",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "100",
+      "Draper Rd SW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "7-Eleven",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1201",
+      "Toms Creek Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "7-Eleven",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1350",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "7-Eleven",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1704",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Sheetz",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "118",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Rally House",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "100",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "National Bank Main",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "900",
+      "Hethwood Blvd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "National Bank Hethwood",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "901",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "National Bank North Main",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "110",
+      "Draper Rd NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Benny Marzano’s",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "110",
+      "Draper Rd NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "The Boardwalk",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "108",
+      "Roanoke St W"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Farmers Market",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "106",
+      "Roanoke St W"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "High Angle Herbs",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "104",
+      "Roanoke St W"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Ella’s Studio",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "101",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Steve’s Blacksburg Psychic",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "105",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Fringe Benefit",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "107",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Lia’s Hair Styling",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "109",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Melody Hookah Bar",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "111",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Champs Sports Bar",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "115",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Nice Dreams",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "115",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Lofts at the Lyric",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1575",
+      "Thomas Ln"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Back to Nature Landscaping & Construction",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "117",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Live Wire Tattoo",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "119",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Nick’s Hokie Mart",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "125",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "UPS",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "125",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "540 Social",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "125",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "BookHolders",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "153",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Gillie’s",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "212",
+      "Draper Rd NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Rivermill Bar & Grill",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "206",
+      "Draper Rd NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Bollo’s Cafe & Bakery",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "204",
+      "Draper Rd NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "The Burg Resto-Bar",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "126",
+      "Jackson St NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Viet Pho You",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Ridiculous Chicken",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "El Centro Taco Bar",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "207",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Campus Emporium",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "215",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "D.P. Dough",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "217",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Hokie Hair",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "221",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Joe’s Diner",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "223",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "XYZ Art Gallery",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "235",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "The Coop",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "239",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Namaste",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "109",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Green’s Grill",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "135",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "The Lyric Theatre",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "141",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Kabob & More",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "145",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "G2’s All American",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "149",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Wild Side Smoke Shop",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "217",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Top of the Stairs",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "217",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Bottom of the Stairs",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "217",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Jimmy John’s",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "211",
+      "Draper Rd NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Coffeeholics",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "211",
+      "Draper Rd NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Milk Parlor",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "213",
+      "Draper Rd NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "John’s Cameras and Records",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "201",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Souvlaki",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "203",
+      "College Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Greenhouse Boardshop",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "110",
+      "Turner St NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "McDonald’s",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "601",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Atlantic Union Bank",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "623",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "El Rodeo’s",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "320",
+      "Turner St NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Starbucks",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "225",
+      "Gilbert St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Hokie Centric",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "223",
+      "Gilbert St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Wine Lab",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "215",
+      "Gilbert St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "VelocityCare by Carilion Clinic",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "460",
+      "Turner St NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Buffalo Wild Wings",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "460",
+      "Turner St NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Tokyo Grill",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "460",
+      "Turner St NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Valley iRepair",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "460",
+      "Turner St NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Number 1 Hair Studio",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "460",
+      "Turner St NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Playa Bowls",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "460",
+      "Turner St NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Next Door Bake Shop",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "220",
+      "Gilbert St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Moge Tee",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "220",
+      "Gilbert St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Junzi Kitchen",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "220",
+      "Gilbert St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Sub Station II",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "701",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Wendy’s",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "210",
+      "Prices Fork Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Fit Body Boot Camp",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "210",
+      "Prices Fork Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Interiors Unlimited",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "210",
+      "Prices Fork Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Spicity",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "210",
+      "Prices Fork Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Professional Services",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "210",
+      "Prices Fork Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "India Garden",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1900",
+      "Grissom Ln"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Nellies Cave Park",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3401",
+      "Bruin Ln"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg High School",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3109",
+      "Prices Fork Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Middle School",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "813",
+      "Toms Creek Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Gilbert Linkous Elementary School",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "429",
+      "Harding Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Harding Avenue Elementary School",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2801",
+      "Prices Fork Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Kipps Elementary School",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "709",
+      "Airport Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Margaret Beeks Elementary School",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "204",
+      "Draper Rd SW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Alexander Black House and Cultural Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "625",
+      "Patrick Henry Dr"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Aquatic Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "303",
+      "Wilson Ave"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Bennett House",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "Miller St SW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Library",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "400",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Motor Company Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "300",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Municipal Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "Clay St SE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Police Department",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2701",
+      "Meadowbrook Dr"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Rotary Mountain Skills Bike Park",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2800",
+      "Commerce St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Transit",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1300",
+      "Progress St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Volunteer Rescue Squad",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1225",
+      "Brook Cir"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Brookfield Village Park",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "304",
+      "Cedar Hill Dr"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Cedar Hill Park",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "725",
+      "Patrick Henry Dr"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Community Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "510",
+      "Country Club Dr"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Crestview Tot Lot Playground",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1200",
+      "Deerfield Dr"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Deerfield Trail",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2100",
+      "Toms Creek Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Dog Park",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1087",
+      "Jennelle Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Ellett Valley Recreational Area",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "Progress St NE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Fire Station #1",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "2700",
+      "Prices Fork Rd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Fire Station #2",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "407",
+      "Hubbard St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Blacksburg Fire Station #3",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1411",
+      "North Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Goodwill",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "801",
+      "University City Blvd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "University Mall",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1775",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "CVS",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "600",
+      "University City Blvd"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "CVS",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "3620",
+      "South Main St"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Exxon",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "401",
+      "Progress St NE"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Sigma Nu & Theta Xi",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "130",
+      "Jackson St NW"
+    ],
+    "venue": "TOWN OF BLACKSBURG",
+    "common_name": "Olaika Bar",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "125",
+      "Shoppers Way"
+    ],
+    "venue": "TOWN OF CHRISTIANSBURG",
+    "common_name": "Ross Dress for Less",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "750",
+      "Imperial St"
+    ],
+    "venue": "TOWN OF CHRISTIANSBURG",
+    "common_name": "Montgomery County Government Building",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "200",
+      "Junkin St"
+    ],
+    "venue": "TOWN OF CHRISTIANSBURG",
+    "common_name": "Montgomery County Public Schools",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "5277",
+      "Prices Fork Rd"
+    ],
+    "venue": "MONTGOMERY COUNTY",
+    "common_name": "Blacksburg-VPI Sanitation Authority",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "4033",
+      "Pandapas Pond Rd"
+    ],
+    "venue": "MONTGOMERY COUNTY",
+    "common_name": "Pandapas Pond Parking Lot",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "198",
+      "Craig Creek Rd"
+    ],
+    "venue": "MONTGOMERY COUNTY",
+    "common_name": "Blacksburg Shooting Range",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "1636",
+      "Merrimac Rd"
+    ],
+    "venue": "MONTGOMERY COUNTY",
+    "common_name": "Blacksburg Fire Department Training Center",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "4021",
+      "Prices Fork Rd"
+    ],
+    "venue": "MONTGOMERY COUNTY",
+    "common_name": "Prices Fork Elementary School",
+    "type": "ADDRESS",
+    "cross_streets": []
+  },
+  {
+    "data": [
+      "123",
+      "Test St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Firewatch at Virginia Tech",
+    "type": "ADDRESS",
+    "cross_streets": []
+  }
+]

@@ -4,7 +4,7 @@
   "language": "en-us",
   "_languages": "Languages the user can switch between from the top bar (shown only when there are two or more). List the file names from the lang folder, without .json. Each file's meta.language is its display name. The user's pick is remembered in their browser; \"language\" above is the default.",
   "languages": [
-    "en-us", "en-bl"
+    "en-us"
   ],
   "_apiBase": "Where your API lives. Leave empty (\"\") if the pages are served from the same host as the API. A missing http:// is added for you.",
   "apiBase": "127.0.0.1:8080",
@@ -14,6 +14,10 @@
   "userNameField": "name",
   "_refreshMs": "How often the pages re-pull data, in milliseconds (minimum 1000).",
   "refreshMs": 5000,
+  "_maxUnitsShown": "Viewer only: the most unit chips shown for one incident in the incident list; the rest are summarised as \"+N more\" (hover it to see which). 0 shows all of them. The incident's own page always lists every unit.",
+  "maxUnitsShown": 15,
+  "_maxContributorsShown": "Viewer only: how many contributor usernames are listed for an incident before the rest are summarised as \"+N more\" (hover it to see who). 0 lists everyone.",
+  "maxContributorsShown": 3,
   "_createPath": "Editor only: the endpoint used to create an incident.",
   "createPath": "/api/incidents/create",
   "_unitStatusSendAs": "Editor only: what PATCH /api/units gets in \"status\": \"short\" (AVL, ENR, DSP) or \"name\" (IN SERVICE, ENROUTE, DISPATCHED).",

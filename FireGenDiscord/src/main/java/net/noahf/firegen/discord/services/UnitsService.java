@@ -129,7 +129,7 @@ public class UnitsService {
         }
 
         if (operational == null) {
-            throw new FireGenError(ErrorCode.DOES_NOT_EXIST);
+            throw new FireGenError(ErrorCode.DOES_NOT_EXIST, "Invalid operational status.");
         }
 
         for (Unit unit : units) {

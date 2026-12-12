@@ -387,3 +387,11 @@ tr.selected td { box-shadow: inset 0 0 0 9999px rgba(255, 138, 31, .14); }
 .con-info .bad { color: #f87171; }
 .con-info .warn { color: #fbbf24; }
 .con-keys { padding: 0 16px 10px; color: #6b7388; font: 11.5px ui-monospace, Menlo, Consolas, monospace; }
+.con-sel { padding: 7px 16px; border-top: 1px solid rgba(255,255,255,.08); font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #c5cbdb; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.con-sel .sl { color: #7c869c; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+.con-sel .sid { color: var(--orange, #f59e0b); }
+.con-sel .sd { color: #e5e9f4; }
+.con-sel .sm { color: #7c869c; }
+
+/* the underlined letter of a label is its Alt+<letter> jump key */
+label u, .sub-label u, .group-title u { text-decoration-thickness: 2px; text-underline-offset: 3px; }

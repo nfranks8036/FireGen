@@ -1,0 +1,59 @@
+{
+  "statuses": [
+    {
+      "name": "DISPATCHED",
+      "short": "DSP",
+      "emoji": "<:DISPATCHED:1499196518475890818>",
+      "style": "BLUE"
+    },
+    {
+      "name": "ENROUTE",
+      "short": "ENR",
+      "emoji": "<:ENROUTE:1499197412995239987>",
+      "style": "YELLOW"
+    },
+    {
+      "name": "ONSCENE",
+      "short": "ONS",
+      "emoji": "<:ONSCENE:1499197432624578701>",
+      "style": "GREEN"
+    },
+    {
+      "name": "ON ROUTE ",
+      "short": "ONS",
+      "emoji": "<:ONSCENE:1499197432624578701>",
+      "style": "GREEN"
+    },
+    {
+      "name": "ADVISED",
+      "short": "ADV",
+      "emoji": "<:ADVISED:1502511917707694184>",
+      "style": "CYAN"
+    },
+    {
+      "name": "CLEAR",
+      "short": "CLR",
+      "emoji": "<:CLEAR:1499197493689188352>",
+      "style": "WHITE",
+      "purpose": "UNIT_CLEAR"
+    }
+  ],
+
+  "tags": [
+    {
+      "name": "HOSPITALS",
+      "secondaries": [
+        {"name": "LewisGale Hospital Montgomery", "short": "LGHM", "emoji": "<:lewisgale:1528848188478591026>"},
+        {"name": "LewisGale Hospital Christiansburg Free-standing", "short": "LGHFS", "emoji": "<:lewisgale:1528848188478591026>"},
+        {"name": "Carilion New River Valley Medical Center", "short": "NRVMC", "emoji": "<:carilion:1528848468922339398>"},
+        {"name": "Carilion Roanoke Memorial Hospital", "short": "RMH", "emoji": "<:carilion:1528848468922339398>"},
+        {"name": "LewisGale Hospital Salem", "short": "LGH", "emoji": "<:lewisgale:1528848188478591026>"},
+        {"name": "LewisGale Hospital Pulaski", "short": "LGHP", "emoji": "<:lewisgale:1528848188478591026>"},
+        {"name": "Carilion Giles Community Hospital", "short": "GCH", "emoji": "<:carilion:1528848468922339398>"},
+        {"name": "UVA Health Medical Center", "short": "UVAMC", "emoji": "<:uvamc:1528848678205522193>"},
+        {"name": "Duke University Hospital", "short": "DUH", "emoji": "<:duh:1528848923635220591>"},
+        {"name": "Atrium Wake Forest Baptist Medical Center", "short": "WFBMC", "emoji": "<:wfbmc:1528849250430095487>"}
+      ]
+    }
+  ]
+}

@@ -28,7 +28,8 @@
   "common": {
     "loading": "Loading…",
     "total": "TOTAL",
-    "countOf": "{shown} of {total}"
+    "countOf": "{shown} of {total}",
+    "moreCount": "+{n} more"
   },
   "time": {
     "agoSeconds": "{n}s ago",
@@ -53,7 +54,8 @@
     "noMatch": "No incidents match.",
     "unitsOut": "UNITS OUT",
     "searchPlaceholder": "Search type, location, units, #id…",
-    "showClosed": "Show closed incidents"
+    "showClosed": "Show closed incidents",
+    "moreUnits": "+{n} more"
   },
   "columns": {
     "incidents": {
@@ -126,7 +128,7 @@
     "number": "Incident Number",
     "status": "Status",
     "timestamp": "Timestamp",
-    "contributorCount": "Contributor Count",
+    "contributorCount": "Contributors",
     "published": "Published",
     "narrativeTitle": "Narrative",
     "noNarrative": "No narrative entries.",
@@ -345,7 +347,7 @@
     "bulkErrSec": "“{token}”: a secondary needs a status.",
     "bulkErrDup": "{unit} is listed more than once.",
     "bulkDone": "Sent: {units}",
-    "shortcuts": "Shortcuts: {mod}+T type · {mod}+S timestamp · {mod}+L location · {mod}+C cross-streets · {mod}+U units · {mod}+Q quick add units · {mod}+N narrative",
+    "shortcuts": "Shortcuts: hold {mod} and press the underlined letter · {mod}+T type · {mod}+P published · {mod}+I close incident · {mod}+S timestamp · {mod}+L location · {mod}+C cross-streets · {mod}+U units · {mod}+Q quick add units · {mod}+N narrative",
     "crossStreetsUpdated": "Cross-streets updated",
     "closeAnyway": "Close anyway",
     "closeUnitsNotClear": "{n} unit(s) not clear: {units}. If you close anyway, they will be set to clear.",

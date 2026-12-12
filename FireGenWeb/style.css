@@ -518,11 +518,11 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   position: fixed; z-index: 1000; max-width: 280px; padding: 8px 11px;
   background: #0b0d13; color: #e6e9f0; border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .45); font-size: 12.5px; line-height: 1.4; font-weight: 500;
-  letter-spacing: 0; text-transform: none; pointer-events: none;
+  letter-spacing: 0; text-transform: none; pointer-events: none; white-space: pre-line;
   opacity: 0; transform: translateY(-3px); transition: opacity .08s ease-out, transform .08s ease-out;
 }
 .tip.show { opacity: 1; transform: none; }
-[data-tip] { cursor: help; }
+[data-tip]:not([data-tipauto]) { cursor: help; }
 
 /* Log entry given a different time than when it was made: the time it was given, in a box by the text */
 .entry-time {
@@ -530,3 +530,6 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-sel
   border-radius: 4px; font-size: .8em; line-height: 1.5; white-space: nowrap;
   font-variant-numeric: tabular-nums; opacity: .85;
 }
+
+/* "+N more" after the unit chips that were cut off */
+.chip.more { background: transparent; border-style: dashed; color: var(--label); cursor: help; }

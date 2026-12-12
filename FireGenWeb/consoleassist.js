@@ -7,7 +7,7 @@
 // opts: key=value options     flags: --name switches     about: what it really does     ex: examples
 
 const CAS_KINDS = {
-  inc: "An incident: its id (9630173) or number (2026-9630173). Type to search by id, type or address. . means the incident you are editing / used last.",
+  inc: "An incident: its id (9630173) or number (2026-9630173). Type to search by id, type or address. . means the selected incident (shown above the prompt; change it with  use <inc>).",
   unit: "A unit: its short name (E13, 104). Several are fine when separated by commas.",
   selector: "Units: names (E13,SUP5), or @AGENCY (a whole agency), $STATUS (units with that status), #INCIDENT (units on it). Commas add names; @ $ # narrow each other: @BFD,$ENROUTE = BFD units that are enroute.",
   unititem: "A unit to attach, as UNIT, UNIT:STATUS or UNIT:STATUS>secondary. The server also understands selectors there (@BFD:DSP). Statuses are the assignment statuses.",
@@ -100,6 +100,7 @@ const CON_SPEC = {
     ex: ["api GET /api/incidents?since=0", "api PATCH /api/incidents/9630173 {\"narrative\":\"hello\"}"],
   },
   refresh: { args: [], about: "Reloads the incidents and units from the server now.", ex: ["refresh"] },
+  use: { args: [{ name: "inc | auto", kind: "inc", extra: [["auto", "follow the last incident you open or create again"]] }], about: "With no argument: shows the selected incident, the one  .  stands for. With an incident: selects it, so  .  means that one in every command until you open or create another incident (or say  use auto). By default the selection follows the incident you last opened, created or edited.", ex: ["use", "use 9630173", "use auto"] },
   open: { args: [{ name: "inc | page", kind: "inc", extra: [["list", "the incident list"], ["units", "the Unit Editor"], ["new", "the New Incident page"], ["console", "this page"]] }], about: "Opens an incident's edit page, or another tab.", ex: ["open 9630173", "open units"] },
   history: { args: [{ name: "n", kind: "number", optional: true, desc: "how many (default 30)" }], about: "Lists the commands you ran. Re-run one with !<number>, or the last with !!", ex: ["history", "history 10", "!!", "!12"] },
   clear: { args: [], about: "Empties the screen. The commands stay in the history; changes stay in the saved log.", ex: ["clear"] },
@@ -248,9 +249,9 @@ function casContext(text) {
 
 function casIncidentItems(q, extra = []) {
   const items = extra.map(([v, d]) => ({ insert: v, label: v, tag: "page", desc: d }));
-  const cur = route().name === "edit" ? route().id : CON.last;
+  const cur = CON.last;
   const curInc = cur && incidents.find((i) => String(i.id) === String(cur));
-  if (curInc && (!q || ".".startsWith(q))) items.unshift({ insert: ".", label: ".", tag: "this one", desc: `${curInc.id} — ${casIncDesc(curInc)}`, detail: casIncDetail(curInc) });
+  if (curInc && (!q || ".".startsWith(q))) items.unshift({ insert: ".", label: ".", tag: "selected", desc: `${curInc.id} — ${casIncDesc(curInc)}`, detail: casIncDetail(curInc) });
   const list = [...incidents].sort((a, b) => (b.time || 0) - (a.time || 0));
   const hit = list.filter((i) => !q || String(i.id).startsWith(q) || casLow(incNumber(i)).includes(q) || casMatch(casIncDesc(i), q));
   hit.slice(0, 14).forEach((i) => items.push({ insert: String(i.id), label: String(i.id), tag: i.status, desc: casIncDesc(i), detail: casIncDetail(i) }));

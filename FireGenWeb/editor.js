@@ -514,6 +514,12 @@ document.addEventListener("keydown", (e) => {
   n.scrollIntoView({ block: "center", behavior: "smooth" });
 });
 const firstInput = (box) => box.querySelector("input:not(:disabled)");
+// A label with the letter of its Alt+<letter> jump key underlined: the first such letter in the text
+// (if the text has none, the key is added in brackets).
+function keyed(text, letter) {
+  const t = String(text), i = t.toLowerCase().indexOf(String(letter).toLowerCase());
+  return i < 0 ? el("span", {}, t + " ", el("u", {}, `(${letter})`)) : el("span", {}, t.slice(0, i), el("u", {}, t[i]), t.slice(i + 1));
+}
 
 // ---- Autocomplete dropdown ---------------------------------------------
 // Type to filter, arrow keys to move, Enter (or click) to pick, Esc to cancel.
@@ -683,7 +689,7 @@ function bulkRow(onGo) {
   return {
     input,
     el: el("div", { class: "bulk-row" },
-      el("div", { class: "sub-label" }, L("editor.bulkLabel")),
+      el("div", { class: "sub-label" }, keyed(L("editor.bulkLabel"), "Q")),
       el("div", { class: "inline" }, input, el("button", { class: "btn small", type: "button", onclick: onGo }, L("editor.bulkAdd"))),
       el("div", { class: "hint" }, L("editor.bulkHint"))),
   };
@@ -907,7 +913,7 @@ function makeLocationEditor({ initial = null, initialCross = null, showQuickFill
     showQuickFill ? frow(L("location.quickFill"), known.el) : null,
     frow(L("location.type"), typeCombo.el),
     fieldsBox,
-    frow(L("location.crossStreets"), crossWrap, L("location.crossStreetsHint")),
+    frow(keyed(L("location.crossStreets"), "C"), crossWrap, L("location.crossStreetsHint")),
     previewEl);
 
   load(initial);
@@ -934,7 +940,7 @@ function showView() {
   liveSync = null;
   if (!token) { showLogin(); return; }
   const r = route();
-  if (r.name === "edit") CON.last = String(r.id);      // "." in the Console means the incident you were on
+  if (r.name === "edit") conSelect(String(r.id), false);      // "." in the Console follows the incident you opened
   $("tab-incidents").classList.toggle("on", r.name !== "units" && r.name !== "console");
   $("tab-units").classList.toggle("on", r.name === "units");
   $("tab-console").classList.toggle("on", r.name === "console");
@@ -1321,15 +1327,15 @@ function buildCreateForm() {
     el("div", { class: "live-note" }, L("editor.shortcuts", { mod: MOD_NAME })),
 
     group(L("create.groupIncident"),
-      frow(L("editor.type"), typeCombo.el, L("create.typeHint")),
-      frow(L("editor.timestamp"), el("div", { class: "inline" }, tsInput, tsNow), L("create.timestampHint")),
-      frow(L("create.initialNarrative"), narrative)),
+      frow(keyed(L("editor.type"), "T"), typeCombo.el, L("create.typeHint")),
+      frow(keyed(L("editor.timestamp"), "S"), el("div", { class: "inline" }, tsInput, tsNow), L("create.timestampHint")),
+      frow(keyed(L("create.initialNarrative"), "N"), narrative)),
 
-    group(L("create.groupLocation"),
+    group(keyed(L("create.groupLocation"), "L"),
       locEditor.el,
       el("div", { class: "hint" }, L("create.locationHint"))),
 
-    group(L("editor.groupUnits"),
+    group(keyed(L("editor.groupUnits"), "U"),
       unitsBox,
       el("div", { class: "add-unit-row" }, addUnit.el, addPair.st.el, addPair.sec.el, el("button", { class: "btn small", type: "button", onclick: addRow }, L("editor.add"))),
       bulk.el,
@@ -1433,7 +1439,7 @@ function buildEditPage(inc) {
   const disarm = () => {
     confirming = false;
     clearTimeout(confirmTimer);
-    closeBtn.textContent = L("editor.closeIncident");
+    closeBtn.replaceChildren(keyed(L("editor.closeIncident"), "I"));
     closeBtn.classList.remove("armed");
     closeWarn.hidden = true;
   };
@@ -1468,7 +1474,7 @@ function buildEditPage(inc) {
       }
       await doClose();
     },
-  }, L("editor.closeIncident"));
+  }, keyed(L("editor.closeIncident"), "I"));
 
   // A closed incident is locked. The only thing you can do is re-open it, with a reason:
   // the status is toggled back, then "Reopen Reason: <text>" is added as a narrative.
@@ -1553,7 +1559,7 @@ function buildEditPage(inc) {
   const locState = el("span", { class: "hint" });
   const locApply = el("button", { class: "btn primary small", type: "button", disabled: true, onclick: () => applyLocation() }, L("editor.updateLocation"));
   const locEditor = makeLocationEditor({ initial: cur.location, initialCross: cur.crossStreets, onChange: () => updateLocState(), onEnter: () => applyLocation() });
-  const locGroup = group(L("editor.groupLocation"),
+  const locGroup = group(keyed(L("editor.groupLocation"), "L"),
     locEditor.el,
     el("div", { class: "loc-actions" }, locApply, locState),
     el("div", { class: "hint" }, L("editor.locationHint")));
@@ -1695,7 +1701,8 @@ function buildEditPage(inc) {
   }
   const onEnter = (e) => { if (e.key === "Enter") { e.preventDefault(); sendNarrative(); } };
   const narrInput = el("input", { class: "text", type: "text", placeholder: L("editor.narrativePlaceholder"), onkeydown: onEnter });
-  const timeInput = el("input", { class: "text narr-time", id: "narrTimeText", type: "text", placeholder: L("editor.narrTimePlaceholder"), autocomplete: "off", onkeydown: onEnter });
+  const timeInput = el("input", { class: "text narr-time", id: "narrTimeText", type: "text", placeholder: L("editor.narrTimePlaceholder"), autocomplete: "off",
+    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); narrInput.focus(); } } });   // Enter in the time box = done, back to the text
   timeInput.hidden = true;                           // only takes room once "Time" is ticked
   function setTimeOpen(on) {
     timeBox.checked = on;
@@ -1712,9 +1719,9 @@ function buildEditPage(inc) {
     if (timeBox.checked) timeInput.focus();
   } });
   const narrFlags = el("div", { class: "narr-flags" },
-    el("label", { class: "narr-flag note", title: `${L("editor.noteTitle")} (${MOD_NAME}+O)` }, noteBox, L("editor.noteBtn")),
-    el("label", { class: "narr-flag crit", title: `${L("editor.criticalTitle")} (${MOD_NAME}+R)` }, critBox, L("editor.criticalBtn")),
-    el("label", { class: "narr-flag time", title: `${L("editor.timeTitle")} (${MOD_NAME}+M)` }, timeBox, L("editor.timeBtn")));
+    el("label", { class: "narr-flag note", title: `${L("editor.noteTitle")} (${MOD_NAME}+O)` }, noteBox, keyed(L("editor.noteBtn"), "O")),
+    el("label", { class: "narr-flag crit", title: `${L("editor.criticalTitle")} (${MOD_NAME}+R)` }, critBox, keyed(L("editor.criticalBtn"), "R")),
+    el("label", { class: "narr-flag time", title: `${L("editor.timeTitle")} (${MOD_NAME}+M)` }, timeBox, keyed(L("editor.timeBtn"), "M")));
   const narrTable = el("div", {});
   const narrTools = el("span", {});
   repaintNarrative = () => {
@@ -1763,21 +1770,21 @@ function buildEditPage(inc) {
     lockNote,
 
     group(L("editor.groupDetails"),
-      frow(L("editor.type"), typeCombo.el),
+      frow(keyed(L("editor.type"), "T"), typeCombo.el),
       frow(L("editor.status"), el("div", { class: "inline" }, statusBox, closeBtn, closeWarn), L("editor.statusHint")),
-      frow(L("editor.publishedLabel"), el("label", { class: "check" }, pub, L("editor.publishedLabel"))),
-      frow(L("editor.timestamp"), el("div", { class: "inline" }, tsInput, tsNow))),
+      frow(keyed(L("editor.publishedLabel"), "P"), el("label", { class: "check" }, pub, L("editor.publishedLabel"))),
+      frow(keyed(L("editor.timestamp"), "S"), el("div", { class: "inline" }, tsInput, tsNow))),
 
     locGroup,
 
-    group(L("editor.groupUnits"),
+    group(keyed(L("editor.groupUnits"), "U"),
       unitsBox,
       el("div", { class: "add-unit-row" }, addUnit.el, addPair.st.el, addPair.sec.el, el("button", { class: "btn small", type: "button", onclick: addNow }, L("editor.add"))),
       bulk.el,
       el("div", { class: "hint" }, L("editor.unitsHint"))),
 
     el("div", { class: "group flush" },
-      el("h3", { class: "group-title" }, el("span", {}, L("editor.narrativeTitle")), narrTools),
+      el("h3", { class: "group-title" }, el("span", {}, keyed(L("editor.narrativeTitle"), "N")), narrTools),
       el("div", { class: "narr-add" }, timeInput, narrInput, narrFlags),
       narrTable));
 
@@ -1786,6 +1793,8 @@ function buildEditPage(inc) {
     KeyT: () => typeCombo.input, KeyS: () => tsInput, KeyL: () => firstInput(locEditor.el), KeyC: () => locEditor.cross,
     KeyU: () => addUnit.input, KeyQ: () => bulk.input, KeyN: () => narrInput,
     // toggles for the narrative box: Alt+O = Note, Alt+R = Critical, Alt+M = Time (then back to typing)
+    // Alt+P = the Published box, Alt+I = the Close Incident button (or Re-open on a closed one). These only move the cursor there; nothing is toggled or sent.
+    KeyP: () => pub, KeyI: () => (closeBtn.hidden ? reopenBtn : closeBtn),
     KeyO: () => { if (!noteBox.disabled) noteBox.click(); return narrInput; },
     KeyR: () => { if (!critBox.disabled) critBox.click(); return narrInput; },
     KeyM: () => { if (!timeBox.disabled) { timeBox.click(); return timeBox.checked ? timeInput : narrInput; } return null; },

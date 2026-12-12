@@ -142,7 +142,10 @@ const userHtml = (id) => isSystem(id) ? `<span class="sys">${esc(userName(id))}<
 // Look up the username for every user who appears in an incident log (once each).
 function ensureUsers(list) {
   const ids = new Set();
-  list.forEach((i) => (i.log || []).forEach((l) => { if (l.contributor != null && !isSystem(l.contributor)) ids.add(String(l.contributor)); }));
+  list.forEach((i) => {
+    (i.log || []).forEach((l) => { if (l.contributor != null && !isSystem(l.contributor)) ids.add(String(l.contributor)); });
+    (i.contributors || []).forEach((c) => { if (c != null && !isSystem(c)) ids.add(String(c)); });
+  });
 
   ids.forEach((id) => {
     if (id in users || userFetching.has(id)) return;
@@ -458,10 +461,30 @@ function incidentToolbar(shownCount) {
     </div>`;
 }
 
-const unitChips = (i) => (i.units || []).filter((u) => !isRemoved(u)).map((u) => {
+const unitChip = (u) => {
   const a = latestAssignment(u);
   return `<span class="chip" style="${styleAttr(a?.style)}" title="${esc(unitLong(u))}${a ? " – " + esc(aStat(a.status)) : ""}"><b>${esc(unitShort(u))}</b>${a ? `<span class="st">${esc(aStat(statusAbbr(a.status)))}</span>` : ""}</span>`;
-}).join("");
+};
+// At most SETTINGS.maxUnitsShown chips (config.json "maxUnitsShown", 0 = all); the rest become one "+N more" chip.
+const unitChips = (i) => {
+  const all = (i.units || []).filter((u) => !isRemoved(u));
+  const max = SETTINGS.maxUnitsShown;
+  if (!max || all.length <= max) return all.map(unitChip).join("");
+  const rest = all.slice(max);
+  const names = rest.map(unitShort).join(", ");
+  return all.slice(0, max).map(unitChip).join("")
+    + `<span class="chip more" title="${esc(names)}">${esc(L("incidents.moreUnits", { n: rest.length }))}</span>`;
+};
+
+// The usernames of an incident's contributors; after SETTINGS.maxContributorsShown (0 = all) the rest become "+N more".
+function contributorsHtml(i) {
+  const ids = i.contributors || [];
+  if (!ids.length) return '<span class="sub">—</span>';
+  const max = SETTINGS.maxContributorsShown;
+  if (!max || ids.length <= max) return ids.map(userHtml).join(", ");
+  const rest = ids.slice(max);
+  return ids.slice(0, max).map(userHtml).join(", ") + ` <span class="gray more-people"${tipAttr(rest.map(userName).join(", "))}>${esc(L("common.moreCount", { n: rest.length }))}</span>`;
+}
 
 const latestLog = (i, type) => [...(i.log || [])].filter((l) => !type || l.type === type).sort((a, b) => b.time - a.time)[0];
 const dash = '<span class="sub">—</span>';
@@ -488,7 +511,7 @@ Tables.define("incidents", [
   { id: "loctype", label: L("columns.incidents.loctype"), width: 11, min: 120, show: false, cell: (i) => `<td>${i.location?.type ? esc(String(i.location.type).replace(/_/g, " ")) : dash}</td>` },
   { id: "unitcount", label: L("columns.incidents.unitcount"), width: 8, min: 90, show: false, cell: (i) => `<td>${(i.units || []).filter((u) => !isRemoved(u)).length}</td>` },
   { id: "published", label: L("columns.incidents.published"), width: 10, min: 110, show: false, cell: (i) => `<td>${esc(String(i.publishStatus ?? "").replace(/_/g, " "))}</td>` },
-  { id: "contributors", label: L("columns.incidents.contributors"), width: 10, min: 110, show: false, cell: (i) => `<td>${(i.contributors || []).length}</td>` },
+  { id: "contributors", label: L("columns.incidents.contributors"), width: 10, min: 110, show: false, cell: (i) => `<td>${contributorsHtml(i)}</td>` },
   { id: "narrative", label: L("columns.incidents.narrative"), width: 24, min: 220, show: false, cell: (i) => { const l = latestLog(i, "NARRATIVE"); return `<td>${l ? esc(entryText(l)) : dash}</td>`; } },
   { id: "lastlog", label: L("columns.incidents.lastlog"), width: 24, min: 220, show: false, cell: (i) => { const l = latestLog(i); return `<td>${l ? `<span class="sub">${esc(timeOnly(l.time))}</span> ${esc(entryText(l))}` : dash}</td>`; } },
 ]);
@@ -769,7 +792,7 @@ function detailsTab(i) {
       ${field(L("incident.number"), esc(incNumber(i)), "number")}
       ${field(L("incident.status"), statusPill(i.status))}
       ${field(L("incident.timestamp"), `${esc(fullTime(i.time))} <span class="gray ago">(${esc(ago(i.time))})</span>`)}
-      ${field(L("incident.contributorCount"), String((i.contributors || []).length))}
+      ${field(L("incident.contributorCount"), contributorsHtml(i))}
       ${field(L("incident.published"), esc(i.publishStatus))}
     </div>`;
 

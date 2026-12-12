@@ -18,7 +18,8 @@ const CON = {
   filter: "all",      // all | cmds | changes | reads
   showReads: false,   // in "all": also show GET requests (they are mostly the page's own refreshing)
   draft: "",
-  last: "",           // the incident most recently used (".")
+  last: "",           // the selected incident (".")
+  pinned: false,      // true once picked with "use": stays until another is opened / created, or "use auto"
   dry: false,
   mounted: null,      // { log, input, hint } while the Console tab is open
   tab: { list: [], at: -1, base: "" },
@@ -34,6 +35,8 @@ const CON_MAX = 1500;
     CON.hist = Array.isArray(s.hist) ? s.hist.slice(-300) : [];
     CON.filter = s.filter || "all";
     CON.showReads = !!s.showReads;
+    CON.last = s.last ? String(s.last) : "";
+    CON.pinned = !!s.pinned && !!CON.last;
     (s.entries || []).forEach((e) => { if (e.req) e.req.pending = false; CON.entries.push(e); CON.seq = Math.max(CON.seq, e.id || 0); });
   } catch { /* storage blocked or damaged: start empty */ }
   CON.histPos = CON.hist.length;
@@ -54,7 +57,7 @@ function conFlush() {
         if (e.req) c.req = { method: e.req.method, path: e.req.path, body: e.req.body, status: e.req.status, ms: e.req.ms, ok: e.req.ok, error: e.req.error, src: e.req.src };
         return c;
       });
-      localStorage.setItem(CON_KEY, JSON.stringify({ hist: CON.hist.slice(-300), entries: keep, filter: CON.filter, showReads: CON.showReads }));
+      localStorage.setItem(CON_KEY, JSON.stringify({ hist: CON.hist.slice(-300), entries: keep, filter: CON.filter, showReads: CON.showReads, last: CON.last, pinned: CON.pinned }));
     } catch { /* ignore */ }
   }
 }
@@ -202,19 +205,44 @@ async function conSend(method, path, body) {
   return request(path, { method, json: body, auth: true, src: "cmd" });
 }
 
+// The selected incident ("."). By default it follows the incident you last opened, created or edited; "use <inc>"
+// pins another one, which stays until you open or create an incident, or say "use auto".
+function conSelect(id, pinned) {
+  const same = CON.last === String(id) && CON.pinned === !!pinned;
+  CON.last = String(id || "");
+  CON.pinned = !!pinned && !!CON.last;
+  if (!same) { conSave(); conPaintSel(); }
+}
+function conSelDesc(id) {
+  const i = id && incidents.find((x) => String(x.id) === String(id));
+  if (!i) return !id ? "" : incidents.length ? "not in the loaded list" : "loading…";
+  const loc = (typeof splitLocation === "function" ? splitLocation(i.location).address : "") || "";
+  return [typeLabel(i), i.status, loc].filter(Boolean).join(" · ");
+}
+function conPaintSel() {
+  const m = CON.mounted;
+  if (!m || !m.sel || !m.sel.isConnected) return;
+  const id = CON.last;
+  const html = id
+    ? `<span class="sl">selected</span> <b class="sid">${esc(id)}</b> <span class="sd">${esc(conSelDesc(id))}</span> <span class="sm">${CON.pinned ? "picked with use" : "follows the last one you opened or created"}</span> <button type="button" class="mini" data-consel="change">change</button>${CON.pinned ? ` <button type="button" class="mini" data-consel="auto">follow last</button>` : ""}`
+    : `<span class="sl">selected</span> <span class="sd">none yet — open or create an incident, or type  use &lt;inc&gt;  (then  .  means that one)</span>`;
+  if (m.sel.dataset.h !== html) { m.sel.dataset.h = html; m.sel.innerHTML = html; }
+}
+setInterval(conPaintSel, 2000);          // the incident list may load after the tab is drawn
+
 function conFindInc(ref) {
   let r = String(ref ?? "").trim();
   if (!r) throw new Error("Which incident? Give its id or number (e.g. 9630173 or 2026-9630173), or . for the one you're editing / used last.");
   if (r === ".") {
-    r = route().name === "edit" ? route().id : CON.last;
-    if (!r) throw new Error("No incident yet for \".\" — give an id or number.");
+    r = CON.last;
+    if (!r) throw new Error("No incident selected yet. Open or create one, or pick one with:  use <inc>");
   }
   const low = r.toLowerCase();
   const hit = incidents.find((i) => String(i.id).toLowerCase() === low)
     || incidents.find((i) => incNumber(i).toLowerCase() === low)
     || incidents.find((i) => String(i.id).toLowerCase().endsWith("-" + low));
-  if (hit) { CON.last = String(hit.id); return hit; }
-  if (/^(\d+|\d{4}-\d+)$/.test(r)) { CON.last = r; return { id: r, unknown: true, units: [], log: [] }; }     // not loaded here, let the server decide
+  if (hit) { if (!CON.pinned) conSelect(String(hit.id), false); return hit; }
+  if (/^(\d+|\d{4}-\d+)$/.test(r)) { if (!CON.pinned) conSelect(r, false); return { id: r, unknown: true, units: [], log: [] }; }     // not loaded here, let the server decide
   throw new Error(`No incident "${ref}" in the loaded list. Try "list --all".`);
 }
 
@@ -269,7 +297,7 @@ conCmd("help ?", "help [command]", "List the commands, or explain one.", async (
   }
   conOut([
     "Type a command and press Enter.  ↑ / ↓ = earlier commands,  Tab = complete,  Ctrl+L = clear the screen.",
-    "<inc> is an incident id or number (9630173, 2026-9630173) or  .  for the incident you are editing / used last.",
+    "<inc> is an incident id or number (9630173, 2026-9630173) or  .  for the selected incident (shown above the prompt; the one you last opened, created or edited, or the one you chose with  use <inc>).",
     "Words with spaces go in quotes — also times with a date: time=\"12/10/26 18:03\". key=value options may come in any order. Put  dry  in front of any command to see the requests without sending them.",
     "",
     ...CON_CMDS.filter((c) => c.names[0] !== "?").map((c) => `  ${c.usage}`),
@@ -323,7 +351,7 @@ conCmd("new create", "new <type> [time=<when>] [units=E13:ENR,@BFD:DSP] [narr=\"
     if (res == null) return;
     conTake(res);
     const nid = res && typeof res === "object" ? String(res.id ?? res.incident?.id ?? res.incidentId ?? "") : "";
-    if (nid) CON.last = nid;
+    if (nid) conSelect(nid, false);
     conOut(`created${nid ? " incident " + nid : ""}`);
     if (nid && loc) { try { conTake(await conSend("PATCH", `/api/incidents/${nid}/location`, loc)); conOut("location set"); } catch (ex) { conOut(`created, but the location was refused: ${ex.message}`, "err"); } }
     if (nid && cross) { try { await conSend("PATCH", `/api/incidents/${nid}/cross-streets`, cross); conOut("cross-streets set"); } catch (ex) { conOut(`created, but the cross-streets were refused: ${ex.message}`, "err"); } }
@@ -482,6 +510,23 @@ conCmd("reopen", "reopen <inc> <reason>", "Re-open a closed incident; the reason
   await conRefresh();
 });
 
+conCmd("use select sel", "use [<inc> | auto]", "Show or choose the selected incident, the one  .  stands for.", async (a) => {
+  const w = (a.pos[0] || "").toLowerCase();
+  if (w === "auto" || w === "-") {
+    conSelect(CON.last, false);
+    conOut(CON.last ? `following the last incident you open, create or edit again (now ${CON.last}).` : "following the last incident you open or create.");
+    return;
+  }
+  if (a.pos.length) {
+    const inc = conFindInc(a.pos[0]);
+    conSelect(String(inc.id), true);
+    conOut(`selected ${inc.id}${inc.unknown ? "  (not in the loaded list)" : "  " + conSelDesc(inc.id)}\n.  now means ${inc.id}.`);
+    return;
+  }
+  if (!CON.last) { conOut("No incident selected yet. Open or create one, or:  use <inc>"); return; }
+  conOut(`selected ${CON.last}  ${conSelDesc(CON.last)}\n${CON.pinned ? "picked with  use  — stays until you open or create another incident, or say  use auto" : "follows the last incident you opened, created or edited — pick another with  use <inc>"}`);
+});
+
 conCmd("api", "api <GET|POST|PATCH|PUT|DELETE> </path> [{json}]", "Send any request. This is the format every request is listed in.", async (a) => {
   conNeed(a, 2, "api <METHOD> </path> [{json}]");
   const method = a.pos[0].toUpperCase();
@@ -552,6 +597,7 @@ async function conRun(line) {
     conPush("err", ex.message + (ex.apiCode ? `  [${ex.apiCode}]` : ""));
   } finally {
     CON.dry = false;
+    conPaintSel();
   }
 }
 
@@ -633,13 +679,22 @@ function renderConsole() {
           <input id="conInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(L("console.placeholder"))}">
           <button type="button" class="btn small primary" id="conRun">${LH("console.run")}</button>
         </div>
+        <div class="con-sel" id="conSel"></div>
         <div class="con-info" id="conInfo"></div>
         <div class="con-keys">${LH("console.keys")}</div>
       </div>
     </div>`;
-  const m = CON.mounted = { log: $("conLog"), input: $("conInput"), sug: $("conSug"), info: $("conInfo") };
+  const m = CON.mounted = { log: $("conLog"), input: $("conInput"), sug: $("conSug"), info: $("conInfo"), sel: $("conSel") };
   m.input.value = CON.draft;
   conPaint();
+  conPaintSel();
+  m.sel.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-consel]");
+    if (!b) return;
+    if (b.dataset.consel === "auto") { conRun("use auto"); return; }
+    conSetPrompt("use ");
+    CAS.closed = false; CAS.update();
+  });
   CAS.closed = false;
   CAS.update();
   setTimeout(() => { m.log.scrollTop = m.log.scrollHeight; m.input.focus(); }, 0);

@@ -1,0 +1,61 @@
+{
+  "statuses": [
+    {
+      "name": "ON ROUTE",
+      "short": "ONR",
+      "emoji": "<:ON ROUTE:1499196518475890818>",
+      "style": "WHITE",
+      "purpose": "UNIT_AVAILABLE_FOR_CALLS"
+    },
+
+    {
+      "name": "ASSIGNED TO INCIDENT",
+      "short": "ATI",
+      "emoji": null,
+      "style": "WHITE",
+      "purpose": "UNIT_ATTACHED_TO_INCIDENT"
+    },
+
+    {
+      "name": "OUT OF SERVICE",
+      "short": "OOS",
+      "emoji": "<:OUT_OF_SERVICE:1499196518475890818>",
+      "style": "BACKGROUND_WHITE"
+    },
+
+    {
+      "name": "BUSY",
+      "short": "BSY",
+      "emoji": null,
+      "style": "BACKGROUND_RED"
+    },
+
+    {
+      "name": "MAINTENANCE HOLD",
+      "short": "HOL",
+      "emoji": "<:MAINTENANCE HOLD:1499196518475890818>",
+      "style": "BRIGHT_BLUE"
+    },
+
+    {
+      "name": "ENROUTE BASE",
+      "short": "ENB",
+      "emoji": "<:STAND_BY:1499196518475890818>",
+      "style": "BRIGHT_GREEN"
+    },
+
+    {
+      "name": "AT BASE",
+      "short": "ATB",
+      "emoji": "<:ATB:1499196518475890818>",
+      "style": "WHITE"
+    },
+
+    {
+      "name": "STAND BY",
+      "short": "STB",
+      "emoji": "<:STAND_BY:1499196518475890818>",
+      "style": "BRIGHT_GREEN"
+    }
+  ]
+}
