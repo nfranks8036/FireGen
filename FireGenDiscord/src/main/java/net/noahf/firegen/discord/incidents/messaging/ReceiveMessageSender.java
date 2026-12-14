@@ -136,6 +136,7 @@ public class ReceiveMessageSender extends MessageSender {
     public ImmutablePair<String, List<MessageEmbed>> getReceivingFormat() {
         IncidentImpl incident = super.getIncident();
 
+        String onlineLink = (Main.config.getFireGenVariables().onlineBaseUrl() + "/#incident=" + incident.getId());
         List<String> narrativeList = super.getService().getNarrativeFormatted(incident, false, false);
         String narrativeTitle ="\n\n**Narrative:**\n";
         Function<List<String>, String> narrativeGet = (list) -> (!list.isEmpty() ? narrativeTitle + String.join("\n", list) : "");
@@ -161,7 +162,8 @@ public class ReceiveMessageSender extends MessageSender {
         }
 
         String stringForm =
-                "# " + status.getEmojisFormattedCombined() + " " + incident.getType().getSelectedName() + "\n" +
+                "# " + status.getEmojisFormattedCombined() + " " + incident.getType().getSelectedName() + " [ ↗ ](<" + onlineLink + ">)" +
+                        "\n" +
                         "[`" + time.formatDate(Main.config.getFireGenVariables()) + "` @ `" +
                             time.formatTimeShort(Main.config.getFireGenVariables()) + "` // " +
                         "<t:" + time.getUnix() + ":R>]\n\n" +
@@ -179,9 +181,7 @@ public class ReceiveMessageSender extends MessageSender {
         } else {
             if (totalLength >= Message.MAX_CONTENT_LENGTH) {
                 String viewOnlineIncident =
-                        "`--:--` **NARRATIVE TOO LONG, VIEW ONLINE BY [CLICKING HERE](<" +
-                                (Main.config.getFireGenVariables().onlineBaseUrl() + "/#incident=" + incident.getId())
-                                + ">), ONLY LATEST ENTRIES SHOWN**";
+                        "`--:--` **NARRATIVE TOO LONG, VIEW ONLINE BY [CLICKING HERE](<" + onlineLink + ">), ONLY LATEST ENTRIES SHOWN**";
                 int length = 0, index = 0;
                 for (String entry : narrativeList.reversed()) {
                     if (stringForm.length() + length + entry.length() + viewOnlineIncident.length() + narrativeTitle.length()

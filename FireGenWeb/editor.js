@@ -307,6 +307,10 @@ async function loadConfig() {
   const muni = all[`${CONFIG_PREFIX}/municipality.json`];
   if (muni) $("place").textContent = `${muni.name}, ${muni.state.abbreviation}`;
 
+  // real names from this configuration for the examples in hints and the Console's help
+  setExamples({ units: get("units.json"), statuses: get("assignment_statuses.json"), locations: get("locations.json") });
+  if (typeof casFillExamples === "function") casFillExamples();
+
   cfg.loaded = true;
 }
 
@@ -407,13 +411,19 @@ const TEXT_COLORS = {
   DEFAULT: null, BLACK: "#000000", RED: "#ff5a4f", GREEN: "#3ddc84", YELLOW: "#f5c542",
   BLUE: "#4aa3ff", MAGENTA: "#e06cc0", PINK: "#f06bb0", CYAN: "#36c5d0", WHITE: "#ffffff",
   GRAY: "#9aa4b2", ORANGE: "#ff8a1f",
-  BRIGHT_RED: "#ff7b72", BRIGHT_GREEN: "#6bf59a", BRIGHT_YELLOW: "#ffe66d", BRIGHT_BLUE: "#7cbcff",
+  // BRIGHT_*: lighter and more vivid than the plain color
+  BRIGHT_RED: "#ff8f87", BRIGHT_GREEN: "#7dffab", BRIGHT_YELLOW: "#fff07f", BRIGHT_BLUE: "#8fc8ff",
+  BRIGHT_MAGENTA: "#ff8ad8", BRIGHT_PINK: "#ff94cc", BRIGHT_CYAN: "#6ff0fa", BRIGHT_ORANGE: "#ffae5c", BRIGHT_GRAY: "#c3ccd8",
 };
 const BG_COLORS = {
   DEFAULT: null, BLACK: "#05070a", RED: "#b3261e", GREEN: "#1f8a4c", YELLOW: "#d4a72c",
   BLUE: "#2a5fc0", PURPLE: "#7b3fa0", CYAN: "#1c9aa6", WHITE: "#e8e8e8",
   FIREFLY_DARK_BLUE: "#0b3a4a", ORANGE: "#a8461a", MARBLE_BLUE: "#4b616a",
   GREYISH_TURQUOISE: "#5a6f73", GRAY: "#6b7780", INDIGO: "#5c61b0", LIGHT_GRAY: "#8a9696",
+  // BRIGHT_*: the same hue as the plain color, but lighter and more vivid (the text on them switches to black or
+  // white by itself when that reads better)
+  BRIGHT_RED: "#ee4a3f", BRIGHT_GREEN: "#2fdc78", BRIGHT_YELLOW: "#ffd84a", BRIGHT_BLUE: "#4d8dff",
+  BRIGHT_PURPLE: "#a866dd", BRIGHT_CYAN: "#35dbe8", BRIGHT_ORANGE: "#f27a2c", BRIGHT_GRAY: "#97a3ad",
 };
 
 function cssColor(name, map) {
@@ -473,6 +483,30 @@ function latestAssignment(u) {
 }
 const isRemoved = (u) => cfg.removedNames.has(latestAssignment(u)?.status);
 const unitShort = (u) => u.short || String(u.unit ?? "");
+const isClearUnit = (u) => cfg.clearNames.has(latestAssignment(u)?.status);       // assignment purpose UNIT_CLEAR
+
+// The colour a unit has in the Unit Editor: its own current status style (from /api/units). A unit that is clear on
+// the incident (purpose UNIT_CLEAR) is shown as available for calls, i.e. in the style of a unit with the
+// UNIT_AVAILABLE_FOR_CALLS operational status. Falls back to the assignment's own style until /api/units is loaded.
+function afcStyle() {
+  const names = cfg.opStatuses.filter((s) => s.purpose === "UNIT_AVAILABLE_FOR_CALLS").flatMap((s) => [s.sub, s.value]);
+  return unitsList.find((x) => names.includes(x.currentStatus?.status))?.currentStatus?.style || null;
+}
+function unitStyle(u) {
+  const own = latestAssignment(u)?.style;
+  if (isClearUnit(u)) return afcStyle() || own;
+  const x = unitsList.find((q) => String(q.id) === String(u.unit));
+  return x?.currentStatus?.style || own;
+}
+// The colours come from /api/units, which is only fetched on demand. So the first call loads it, and after that it is
+// fetched again at most every 6 seconds (called on each incident sync), so a unit's colour follows its status.
+// `redraw` runs when new data arrived; it decides itself whether anything changed.
+let unitStylesAt = 0;
+function ensureUnitStyles(redraw) {
+  if (Date.now() - unitStylesAt < 6000) return;
+  unitStylesAt = Date.now();
+  fetchUnits().then(() => { if (unitsLoaded) redraw(); });
+}
 
 // Colors for log entry types (same as the viewer). Known types get a fixed hue; any other type
 // gets a stable hue worked out from its name, so new types are colored automatically.
@@ -679,6 +713,22 @@ const unitItem = (short, status, sec) => short + (status ? `:${status}${sec ? ">
 // The text is not interpreted here: it is cut at commas / semicolons / new lines and each piece goes to the API
 // as-is, in the "units" list of the incident update, so the server's own rules (and selectors such as @BFD) apply.
 const rawUnitTokens = (text) => String(text).split(/[,;\n]+/).map((t) => t.trim()).filter(Boolean);
+
+// Does this text look like what belongs in the units quick add instead of the narrative?  R21:ENR   R21:LEF>RMH
+// R21:ENR,CO2:ENR   @BFD:DSP   Every comma-separated piece must be UNIT or UNIT:STATUS[>secondary], and at least one must
+// carry a status that is really one of this system's unit statuses (short or full name), so ordinary sentences never match.
+function looksLikeUnitEntry(text) {
+  const pieces = String(text).split(/[,;]+/).map((t) => t.trim()).filter(Boolean);
+  if (!pieces.length) return false;
+  const known = (s) => { const k = String(s).trim().toUpperCase(); return !!k && (k in cfg.statusName || cfg.assignOptions.some((o) => o.value.toUpperCase() === k) || k in Object.fromEntries(Object.keys(cfg.statusShort).map((n) => [n.toUpperCase(), 1]))); };
+  let withStatus = 0;
+  for (const p of pieces) {
+    const m = /^([@#]?[\w.-]+)(?::([A-Za-z][A-Za-z ]*?)(?:>(.+))?)?$/.exec(p);
+    if (!m) return false;
+    if (m[2] != null) { if (!known(m[2])) return false; withStatus++; }
+  }
+  return withStatus > 0;
+}
 
 // The one-line box under the unit rows. onGo runs on Enter or on the button.
 function bulkRow(onGo) {
@@ -985,7 +1035,7 @@ let incSearch = "";   // search box on the list
 const dash = '<span class="sub">—</span>';
 const unitChips = (i) => (i.units || []).filter((u) => !isRemoved(u)).map((u) => {
   const a = latestAssignment(u);
-  return `<span class="chip" style="${styleAttr(a?.style)}" title="${a ? esc(aStat(a.status)) : ""}"><b>${esc(uName(unitShort(u)))}</b>${a ? `<span class="st">${esc(aStat(cfg.statusShort[a.status] || a.status))}</span>` : ""}</span>`;
+  return `<span class="chip" style="${styleAttr(unitStyle(u))}" title="${a ? esc(aStat(a.status)) : ""}"><b>${esc(uName(unitShort(u)))}</b>${a ? `<span class="st">${esc(aStat(cfg.statusShort[a.status] || a.status))}</span>` : ""}</span>`;
 }).join("");
 const latestLog = (i, type) => [...(i.log || [])].filter((l) => !type || l.type === type).sort((a, b) => b.time - a.time)[0];
 
@@ -1051,6 +1101,7 @@ function listToolbar(shownCount) {
 let lastListHtml = null;
 
 function renderList() {
+  ensureUnitStyles(() => { if (view === "list") renderList(); });
   if (Tables.busy()) return;                 // a column is being dragged / resized
   const wasList = view === "list";   // a redraw of the list you're already on keeps your scroll position
   const sx = window.scrollX, sy = window.scrollY;
@@ -1233,6 +1284,8 @@ function buildEditPage(inc) {
       await pull().catch(() => {});
       return false;
     }
+    unitStylesAt = Date.now();
+    await fetchUnits();                  // the units' new colours, then the redraw that pull() does
     await pull().catch(() => {});
     return true;
   }
@@ -1423,12 +1476,24 @@ function buildEditPage(inc) {
   let unitSig = "";
   const sigOf = (c) => JSON.stringify((c.units || []).map((u) => {
     const a = latestAssignment(u);
-    return [unitShort(u), a?.status, a?.secondary];
+    return [unitShort(u), a?.status, a?.secondary, styleAttr(unitStyle(u))];
   }));
 
+  // redraw the unit rows if a unit's status or colour changed (not while one of them is being typed in)
+  // The colours are updated in place, so they follow the status even while a status box has the cursor.
+  const unameEls = new Map();
+  function recolorUnits() {
+    (cur.units || []).forEach((u) => { const n = unameEls.get(unitShort(u)); if (n && n.isConnected) n.setAttribute("style", styleAttr(unitStyle(u))); });
+  }
+  function repaintUnitsIfChanged() {
+    if (sigOf(cur) !== unitSig && !unitsBox.contains(document.activeElement)) paintUnits();
+    else recolorUnits();
+  }
   function paintUnits() {
+    ensureUnitStyles(repaintUnitsIfChanged);
     unitSig = sigOf(cur);
     unitsBox.replaceChildren();
+    unameEls.clear();
     const list = cur.units || [];
     if (!list.length) unitsBox.append(el("div", { class: "gray", style: "padding:4px 0" }, L("editor.noUnits")));
     list.forEach((u) => {
@@ -1459,8 +1524,10 @@ function buildEditPage(inc) {
         ? el("button", { class: "btn small", type: "button", onclick: () => sendUnits([unitReq(short, cfg.attachedShort, "")], L("editor.unitReadded", { unit: short })) }, L("editor.readd"))
         : el("button", { class: "btn small", type: "button", onclick: () => sendUnits([unitReq(short, cfg.removeShort, "")], L("editor.unitRemoved", { unit: short })) }, L("editor.remove"));
 
+      const unameEl = el("div", { class: "uname styled", style: styleAttr(unitStyle(u)) }, el("b", {}, uName(short)), el("span", { class: "gray" }, uLong(cfg.unitLong[short] || "")));
+      unameEls.set(short, unameEl);
       unitsBox.append(el("div", { class: "unit-edit-row" + (removed ? " removed" : "") },
-        el("div", { class: "uname" }, el("b", {}, uName(short)), el("span", { class: "gray" }, uLong(cfg.unitLong[short] || ""))),
+        unameEl,
         pair.st.el,
         pair.sec.el,
         btn));
@@ -1511,6 +1578,20 @@ function buildEditPage(inc) {
   async function sendNarrative() {
     const text = narrInput.value.trim();
     if (!text) return;
+    // text that is really unit entries (R21:ENR, R21:LEF>LGHM, R21:ENR,CO2:ENR): ask where it should go
+    if (looksLikeUnitEntry(text)) {
+      const where = await askChoice({
+        title: L("editor.narrUnitsTitle"),
+        text: L("editor.narrUnitsBody", { text }),
+        choices: [
+          { label: L("editor.narrUnitsNo"), value: "units", primary: true },
+          { label: L("editor.narrUnitsYes"), value: "narrative" },
+        ],
+        cancel: L("editor.narrUnitsCancel"),
+      });
+      if (where === "units") { bulk.input.value = text; narrInput.value = ""; addBulk(); return; }
+      if (where !== "narrative") { narrInput.focus(); return; }          // cancelled: the text stays, to reword
+    }
     let stamp = "";
     if (timeBox.checked && timeInput.value.trim()) {
       if (noteBox.checked) { toast(L("editor.narrTimeNote"), "error"); return; }
@@ -1580,7 +1661,8 @@ function buildEditPage(inc) {
     baseLoc = nbLoc;
     updateLocState();
 
-    if (sigOf(cur) !== unitSig && !unitsBox.contains(document.activeElement)) paintUnits();
+    ensureUnitStyles(repaintUnitsIfChanged);
+    repaintUnitsIfChanged();
     repaintNarrative();
     refreshLock();
   }

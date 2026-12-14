@@ -2,16 +2,35 @@
 // Loaded after console.js and before editor.js. console.js calls CAS.update() after every keystroke and
 // CAS.key(event) first on every key; everything else here is private to this file (names start with cas / CAS).
 
+// Texts below may hold example tokens ({exUnit}, {exAgency} ...). casFillExamples() (called whenever the configuration is
+// loaded) fills them with real names from the config; it keeps the original text so it can be run again.
+const casTemplates = new Map();
+function casFillExamples() {
+  const walk = (o) => {
+    if (!o || typeof o !== "object") return;
+    Object.keys(o).forEach((k) => {
+      const v = o[k];
+      if (typeof v === "string") {
+        if (!casTemplates.has(o)) casTemplates.set(o, {});
+        const t = casTemplates.get(o);
+        if (!(k in t) && v.includes("{ex")) t[k] = v;
+        if (k in t) o[k] = exFill(t[k]);
+      } else walk(v);
+    });
+  };
+  walk(CAS_KINDS); walk(CON_SPEC); walk(CON_CMDS);
+}
+
 // ---- what each command takes --------------------------------------------------------------------------------------
 // args: positional words in order (rest: true = it may continue over several words)
 // opts: key=value options     flags: --name switches     about: what it really does     ex: examples
 
 const CAS_KINDS = {
   inc: "An incident: its id (9630173) or number (2026-9630173). Type to search by id, type or address. . means the selected incident (shown above the prompt; change it with  use <inc>).",
-  unit: "A unit: its short name (E13, 104). Several are fine when separated by commas.",
-  selector: "Units: names (E13,SUP5), or @AGENCY (a whole agency), $STATUS (units with that status), #INCIDENT (units on it). Commas add names; @ $ # narrow each other: @BFD,$ENROUTE = BFD units that are enroute.",
-  unititem: "A unit to attach, as UNIT, UNIT:STATUS or UNIT:STATUS>secondary. The server also understands selectors there (@BFD:DSP). Statuses are the assignment statuses.",
-  status: "A unit status short name (ENR, ONS, CLR …). Add >secondary for the extra detail some statuses take (LEF>hospital).",
+  unit: "A unit: its short name ({exUnit}, {exUnit2}). Several are fine when separated by commas.",
+  selector: "Units: names ({exUnit},{exUnit2}), or @AGENCY (a whole agency), $STATUS (units with that status), #INCIDENT (units on it). Commas add names; @ $ # narrow each other: @{exAgency},${exStatusName2} = {exAgency} units that are {exStatusName2}.",
+  unititem: "A unit to attach, as UNIT, UNIT:STATUS or UNIT:STATUS>secondary. The server also understands selectors there (@{exAgency}:{exStatus}). Statuses are the assignment statuses.",
+  status: "A unit status short name ({exStatus}, {exStatus2}, {exStatus3} …). Add >secondary for the extra detail some statuses take ({exSecStatus}>{exSecondary}).",
   inctype: "An incident type from the configuration (the “pub-” prefix is added/hidden for you).",
   incstatus: "An incident status from the configuration.",
   loctype: "A location type: it decides which fields follow (loc types shows them).",
@@ -41,22 +60,22 @@ const CON_SPEC = {
   units: {
     args: [{ name: "incident or selector", kind: "selector", desc: "an incident (its units are listed) or units / a selector (matching units are listed)" }],
     about: "With an incident: the units on it and their statuses. With a unit name or selector: the matching units, their status and incident.",
-    ex: ["units 9630173", "units @BFD,$ENROUTE", "units E13,SUP5"],
+    ex: ["units 9630173", "units @{exAgency},${exStatusName2}", "units {exUnit},{exUnit2}"],
   },
   show: { args: [{ name: "inc", kind: "inc", desc: "which incident" }], about: "Everything the page knows about one incident: type, status, time, location, cross-streets, units and the last log entries.", ex: ["show 9630173", "show ."] },
   new: {
     args: [{ name: "type", kind: "inctype", rest: true, desc: "the incident type (the only thing required)" }],
     opts: {
       time: { kind: "time", desc: "when it happened (default: now)" },
-      units: { kind: "unititem", desc: "units to attach, comma separated: E13:ENR,@BFD:DSP" },
+      units: { kind: "unititem", desc: "units to attach, comma separated: {exUnit}:{exStatus2},@{exAgency}:{exStatus}" },
       narr: { kind: "text", desc: "the first narrative entry" },
-      loc: { kind: "locspec", desc: "location as TYPE|field|field, e.g. ADDRESS|1|Main St (loc types lists them)" },
+      loc: { kind: "locspec", desc: "location as TYPE|field|field, e.g. {exLocType}|{exNumber}|{exStreet} (loc types lists them)" },
       common: { kind: "text", desc: "the location's common name" },
       venue: { kind: "venue", desc: "the location's venue" },
-      cross: { kind: "text", desc: "cross-streets separated by |, e.g. \"Oak Ln|Elm St\"" },
+      cross: { kind: "text", desc: "cross-streets separated by |, e.g. \"{exStreet2}|{exStreet3}\"" },
     },
     about: "Creates an incident (POST). If a location or cross-streets are given they are set right afterwards, exactly as the New Incident page does.",
-    ex: ["new TEST CALL", "new FIRE ALARM time=18:03 units=E13:ENR,@BFD:DSP narr=\"smoke showing\"", "new TEST CALL loc=\"ADDRESS|1|Main St\" cross=\"Oak Ln|Elm St\""],
+    ex: ["new TEST CALL", "new FIRE ALARM time=18:03 units={exUnit}:{exStatus2},@{exAgency}:{exStatus} narr=\"smoke showing\"", "new TEST CALL loc=\"{exLocType}|{exNumber}|{exStreet}\" cross=\"{exStreet2}|{exStreet3}\""],
   },
   type: { args: [{ name: "inc", kind: "inc" }, { name: "incident type", kind: "inctype", rest: true }], about: "Changes the incident's type.", ex: ["type 9630173 FIRE ALARM"] },
   time: { args: [{ name: "inc", kind: "inc" }, { name: "when", kind: "time", rest: true }], about: "Changes the incident's own timestamp (when it started).", ex: ["time 9630173 18:03", "time . 12/10/26 18:03"] },
@@ -75,23 +94,23 @@ const CON_SPEC = {
     about: "Adds a CRITICAL entry (shown in red, and in the viewer's narrative).",
     ex: ["crit 9630173 reports of people trapped"],
   },
-  cross: { args: [{ name: "inc", kind: "inc" }, { name: "street", kind: "street", rest: true, optional: true }], about: "Sets the cross-streets (replaces the old ones). A single - clears them.", ex: ["cross 9630173 \"Oak Ln\" \"Elm St\"", "cross 9630173 -"] },
+  cross: { args: [{ name: "inc", kind: "inc" }, { name: "street", kind: "street", rest: true, optional: true }], about: "Sets the cross-streets (replaces the old ones). A single - clears them.", ex: ["cross 9630173 \"{exStreet2}\" \"{exStreet3}\"", "cross 9630173 -"] },
   loc: {
     args: [{ name: "inc | types", kind: "inc", extra: [["types", "list the location types and their fields"]] }, { name: "type id", kind: "loctype" }, { name: "field", kind: "locfield", rest: true, optional: true }],
     opts: { common: { kind: "text", desc: "the common name" }, venue: { kind: "venue", desc: "the venue" } },
     about: "Sets the location. After the type come its fields in order (loc types shows them), e.g. ADDRESS takes the numbers and the street name. You can also give the whole body as JSON.",
-    ex: ["loc types", "loc 9630173 ADDRESS 1 \"Main St\"", "loc 9630173 ADDRESS 1 \"Main St\" common=\"Town Hall\""],
+    ex: ["loc types", "loc 9630173 {exLocType} {exNumber} \"{exStreet}\"", "loc 9630173 {exLocType} {exNumber} \"{exStreet}\" common=\"{exCommon}\""],
   },
-  add: { args: [{ name: "inc", kind: "inc" }, { name: "unit[:STATUS]", kind: "unititem", rest: true }], flags: { move: "if a unit is on another incident, clear it off there first (otherwise that is an error)" }, about: "Puts units on an incident (PATCH on the incident). Selectors like @BFD:DSP are resolved by the server. A unit already on another incident is refused unless you add --move.", ex: ["add 9630173 E13:ENR", "add . @BFD:DSP SUP5", "add . E13 --move"] },
+  add: { args: [{ name: "inc", kind: "inc" }, { name: "unit[:STATUS]", kind: "unititem", rest: true }], flags: { move: "if a unit is on another incident, clear it off there first (otherwise that is an error)" }, about: "Puts units on an incident (PATCH on the incident). Selectors like @{exAgency}:{exStatus} are resolved by the server. A unit already on another incident is refused unless you add --move.", ex: ["add 9630173 {exUnit}:{exStatus2}", "add . @{exAgency}:{exStatus} {exUnit2}", "add . {exUnit} --move"] },
   status: {
     args: [{ name: "units / selector", kind: "selector" }, { name: "STATUS[>secondary]", kind: "status" }],
     opts: { inc: { kind: "inc", desc: "put the units on this incident (left out: the selected incident, .  —  inc=none for no incident)" } },
     flags: { move: "if a unit is on another incident, clear it off there first" },
-    about: "Sets unit statuses (PATCH /api/units). The units can be a selector: @BFD,$ENROUTE. They are attached to inc=<incident>, or to the selected incident when inc= is left out (clear and removed statuses are never attached; inc=none sends no incident).",
-    ex: ["status E13 ENR", "status E13 ENR inc=9630173", "status @BFD,$ENROUTE ONS inc=none", "status SUP5 LEF>LGHM"],
+    about: "Sets unit statuses (PATCH /api/units). The units can be a selector: @{exAgency},${exStatusName2}. They are attached to inc=<incident>, or to the selected incident when inc= is left out (clear and removed statuses are never attached; inc=none sends no incident).",
+    ex: ["status {exUnit} {exStatus2}", "status {exUnit} {exStatus2} inc=9630173", "status @{exAgency},${exStatusName2} {exStatus3} inc=none", "status {exUnit2} {exSecStatus}>{exSecondary}"],
   },
-  clr: { args: [{ name: "units / selector", kind: "selector" }], about: "Sets units to the first status whose purpose is UNIT_CLEAR (clear, still listed on the incident).", ex: ["clr E13", "clr #9630173"] },
-  rm: { args: [{ name: "units / selector", kind: "selector" }], about: "Removes units from their incident (the first UNIT_REMOVED status), like the Remove button.", ex: ["rm E13"] },
+  clr: { args: [{ name: "units / selector", kind: "selector" }], about: "Sets units to the first status whose purpose is UNIT_CLEAR (clear, still listed on the incident).", ex: ["clr {exUnit}", "clr #9630173"] },
+  rm: { args: [{ name: "units / selector", kind: "selector" }], about: "Removes units from their incident (the first UNIT_REMOVED status), like the Remove button.", ex: ["rm {exUnit}"] },
   close: { args: [{ name: "inc", kind: "inc" }], about: "Closes an incident. Units that are not clear are mentioned first (the server clears them). Refuses if it is already closed.", ex: ["close 9630173"] },
   reopen: { args: [{ name: "inc", kind: "inc" }, { name: "reason", kind: "text", rest: true, desc: "goes into the narrative" }], about: "Re-opens a closed incident and records the reason in its narrative.", ex: ["reopen 9630173 closed by mistake"] },
   api: {
@@ -104,7 +123,7 @@ const CON_SPEC = {
   open: { args: [{ name: "inc | page", kind: "inc", extra: [["list", "the incident list"], ["units", "the Unit Editor"], ["new", "the New Incident page"], ["console", "this page"]] }], about: "Opens an incident's edit page, or another tab.", ex: ["open 9630173", "open units"] },
   history: { args: [{ name: "n", kind: "number", optional: true, desc: "how many (default 30)" }], about: "Lists the commands you ran. Re-run one with !<number>, or the last with !!", ex: ["history", "history 10", "!!", "!12"] },
   clear: { args: [], about: "Empties the screen. The commands stay in the history; changes stay in the saved log.", ex: ["clear"] },
-  dry: { args: [{ name: "command", kind: "cmd", desc: "any command" }], about: "Runs a command but only prints the requests it would send. Nothing changes on the server.", ex: ["dry close 9630173", "dry status @BFD ONS"] },
+  dry: { args: [{ name: "command", kind: "cmd", desc: "any command" }], about: "Runs a command but only prints the requests it would send. Nothing changes on the server.", ex: ["dry close 9630173", "dry status @{exAgency} {exStatus3}"] },
 };
 const casSpecFor = (cmd) => (cmd ? CON_SPEC[cmd.names[0]] || null : null);
 
@@ -281,8 +300,8 @@ function casUnitItems(term) {
     return out;
   }
   if (!term) {
-    out.push({ insert: "@", label: "@", tag: "selector", desc: "all units of an agency — @BFD", keep: true });
-    out.push({ insert: "$", label: "$", tag: "selector", desc: "units with a status — $ENROUTE", keep: true });
+    out.push({ insert: "@", label: "@", tag: "selector", desc: exFill("all units of an agency — @{exAgency}"), keep: true });
+    out.push({ insert: "$", label: "$", tag: "selector", desc: exFill("units with a status — ${exStatusName2}"), keep: true });
     out.push({ insert: "#", label: "#", tag: "selector", desc: "units on an incident — #9630173", keep: true });
   }
   const byShort = new Map();

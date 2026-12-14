@@ -1,14 +1,548 @@
 [
   {
-    "title": "ROANOKE COUNTY FIRE & RESCUE DEPARTMENT",
+    "title": "COMPANY 1",
+    "short": "CO1",
+    "format": "Company 1",
+    "station": "Station #1",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 1
+      },
+      {
+        "type": "LADDER_TRUCK",
+        "number": 101
+      }
+    ]
+  },
+  {
+    "title": "COMPANY 2",
+    "short": "CO2",
+    "format": "Company 2",
+    "station": "Station #2",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 2
+      },
+      {
+        "type": "LADDER_TRUCK",
+        "number": 115
+      },
+      {
+        "type": "UTILITY",
+        "number": 2
+      },
+      {
+        "type": "UTILITY_TASK_VEHICLE",
+        "number": 2
+      }
+    ]
+  },
+  {
+    "title": "COMPANY 3",
+    "short": "CO3",
+    "format": "Company 3",
+    "station": "Station #3",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 3
+      },
+      {
+        "type": "LADDER_TRUCK",
+        "number": 103
+      },
+      {
+        "type": "TANKER_TRUCK",
+        "number": 3
+      },
+      {
+        "type": "FIRE_ENGINE",
+        "number": 3
+      },
+      {
+        "type": "UTILITY",
+        "number": 3
+      }
+    ]
+  },
+  {
+    "title": "COMPANY 4",
+    "short": "CO4",
+    "format": "Company 4",
+    "station": "Station #4",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 4
+      }
+    ]
+  },
+  {
+    "title": "COMPANY 5",
+    "short": "CO5",
+    "format": "Company 5",
+    "station": "Station #5",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 5
+      },
+      {
+        "type": "TANKER_TRUCK",
+        "number": 5
+      },
+      {
+        "type": "UTILITY",
+        "number": 5
+      },
+      {
+        "type": "HEAVY_TECHNICAL_RESCUE",
+        "number": 5
+      },
+      {
+        "type": "FIRE_ENGINE",
+        "number": 5
+      },
+      {
+        "type": "UTILITY_TASK_VEHICLE",
+        "number": 5
+      }
+    ]
+  },
+  {
+    "title": "COMPANY 6",
+    "short": "CO6",
+    "format": "Company 6",
+    "station": "Station #6",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 6
+      },
+      {
+        "type": "FIRE_ENGINE",
+        "number": 6
+      },
+      {
+        "type": "UTILITY",
+        "number": 6
+      },
+      {
+        "type": "UTILITY_TASK_VEHICLE",
+        "number": 6
+      }
+    ]
+  },
+  {
+    "title": "COMPANY 7",
+    "short": "CO7",
+    "format": "Company 7",
+    "station": "Station #7",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 7
+      },
+      {
+        "type": "TANKER_TRUCK",
+        "number": 7
+      }
+    ]
+  },
+  {
+    "title": "COMPANY 8",
+    "short": "CO8",
+    "format": "Company 8",
+    "station": "Station #8",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 8
+      }
+    ]
+  },
+  {
+    "title": "COMPANY 9",
+    "short": "CO9",
+    "format": "Company 9",
+    "station": "Station #9",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 9
+      },
+      {
+        "type": "UTILITY",
+        "number": 9
+      }
+    ]
+  },
+  {
+    "title": "COMPANY 10",
+    "short": "CO10",
+    "format": "Company 10",
+    "station": "Station #10",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 10
+      },
+      {
+        "type": "FIRE_ENGINE",
+        "number": 10
+      }
+    ]
+  },
+  {
+    "title": "COMPANY 11",
+    "short": "CO11",
+    "format": "Company 11",
+    "station": "Station #11",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 11
+      },
+      {
+        "type": "TANKER_TRUCK",
+        "number": 11
+      }
+    ]
+  },
+  {
+    "title": "COMPANY 12",
+    "short": "CO12",
+    "format": "Company 12",
+    "station": "Station #12",
+    "type": "FIRE",
+    "emoji": null,
+    "units": [
+      {
+        "type": "WAGON_TRUCK",
+        "number": 12
+      },
+      {
+        "type": "UTILITY",
+        "number": 12
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 1",
+    "short": "RES1",
+    "format": "Rescue 1",
+    "station": "Station #1",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 1
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 2",
+    "short": "RES2",
+    "format": "Rescue 2",
+    "station": "Station #2",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 2
+      },
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 21
+      },
+      {
+        "type": "BLS_AMBULANCE",
+        "number": 21
+      },
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 22
+      },
+      {
+        "type": "BLS_AMBULANCE",
+        "number": 22
+      },
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 23
+      },
+      {
+        "type": "BLS_AMBULANCE",
+        "number": 23
+      },
+      {
+        "type": "RESPONSE_CAR",
+        "number": 20
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 3",
+    "short": "RES3",
+    "format": "Rescue 3",
+    "station": "Station #3",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 3
+      },
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 31
+      },
+      {
+        "type": "BLS_AMBULANCE",
+        "number": 31
+      },
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 32
+      },
+      {
+        "type": "BLS_AMBULANCE",
+        "number": 32
+      },
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 33
+      },
+      {
+        "type": "BLS_AMBULANCE",
+        "number": 33
+      },
+      {
+        "type": "RESPONSE_CAR",
+        "number": 30
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 4",
+    "short": "RES4",
+    "format": "Rescue 4",
+    "station": "Station #4",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 4
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 5",
+    "short": "RES5",
+    "format": "Rescue 5",
+    "station": "Station #5",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 5
+      },
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 51
+      },
+      {
+        "type": "BLS_AMBULANCE",
+        "number": 51
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 6",
+    "short": "RES6",
+    "format": "Rescue 6",
+    "station": "Station #6",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 6
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 7",
+    "short": "RES7",
+    "format": "Rescue 7",
+    "station": "Station #7",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 7
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 8",
+    "short": "RES8",
+    "format": "Rescue 8",
+    "station": "Station #8",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 8
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 9",
+    "short": "RES9",
+    "format": "Rescue 9",
+    "station": "Station #9",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 9
+      },
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 91
+      },
+      {
+        "type": "BLS_AMBULANCE",
+        "number": 91
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 10",
+    "short": "RES10",
+    "format": "Rescue 10",
+    "station": "Station #10",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 10
+      },
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 102
+      },
+      {
+        "type": "BLS_AMBULANCE",
+        "number": 102
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 11",
+    "short": "RES11",
+    "format": "Rescue 11",
+    "station": "Station #11",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 11
+      }
+    ]
+  },
+  {
+    "title": "RESCUE 12",
+    "short": "RES12",
+    "format": "Rescue 12",
+    "station": "Station #12",
+    "type": "EMS",
+    "emoji": null,
+    "units": [
+      {
+        "type": "ALS_AMBULANCE",
+        "number": 12
+      }
+    ]
+  },
+  {
+    "title": "ROANOKE COUNTY FIRE & RESCUE ADMINISTRATION",
     "short": "RCFRD",
     "format": "Roanoke County Fire & Rescue",
-    "station": "",
+    "station": "Administrative Building",
     "type": "FIRE_EMS",
     "emoji": null,
     "units": [
-      {"short": "RES2", "long": "RESCUE 2", "format": "Rescue 2"},
-      {"short": "CO2", "long": "COMPANY 2", "format": "Company 2"}
+      {
+        "type": "BATTALION_CHIEF",
+        "number": 1
+      },
+      {
+        "type": "BATTALION_CHIEF",
+        "number": 2
+      },
+      {
+        "type": "EMS_SUPERVISOR",
+        "number": 1
+      },
+      {
+        "type": "EMS_SUPERVISOR",
+        "number": 2
+      },
+      {
+        "type": "DEPUTY_CHIEF",
+        "number": 1
+      },
+      {
+        "type": "DEPUTY_CHIEF",
+        "number": 2
+      },
+      {
+        "type": "DEPUTY_CHIEF",
+        "number": 3
+      },
+      {
+        "type": "DEPUTY_CHIEF",
+        "number": 4
+      },
+      {
+        "type": "DEPUTY_CHIEF",
+        "number": 5
+      }
     ]
   }
 ]

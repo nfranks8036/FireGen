@@ -46,6 +46,7 @@ public class ConfigManager extends Manager<ConfigManager> {
             builder
                     .incidentStaleMinutes(asInt(root, "incident_becomes_stale_mins"))
                     .incidentStaleCloseMinutes(asInt(root, "stale_becomes_closed_mins"))
+                    .longNameIncludesAgency(asStr(root, "long_name_includes_agency").equalsIgnoreCase("true"))
                     .shortTimeFormat(asStr(root, "short_time"))
                     .longTimeFormat(asStr(root, "long_time"))
                     .dateFormat(asStr(root, "date"))

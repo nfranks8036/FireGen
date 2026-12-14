@@ -23,6 +23,7 @@ public class UnitSerializer extends JsonSerializer<Unit> {
         gen.writeStringField("formatted", unit.getFormatted());
         gen.writeStringField("parentAgency", unit.getAgency().getTitle());
         gen.writeNumberField("ordinal", unit.ordinal());
+        gen.writeObjectField("additional", unit.getAdditional());
 
         gen.writeObjectFieldStart("currentStatus");
         gen.writeNumberField("lastUpdate", unit.getStatusLastUpdate());
@@ -50,6 +51,14 @@ public class UnitSerializer extends JsonSerializer<Unit> {
         gen.writeObjectField("style", style);
 
         gen.writeEndObject();
+
+        gen.writeArrayFieldStart("previousAssignments");
+        for (UnitAssignment previous : unit.getPreviousAssignments()) {
+            if (previous == null) continue;
+            if (previous.getIncident() == null) continue;
+            gen.writeString(previous.getIncident().getFormattedId());
+        }
+        gen.writeEndArray();
 
         gen.writeEndObject();
     }

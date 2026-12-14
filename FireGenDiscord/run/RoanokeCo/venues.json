@@ -5,10 +5,46 @@
   },
   {
     "name": "ROANOKE COUNTY",
-    "display": "Roanoke County, VA"
+    "display": "Roanoke, VA"
   },
   {
-    "name": "ROANOKE CITY",
-    "display": "Roanoke City, VA"
+    "name": "CITY OF ROANOKE",
+    "display": "Roanoke, VA"
+  },
+  {
+    "name": "CITY OF SALEM",
+    "display": "Salem, VA"
+  },
+  {
+    "name": "MONTGOMERY COUNTY",
+    "display": "Montgomery County, VA"
+  },
+  {
+    "name": "FRANKLIN COUNTY",
+    "display": "Franklin County, VA"
+  },
+  {
+    "name": "BEDFORD COUNTY",
+    "display": "Bedford, VA"
+  },
+  {
+    "name": "BOTETOURT COUNTY",
+    "display": "Botetourt, VA"
+  },
+  {
+    "name": "CRAIG COUNTY",
+    "display": "Craig County, VA"
+  },
+  {
+    "name": "FLOYD COUNTY",
+    "display": "Floyd County, VA"
+  },
+  {
+    "name": "TOWN OF CHRISTIANSBURG",
+    "display": "Christiansburg, VA"
+  },
+  {
+    "name": "TOWN OF BLACKSBURG",
+    "display": "Blacksburg, VA"
   }
 ]

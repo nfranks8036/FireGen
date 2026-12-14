@@ -35,7 +35,11 @@
     "agoSeconds": "{n}s ago",
     "agoMinutes": "{n}m ago",
     "agoHours": "{h}h {m}m ago",
-    "agoDays": "{n}d ago"
+    "agoDays": "{n}d ago",
+    "inSeconds": "in {n}s",
+    "inMinutes": "in {n}m",
+    "inHours": "in {h}h {m}m",
+    "inDays": "in {n}d"
   },
   "user": {
     "system": "System"
@@ -92,7 +96,8 @@
       "itype": "Incident (Type)",
       "iloc": "Incident (Location)",
       "icommon": "Incident (Common Name)",
-      "ivenue": "Incident (Venue)"
+      "ivenue": "Incident (Venue)",
+      "ordinal": "Order"
     },
     "incidentUnits": {
       "unit": "Unit",
@@ -152,7 +157,14 @@
     "exportShowNarrative": "Show Narrative",
     "exportShowUnits": "Show Units",
     "exportShowUsers": "Show Usernames",
-    "exportShowNumber": "Show Incident Number"
+    "exportShowNumber": "Show Incident Number",
+    "radio": "Radio",
+    "stale": "Staleness",
+    "staleAt": "Stale at {at}",
+    "staleSince": "Stale since {at}",
+    "closesAt": "Closes at {at}",
+    "closeDue": "Close due since {at}",
+    "lastUpdated": "Updated"
   },
   "notFound": {
     "incidentTitle": "Incident Not Found",
@@ -163,7 +175,7 @@
     "backToUnits": "‹ Back to Units"
   },
   "units": {
-    "searchPlaceholder": "Search units, @BFD, $STATUS…",
+    "searchPlaceholder": "Search units, @{exAgency}, ${exStatusName2}…",
     "noMatch": "No units match."
   },
   "unit": {
@@ -173,13 +185,18 @@
     "agency": "Agency",
     "shortName": "Short Name",
     "unitId": "Unit ID",
-    "type": "Type",
+    "type": "Unit Type",
     "number": "Number",
-    "lastUpdated": "Last Updated",
-    "currentIncident": "Current Incident",
+    "lastUpdated": "Updated",
+    "currentIncident": "Current",
     "agencyType": "Agency Type",
     "station": "Station",
-    "units": "Units"
+    "units": "Units",
+    "ordinal": "Ordinal",
+    "previousAssignments": "Previous",
+    "currentTag": "current",
+    "purpose": "Purpose",
+    "notLocated": "This incident could not be found"
   },
   "unitEditor": {
     "hint": "Use a unit's Set status button, or tick several units (or type a selector) and use Set status for the selection. Pick a status and it is sent right away.",
@@ -214,8 +231,8 @@
     "noneOnIncident": "None of the selected units are on an incident, so there is nothing to remove.",
     "removeTitleMany": "Remove {n} units from their incidents?",
     "removeBodyMany": "Setting {status} takes the units off their current incidents: {incident}. Is that what you meant?",
-    "selectorPlaceholder": "Unit, @BFD, $ENROUTE, #incident",
-    "selectorHelp": "Separate terms with commas. Unit names add those units (SUP5,E13). @AGENCY = units of an agency, $STATUS = units with a status (spaces allowed), #NUMBER = units on an incident; these narrow each other (@BFD,$ENROUTE = BFD units that are enroute). Both kinds can be mixed: SUP5,E13,@BFD = SUP5, E13 and all of BFD. Enter selects the matches and opens the status menu.",
+    "selectorPlaceholder": "Unit, @{exAgency}, ${exStatusName2}, #incident",
+    "selectorHelp": "Separate terms with commas. Unit names add those units ({exUnit},{exUnit2}). @AGENCY = units of an agency, $STATUS = units with a status (spaces allowed), #NUMBER = units on an incident; these narrow each other (@{exAgency},${exStatusName2} = {exAgency} units that are {exStatusName2}). Both kinds can be mixed: {exUnit},{exUnit2},@{exAgency} = {exUnit}, {exUnit2} and all of {exAgency}. Enter selects the matches and opens the status menu.",
     "selectorApply": "Select matches",
     "selMatches": "{n} match",
     "selEmptyTerm": "“{term}” needs something after it.",
@@ -255,7 +272,7 @@
     "quickFill": "Quick fill",
     "type": "Location Type",
     "crossStreets": "Cross-streets",
-    "crossStreetsPlaceholder": "e.g. Main St",
+    "crossStreetsPlaceholder": "e.g. {exStreet}",
     "crossStreetsHint": "One street per box. + adds a box, − removes it. No boxes means no cross-streets.",
     "crossStreetsAdd": "Add a cross-street",
     "crossStreetsRemove": "Remove this cross-street"
@@ -336,12 +353,12 @@
     "status": "Status",
     "statusHint": "Status can't be edited. Closing is final — a closed incident can't be edited.",
     "publishedLabel": "Published",
-    "unitsHint": "Change a unit's status or secondary and press Enter. The secondary can be any text. Remove sends REM.",
+    "unitsHint": "Change a unit's status or secondary and press Enter. The secondary can be any text. Remove sends {exRemove}.",
     "bulkLabel": "Quick add several units",
-    "bulkPlaceholder": "BFD:DSP, BVRS:ENR, @BFD:ENR, R54:LEF>LGHM",
+    "bulkPlaceholder": "{exUnit}:{exStatus}, {exUnit2}:{exStatus2}, @{exAgency}:{exStatus2}, {exUnit3}:{exSecStatus}>{exSecondary}",
     "bulkAdd": "Add all",
-    "bulkHint": "Sent exactly as typed, so selectors work too (e.g. @BFD). Separate with commas: UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY.",
-    "bulkErrEmpty": "Type some units first, e.g. BFD:DSP, BVRS:ENR.",
+    "bulkHint": "Sent exactly as typed, so selectors work too (e.g. @{exAgency}). Separate with commas: UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY.",
+    "bulkErrEmpty": "Type some units first, e.g. {exUnit}:{exStatus}, {exUnit2}:{exStatus2}.",
     "bulkErrBad": "Can't read “{token}”. Use UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY.",
     "bulkErrStatus": "“{token}”: “{status}” isn't a known status.",
     "bulkErrSec": "“{token}”: a secondary needs a status.",
@@ -364,7 +381,12 @@
     "narrTimeBeforeStart": "That time is before the incident's own time ({time}), and the server won't accept it.",
     "narrTimeNote": "Notes can't be given a time. Untick Note, or untick Time.",
     "narrTimeNoText": "Type the entry text after the time.",
-    "narrTimePlaceholder": "HH:MM"
+    "narrTimePlaceholder": "HH:MM",
+    "narrUnitsTitle": "That looks like a unit update",
+    "narrUnitsBody": "“{text}” looks like units with statuses, which belong in the units quick add box rather than the narrative. Where should it go?",
+    "narrUnitsYes": "Yes, put it in the narrative",
+    "narrUnitsNo": "No, put it in the units quick add",
+    "narrUnitsCancel": "Cancel, let me reword"
   },
   "create": {
     "narrativePlaceholder": "Initial narrative (optional)",
@@ -388,7 +410,7 @@
     "initialNarrative": "Initial Narrative",
     "groupLocation": "Location (optional)",
     "locationHint": "Set right after the incident is created. Needs the CHANGE_LOCATION permission (USE_CUSTOM_LOCATION for the custom type).",
-    "unitsHint": "Sent as e.g. 101, 101:ENR or 101:LEF>LGHM. The status and secondary are optional, and the secondary can be any text.",
+    "unitsHint": "Sent as e.g. {exUnit}, {exUnit}:{exStatus2} or {exUnit}:{exSecStatus}>{exSecondary}. The status and secondary are optional, and the secondary can be any text.",
     "preview": "Request preview",
     "willSendCross": " + cross-streets",
     "createdNoCross": "Incident created, but the cross-streets weren't set: {message}",

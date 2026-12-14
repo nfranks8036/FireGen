@@ -32,6 +32,7 @@ public class FireGenVariables {
         if (includeUserSet) {
             this.incidentStaleMinutes = 60;
             this.incidentStaleCloseMinutes = 300;
+            this.longNameIncludesAgency = true;
 
             this.incidentTypesFile = "incident_types.json";
             this.unitsFile = "units.json";
@@ -85,6 +86,7 @@ public class FireGenVariables {
 
     private int incidentStaleMinutes;
     private int incidentStaleCloseMinutes;
+    private boolean longNameIncludesAgency;
 
     private String incidentTypesFile;
     private String unitsFile;

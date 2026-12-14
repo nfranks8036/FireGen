@@ -127,7 +127,7 @@ public class ConfigUnits extends MultiObjectConfiguration<Unit> {
             }
 
             String basicFormatted = (type.getLonghand() != null ? type.asLonghand(number) : String.valueOf(number));
-            String longhand = agency.getShorthand() + " " + basicFormatted;
+            String longhand = (this.getVars().longNameIncludesAgency() ? agency.getShorthand() + " " : "") + basicFormatted;
             String shorthand = type.getShorthand() != null ? type.asShorthand(number) : String.valueOf(number);
             String formatted = type.getFormatted() != null ? type.asFormatted(number) : basicFormatted;
 

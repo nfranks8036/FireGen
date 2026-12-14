@@ -1,0 +1,26 @@
+{
+  "units": {
+    "searchPlaceholder": "Search units, @{exAgency}, ${exStatusName2}…"
+  },
+  "unitEditor": {
+    "selectorPlaceholder": "Unit, @{exAgency}, ${exStatusName2}, #incident",
+    "selectorHelp": "Separate terms with commas. Unit names add those units ({exUnit},{exUnit2}). @AGENCY = units of an agency, $STATUS = units with a status (spaces allowed), #NUMBER = units on an incident; these narrow each other (@{exAgency},${exStatusName2} = {exAgency} units that are {exStatusName2}). Both kinds can be mixed: {exUnit},{exUnit2},@{exAgency} = {exUnit}, {exUnit2} and all of {exAgency}. Enter selects the matches and opens the status menu."
+  },
+  "location": {
+    "crossStreetsPlaceholder": "e.g. {exStreet}"
+  },
+  "editor": {
+    "bulkPlaceholder": "{exUnit}:{exStatus}, {exUnit2}:{exStatus2}, @{exAgency}:{exStatus2}, {exUnit3}:{exSecStatus}>{exSecondary}",
+    "bulkHint": "Sent exactly as typed, so selectors work too (e.g. @{exAgency}). Separate with commas: UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY.",
+    "bulkErrEmpty": "Type some units first, e.g. {exUnit}:{exStatus}, {exUnit2}:{exStatus2}.",
+    "unitsHint": "Change a unit's status or secondary and press Enter. The secondary can be any text. Remove sends {exRemove}.",
+    "narrUnitsTitle": "That looks like a unit update",
+    "narrUnitsBody": "“{text}” looks like units with statuses, which belong in the units quick add box rather than the narrative. Where should it go?",
+    "narrUnitsYes": "Yes, put it in the narrative",
+    "narrUnitsNo": "No, put it in the units quick add",
+    "narrUnitsCancel": "Cancel, let me reword"
+  },
+  "create": {
+    "unitsHint": "Sent as e.g. {exUnit}, {exUnit}:{exStatus2} or {exUnit}:{exSecStatus}>{exSecondary}. The status and secondary are optional, and the secondary can be any text."
+  }
+}

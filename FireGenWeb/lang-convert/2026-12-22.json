@@ -1,0 +1,16 @@
+{
+  "time": {
+    "inSeconds": "in {n}s",
+    "inMinutes": "in {n}m",
+    "inHours": "in {h}h {m}m",
+    "inDays": "in {n}d"
+  },
+  "incident": {
+    "radio": "Radio",
+    "stale": "Staleness",
+    "staleAt": "Stale at {at}",
+    "staleSince": "Stale since {at}",
+    "closesAt": "Closes at {at}",
+    "closeDue": "Close due since {at}"
+  }
+}

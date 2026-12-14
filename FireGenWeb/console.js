@@ -316,7 +316,7 @@ conCmd("list ls", "list [text] [--all] [status=NAME]", "Incidents (active ones u
   conOut(list.map(conIncLine).join("\n") + `\n${list.length} incident${list.length > 1 ? "s" : ""}`);
 });
 
-conCmd("units", "units [<inc> | <selector>]", "With an incident: its units. With a selector (@BFD,$ENROUTE,#<inc>,E13,…): the matching units.", async (a) => {
+conCmd("units", "units [<inc> | <selector>]", "With an incident: its units. With a selector (@{exAgency},${exStatusName2},#<inc>,{exUnit},…): the matching units.", async (a) => {
   const first = a.pos[0] || "";
   const isInc = (ref) => ref === "." || incidents.some((i) => String(i.id) === ref || incNumber(i).toLowerCase() === ref.toLowerCase());
   if (a.pos.length === 1 && isInc(first)) {         // an incident we know; anything else is a unit / selector (104, E13, @BFD …)
@@ -337,7 +337,7 @@ conCmd("show", "show <inc>", "Everything about one incident: type, time, locatio
   conOut(conShow(conFindInc(a.pos[0])));
 });
 
-conCmd("new create", "new <type> [time=<when>] [units=E13:ENR,@BFD:DSP] [narr=\"text\"] [loc=\"TYPE|d1|d2\" common=… venue=…] [cross=\"A|B\"]",
+conCmd("new create", "new <type> [time=<when>] [units={exUnit}:{exStatus2},@{exAgency}:{exStatus}] [narr=\"text\"] [loc=\"TYPE|d1|d2\" common=… venue=…] [cross=\"A|B\"]",
   "Create an incident. Only the type is needed. loc= is the location type id then its fields, separated by |  (see: loc types).", async (a) => {
     conNeed(a, 1, "new <type> [options]");
     const p = { type: a.pos.join(" ") };
@@ -438,7 +438,7 @@ conCmd("loc location", "loc <inc> <type id> <field> [<field> …] [common=…] [
   });
 
 // unit lists
-conCmd("add", "add <inc> <unit[:STATUS[>secondary]]> … [--move]", "Put units on an incident (the server understands selectors such as @BFD:DSP). --move clears units that are on another incident first.", async (a) => {
+conCmd("add", "add <inc> <unit[:STATUS[>secondary]]> … [--move]", "Put units on an incident (the server understands selectors such as @{exAgency}:{exStatus}). --move clears units that are on another incident first.", async (a) => {
   conNeed(a, 2, "add <inc> <unit[:STATUS]> …");
   const inc = conFindInc(a.pos[0]);
   const toks = a.pos.slice(1).flatMap(conSplitList);

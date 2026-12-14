@@ -395,3 +395,7 @@ tr.selected td { box-shadow: inset 0 0 0 9999px rgba(255, 138, 31, .14); }
 
 /* the underlined letter of a label is its Alt+<letter> jump key */
 label u, .sub-label u, .group-title u { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* a unit's name block in its Unit Editor colours (--rc text, --rb background) */
+.unit-edit-row .uname.styled { color: var(--rc, inherit); background: var(--rb, transparent); padding: 3px 10px; border-radius: 6px; }
+.unit-edit-row .uname.styled .gray { color: inherit; opacity: .75; }

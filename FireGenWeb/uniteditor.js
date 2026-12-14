@@ -136,6 +136,26 @@ function askConfirm({ title, text, yes }) {
   });
 }
 
+// Like askConfirm, but with any number of answers: choices = [{ label, value, primary }] -> the chosen value, or null when
+// dismissed (Esc, a click outside, or the Cancel button, which is always added last). Enter picks the primary choice.
+function askChoice({ title, text, choices, cancel }) {
+  return new Promise((resolve) => {
+    const done = (v) => { document.removeEventListener("keydown", onKey, true); overlay.remove(); resolve(v); };
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); done(null); }
+    };
+    const btns = choices.map((c) => el("button", { class: "btn small" + (c.primary ? " primary" : ""), type: "button", onclick: () => done(c.value) }, c.label));
+    const cancelBtn = el("button", { class: "btn small", type: "button", onclick: () => done(null) }, cancel || L("editor.cancel"));
+    const overlay = el("div", { class: "umodal", onmousedown: (e) => { if (e.target === overlay) done(null); } },
+      el("div", { class: "upop umodal-box" },
+        el("div", { class: "upop-head" }, el("b", {}, title)),
+        el("div", { class: "upop-body" }, el("p", { class: "upop-text" }, text), el("div", { class: "upop-actions choice-actions" }, ...btns, cancelBtn))));
+    document.body.append(overlay);
+    document.addEventListener("keydown", onKey, true);
+    (btns[choices.findIndex((c) => c.primary)] || btns[0] || cancelBtn).focus();
+  });
+}
+
 // ---- Unit data -----------------------------------------------------------
 
 let unitsList = [];
@@ -312,16 +332,20 @@ Tables.define("unitEdit", [
   { id: "agencyfull", label: L("columns.units.agencyfull"), width: 18, min: 180, show: false, cell: (u) => `<td>${esc(u.parentAgency ?? "")}</td>` },
   { id: "utype", label: L("columns.units.utype"), width: 9, min: 90, show: false, cell: (u) => `<td>${esc(String(u.type ?? "").replace(/^\$/, "").replace(/_/g, " "))}</td>` },
   { id: "uid", label: L("columns.units.uid"), width: 9, min: 90, show: false, cell: (u) => `<td class="mono">${esc(u.id)}</td>` },
+  { id: "ordinal", label: L("columns.units.ordinal"), width: 9, min: 90, show: false, cell: (u) => `<td class="mono">${esc(u.ordinal ?? "—")}</td>` },
   { id: "itype", label: L("columns.units.itype"), width: 18, min: 160, show: false, cell: (u) => { const i = unitIncident(u); return `<td>${typeText(i) ? esc(typeText(i)) : "—"}</td>`; } },
   { id: "iloc", label: L("columns.units.iloc"), width: 22, min: 170, show: false, cell: (u) => { const a = incidentAddress(unitIncident(u)); return `<td>${a ? esc(a) : "—"}</td>`; } },
   { id: "icommon", label: L("columns.units.icommon"), width: 20, min: 150, show: false, cell: (u) => { const i = unitIncident(u); const c = i && splitLocation(i.location).common; return `<td>${c ? esc(c) : "—"}</td>`; } },
   { id: "ivenue", label: L("columns.units.ivenue"), width: 14, min: 130, show: false, cell: (u) => { const v = unitIncident(u)?.location?.venue; return `<td>${v ? esc(caseText("venue", v)) : "—"}</td>`; } },
 ]);
 
-// Newest status change first. Status sorts by how many units share it (fewest first); Agency in /api/agencies order.
+// The Unit Editor keeps the units in the API's own "ordinal" order, so a row doesn't jump around when its status changes
+// (the Units page in the viewer sorts by newest change instead). Status sorts by how many units share it (fewest first);
+// Agency in /api/agencies order.
 Tables.addSort("unitEdit", {
-  defaultSort: [{ id: "updated", dir: -1 }],
+  defaultSort: [{ id: "ordinal", dir: 1 }, { id: "unit", dir: 1 }],
   cols: {
+    ordinal: { sortKey: (u) => u.ordinal ?? null },
     unit: { sortKey: (u) => u.short },
     name: { sortKey: (u) => u.long },
     agency: { sortKey: agencyKey },

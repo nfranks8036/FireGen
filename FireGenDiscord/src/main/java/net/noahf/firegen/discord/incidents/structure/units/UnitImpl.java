@@ -39,7 +39,7 @@ public class UnitImpl implements Unit {
         @Override public String getName() { return "NO STATUS"; }
         @Override public String getShortName() { return "NULL"; }
     };
-    private long statusLastUpdate;
+    private long statusLastUpdate = 0L;
     private final transient Emoji emoji;
     private final Agency agency;
     private final UnitType type;
@@ -135,14 +135,22 @@ public class UnitImpl implements Unit {
 
     @Override
     public int compareTo(@NonNull Unit other) {
+        if (this == other) return 0;
         return Comparator
                 .comparingLong(Unit::getStatusLastUpdate)
                 .reversed()
                 .thenComparing((a, b) -> {
-                    if (a.getType() != null && a.getType().getId().startsWith("$")) {
-                        // reverse agencies so they're in order of ordinal (they go from smallest -> biggest)
+                    boolean aIsAgency = a.getType() != null && a.getType().getId().startsWith("$AGENCY");
+                    boolean bIsAgency = b.getType() != null && b.getType().getId().startsWith("$AGENCY");
+
+                    if (aIsAgency != bIsAgency) {
+                        return aIsAgency ? -1 : 1;
+                    }
+
+                    if (aIsAgency) {
                         return Integer.compare(b.ordinal(), a.ordinal());
                     }
+
                     return Integer.compare(a.ordinal(), b.ordinal());
                 })
                 .compare(this, other);

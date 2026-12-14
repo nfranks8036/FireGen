@@ -106,7 +106,13 @@ const SETTINGS = (() => {
   const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fill = (key, vars) => {
     const t = key in flat ? flat[key] : key;       // a missing key shows its own name, so it is easy to spot
-    return t.replace(/\{(\w+)\}/g, (m, n) => (vars && n in vars ? String(vars[n]) : m));
+    return t.replace(/\{(\w+)\}/g, (m, n) => (vars && n in vars ? String(vars[n]) : n in s.examples ? String(s.examples[n]) : m));
+  };
+  // example values for hints, taken from the API's configuration by setExamples() (below); {exUnit}, {exAgency} ...
+  s.examples = {
+    exAgency: "AGENCY", exUnit: "UNIT", exUnit2: "UNIT2", exUnit3: "UNIT3", exStatus: "STATUS", exStatus2: "STATUS2", exStatus3: "STATUS3",
+    exStatusName2: "STATUS", exSecStatus: "STATUS", exSecondary: "text", exStreet: "Main St", exStreet2: "Oak Ln", exStreet3: "Elm St",
+    exLocType: "ADDRESS", exNumber: "1", exCommon: "Town Hall", exRemove: "REM",
   };
 
   s.lang = flat;
@@ -195,6 +201,45 @@ const L = SETTINGS.t;
 const LH = SETTINGS.tHtml;
 const LB = SETTINGS.tBold;
 const LX = SETTINGS.label;
+
+// Fills the example values used in hints ({exUnit}, {exAgency}, {exStatus} ...) from the configuration, so the examples are
+// real names of this system. Anything missing keeps its generic default. Call it once the config is loaded.
+//   units: units.json   statuses: assignment_statuses.json   locations: locations.json
+function setExamples({ units = [], statuses = [], locations = [] } = {}) {
+  const ex = SETTINGS.examples, put = (k, v) => { if (v != null && String(v) !== "") ex[k] = String(v); };
+  const agency = units.find((u) => u.type === "$AGENCY" && u.short);
+  const plain = units.filter((u) => u.type !== "$AGENCY" && u.short);
+  put("exAgency", agency?.short);
+  put("exUnit", plain[0]?.short);
+  put("exUnit2", plain[1]?.short || plain[0]?.short);
+  put("exUnit3", plain[2]?.short || plain[1]?.short || plain[0]?.short);
+  // statuses a unit can be given by hand (not the ADDED / REMOVED ones at the far ends of the order)
+  const st = statuses.filter((x) => x.short && Math.abs(x.ordinal ?? 0) < 1e9 && x.purpose !== "UNIT_REMOVED").sort((a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0));
+  put("exStatus", st[0]?.short);
+  put("exStatus2", st[1]?.short || st[0]?.short);
+  put("exStatus3", st[2]?.short || st[1]?.short || st[0]?.short);
+  put("exStatusName2", st[1]?.name || st[0]?.name);
+  put("exRemove", statuses.find((x) => x.purpose === "UNIT_REMOVED")?.short || statuses.find((x) => x.name === "REMOVED")?.short);
+  const withSec = st.find((x) => (x.secondaries || []).length);
+  put("exSecStatus", withSec?.short || st[1]?.short || st[0]?.short);
+  put("exSecondary", withSec?.secondaries?.[0]?.short);
+  // streets from the known locations: the last non-number piece of an address's data (["460", "West Campus Dr"])
+  const streets = [], seen = new Set();
+  locations.forEach((l) => {
+    const d = (l.data || []).map(String).filter((x) => x && !/^\d+$/.test(x));
+    const name = d[d.length - 1];
+    if (name && !seen.has(name)) { seen.add(name); streets.push(name); }
+  });
+  put("exStreet", streets[0]); put("exStreet2", streets[1] || streets[0]); put("exStreet3", streets[2] || streets[1] || streets[0]);
+  const loc = locations.find((l) => l.type && (l.data || []).length);
+  if (loc) {
+    put("exLocType", loc.type);
+    put("exNumber", (loc.data || []).find((x) => /^\d+$/.test(String(x))));
+    put("exCommon", loc.commonName);
+  }
+}
+// fill example tokens in a text that doesn't go through L()
+const exFill = (t) => String(t).replace(/\{(ex\w+)\}/g, (m, n) => (n in SETTINGS.examples ? SETTINGS.examples[n] : m));
 
 // The emoji for an incident type's tag (FIRE, EMS, MOTOR_VEHICLE_CRASH …), from the language file's "incidentTag" group.
 // A tag with no entry there uses incidentTag.OTHER, so new tags from the API never break the list.
