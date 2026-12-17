@@ -12,6 +12,7 @@ import net.noahf.firegen.api.incidents.location.LocationField;
 import net.noahf.firegen.api.incidents.location.LocationType;
 import net.noahf.firegen.api.incidents.location.LocationVenue;
 import net.noahf.firegen.discord.Main;
+import net.noahf.firegen.discord.actions.registered.EditCrossStreets;
 import net.noahf.firegen.discord.actions.registered.EditLocation;
 import net.noahf.firegen.discord.actions.registered.EditMode;
 import net.noahf.firegen.discord.bot.DiscordMessages;
@@ -22,6 +23,7 @@ import net.noahf.firegen.discord.config.files.ConfigLocationTypes;
 import net.noahf.firegen.discord.config.files.ConfigVenues;
 import net.noahf.firegen.discord.incidents.structure.IncidentImpl;
 import net.noahf.firegen.discord.incidents.structure.location.IncidentLocationImpl;
+import net.noahf.firegen.discord.incidents.structure.location.LocationPreset;
 import net.noahf.firegen.discord.services.ServiceResponse;
 import net.noahf.firegen.discord.users.DiscordUser;
 
@@ -103,7 +105,7 @@ public class SetLocation extends Command {
                 return;
             }
 
-            location = presets.fromAnyName(presetToUseMapping.getAsString());
+            location = presets.fromAutocomplete(presetToUseMapping.getAsString());
 
             if (location == null) {
                 DiscordMessages.error(event, "That is not a valid preset location: " + presetToUseMapping.getAsString());
@@ -152,6 +154,11 @@ public class SetLocation extends Command {
             DiscordMessages.error(event, response.response().toString());
             return;
         }
+
+        if (location instanceof LocationPreset preset) {
+            Main.actions.getAction(EditCrossStreets.class).onSubmit(incident, user, preset.getCrossStreets());
+        }
+
         DiscordMessages.selfDestruct(event, 5, "__Set location to:__\n" + location.format("\n", null));
     }
 

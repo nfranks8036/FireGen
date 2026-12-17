@@ -57,6 +57,10 @@ public class StructureController {
         Map<String, Object> returned = new HashMap<>();
         long soonestTime = 0L;
         for (SingleObjectConfiguration<?> config : configs) {
+            if (config.getPath().contains("locations.json")) {
+                continue;
+            }
+
             if (config.getUnixLastReloadMillis() > soonestTime) {
                 soonestTime = config.getUnixLastReloadMillis();
             }

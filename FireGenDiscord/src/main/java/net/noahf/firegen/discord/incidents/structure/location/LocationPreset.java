@@ -40,6 +40,7 @@ public class LocationPreset extends IncidentLocationImpl {
                     .asList()
                     .stream()
                     .map(JsonElement::getAsString)
+                    .map(String::toUpperCase) // require upper case for user input
                     .toList();
             this.setData(locationData);
 
@@ -51,14 +52,17 @@ public class LocationPreset extends IncidentLocationImpl {
             this.setVenue(venue);
 
             String commonName = JsonUtilities.asStr(object, "common_name", true);
+            if (commonName != null) commonName = commonName.toUpperCase();
             this.setCommonName(commonName);
 
-            JsonArray element = JsonUtilities.element(object, "cross_streets", true).getAsJsonArray();
-            if (element != null && !element.asList().isEmpty()) {
-                this.setCrossStreets(element
+            JsonElement crossStreetsElement = JsonUtilities.element(object, "cross_streets", true);
+            JsonArray array = (crossStreetsElement != null ? crossStreetsElement.getAsJsonArray() : null);
+            if (array != null && !array.asList().isEmpty()) {
+                this.setCrossStreets(array
                         .asList()
                         .stream()
                         .map(JsonElement::getAsString)
+                        .map(String::toUpperCase)
                         .toList()
                 );
             }

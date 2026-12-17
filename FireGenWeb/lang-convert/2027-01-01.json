@@ -1,0 +1,13 @@
+{
+  "editor": {
+    "afterBad": "“{text}” isn't a status I know. Put the status to set afterwards in brackets, e.g. {exUnit}:{exClear}({exThen}).",
+    "afterDone": "{units} → {status}",
+    "afterFailed": "They were cleared, but setting {status} afterwards failed: {error}",
+    "bulkHint": "Sent exactly as typed, so selectors work too (e.g. @{exAgency}). Separate with commas: UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY. A status in brackets is set afterwards: {exUnit}:{exClear}({exThen}) clears, then sets {exThen}.",
+    "unitsHint": "Change a unit's status or secondary and press Enter. The secondary can be any text. Remove sends {exRemove}. {exClear}({exThen}) clears the unit, then sets {exThen}."
+  },
+  "unitEditor": {
+    "thenTitle": "After {status}: set {unit} to…",
+    "thenSearch": "Then set to… (or skip)"
+  }
+}

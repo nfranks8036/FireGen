@@ -250,14 +250,8 @@ async function loadConfig() {
     cfg.venueDisplay[v.name] = v.display || "";
   });
 
-  // known locations (used to quick-fill the location fields)
-  const seenL = new Set();
-  get("locations.json").forEach((l) => {
-    const f = (l.format || "").trim();
-    if (!f || seenL.has(f)) return;
-    seenL.add(f);
-    cfg.locations.push({ value: f, label: f, sub: l.venue || "", loc: l });
-  });
+  // known locations (the quick-fill presets) are NOT in the "all" configuration any more: the list is huge (about 25,000
+  // entries) and is fetched on its own by loadLocations() below, in the background.
 
   // units (short names)
   const seenU = new Set();
@@ -309,10 +303,77 @@ async function loadConfig() {
   if (muni) $("place").textContent = `${muni.name}, ${muni.state.abbreviation}`;
 
   // real names from this configuration for the examples in hints and the Console's help
-  setExamples({ units: get("units.json"), statuses: get("assignment_statuses.json"), locations: get("locations.json") });
+  setExamples({ units: get("units.json"), statuses: get("assignment_statuses.json"), opStatuses: get("operational_statuses.json") });
   if (typeof casFillExamples === "function") casFillExamples();
 
   cfg.loaded = true;
+  loadLocations().catch(() => {});       // in the background; the location box shows "loading" until it is ready
+}
+
+// ---- Known locations (presets) -------------------------------------------
+// GET /api/structure/configs?file=<folder>/locations  ->  a very large list (about 25,000 entries), so it is:
+//   - fetched once, on its own, in the background (not with the rest of the configuration),
+//   - de-duplicated and sorted once, here, into cfg.locations (the same array object is filled in place, so the combo
+//     that was given it sees the entries when they arrive),
+//   - never drawn in full: the combo only ever lists its first 100 matches.
+let locationsPromise = null;
+const locCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+// the answer may be the list itself, or an object / list of objects holding it under "<folder>/locations"
+function locationsFrom(r) {
+  if (Array.isArray(r)) {
+    if (r.length && r[0] && typeof r[0] === "object" && !("format" in r[0]) && !("data" in r[0])) {
+      const m = Object.assign({}, ...r);
+      return Object.entries(m).find(([k, v]) => /locations/.test(k) && Array.isArray(v))?.[1] || Object.values(m).find(Array.isArray) || [];
+    }
+    return r;
+  }
+  if (r && typeof r === "object") return Object.entries(r).find(([k, v]) => /locations/.test(k) && Array.isArray(v))?.[1] || Object.values(r).find(Array.isArray) || [];
+  return [];
+}
+function loadLocations() {
+  if (locationsPromise) return locationsPromise;
+  locationsPromise = (async () => {
+    let raw;
+    try {
+      raw = locationsFrom(await request(`/api/structure/configs?file=${encodeURIComponent(CONFIG_PREFIX + "/locations")}`));
+    } catch (ex) {
+      locationsPromise = null;                     // try again next time it is asked for
+      toast(L("location.loadFailed", { error: ex.message }), "error");
+      throw ex;
+    }
+    // order: venues named in config.json "locationVenueOrder" first, then within a venue: places with a common name
+    // (A-Z by that name), then addresses without one, then everything else (intersections, mile markers ...), each
+    // group A-Z. Keys are worked out once, not on every comparison.
+    // Each entry shows only its common name and its data, written the way its location type writes it (config
+    // location_types: defaultDataDelimiter): "1700 PRICES FORK RD", "VIRGINIA TECH RESCUE SQUAD, 100 STANGER ST",
+    // "WEST CAMPUS DR / PRICES FORK RD". No city or state; the venue's name is shown beside it.
+    const delims = new Map(cfg.locTypes.map((t) => [t.id, t.defaultDataDelimiter]));
+    // config.json "locationVenueOrder": those venues come first, in that order; the others after them
+    const venueRank = new Map((SETTINGS.locationVenueOrder || []).map((n, i) => [String(n).trim().toLowerCase(), i]));
+    const seen = new Set(), items = [];
+    for (const l of raw) {
+      const common = String(l?.commonName || "").trim();
+      const data = (Array.isArray(l?.data) ? l.data : []).map((x) => String(x ?? "").trim()).filter(Boolean).join(delims.get(l?.type) ?? " ");
+      const f = [common, data].filter(Boolean).join(", ");
+      if (!f) continue;
+      // the venue's name ("VIRGINIA TECH", "TOWN OF BLACKSBURG") is shown beside the entry; two entries that read the same
+      // but belong to different venues are both kept (the second gets its venue in brackets so each stays unique)
+      const venue = String(l.venue || "").trim();
+      let value = f;
+      if (seen.has(value)) value = venue ? `${f} (${venue})` : f;
+      if (seen.has(value)) continue;
+      seen.add(value);
+      const v = venueRank.get(venue.toLowerCase());
+      items.push({ v: v ?? venueRank.size, g: common ? 0 : l.type === "ADDRESS" ? 1 : 2, k: common || f, o: { value, label: f, sub: venue, loc: l } });
+    }
+    items.sort((a, b) => a.v - b.v || a.g - b.g || locCollator.compare(a.k, b.k));
+    cfg.locations.length = 0;
+    for (const it of items) cfg.locations.push(it.o);
+    cfg.locationsReady = true;
+    setExamples({ locations: raw });                // street names for the hints
+    if (typeof casFillExamples === "function") casFillExamples();
+  })();
+  return locationsPromise;
 }
 
 // ---- Login / logout ----------------------------------------------------
@@ -618,7 +679,7 @@ function keyed(text, letter) {
 //   onCommit    called when a value is picked, or Enter is pressed on a valid value
 //   onCancel    called on Esc (use it to put the old value back)
 
-function makeCombo({ options, value = "", placeholder = "", allowCustom = false, customPrefix = "", compact = false, showName = false, acceptPub = false, onChange = () => {}, onCommit = () => {}, onCancel = () => {} }) {
+function makeCombo({ options, value = "", placeholder = "", allowAfter = false, allowCustom = false, customPrefix = "", compact = false, showName = false, acceptPub = false, onChange = () => {}, onCommit = () => {}, onCancel = () => {} }) {
   const opts = () => (typeof options === "function" ? options() : options);
   const wrap = el("div", { class: "combo" + (compact ? " compact" : "") });
   const input = el("input", { type: "text", placeholder, autocomplete: "off", spellcheck: "false" });
@@ -631,7 +692,9 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
 
   // customPrefix: text starting with it (case-sensitive) is accepted even if it isn't an option
   const isCustom = () => { const v = input.value.trim(); return !!customPrefix && v.startsWith(customPrefix) && v.length > customPrefix.length; };
-  const norm = (t) => (acceptPub ? t.replace(PUB_PREFIX, "") : t);
+  // allowAfter: "CLR(ATB)" is fine, the part in brackets is the "then" status (see splitAfter) and is ignored here
+  const AFTER_TAIL = /\s*\([^)]*\)?\s*$/;
+  const norm = (t) => { if (allowAfter) t = t.replace(AFTER_TAIL, ""); return acceptPub ? t.replace(PUB_PREFIX, "") : t; };
   const valid = () => {
     const v = norm(input.value.trim());
     return !v || allowCustom || isCustom() || opts().some((o) => o.value === v);
@@ -701,7 +764,7 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
   }
   function close() { list.hidden = true; }
   function choose(o) {
-    input.value = o.value;
+    input.value = o.value + (allowAfter ? (AFTER_TAIL.exec(input.value)?.[0].trim() ?? "") : "");   // keeps a typed "(ATB)" 
     close();
     mark();
     onChange(input.value.trim());
@@ -756,7 +819,7 @@ function makeCombo({ options, value = "", placeholder = "", allowCustom = false,
 // A unit's status box + secondary box. The secondary takes any text; for some statuses
 // (e.g. LEF/ARR) the config's list is offered as suggestions.
 function statusPair({ showName = false, status = "", secondary = "", statusPlaceholder = L("editor.statusPlaceholder"), onChange = () => {}, onStatusCommit = () => {}, onSecCommit = () => {}, onCancel = () => {} }) {
-  const st = makeCombo({ options: cfg.assignOptions, value: status, placeholder: statusPlaceholder, compact: true, showName, onChange, onCommit: onStatusCommit, onCancel });
+  const st = makeCombo({ options: cfg.assignOptions, allowAfter: true, value: status, placeholder: statusPlaceholder, compact: true, showName, onChange, onCommit: onStatusCommit, onCancel });
   const sec = makeCombo({ options: () => secFor(st.get()), value: secondary, allowCustom: true, placeholder: L("editor.secondaryPlaceholder"), compact: true, onChange, onCommit: onSecCommit, onCancel });
   return { st, sec };
 }
@@ -778,7 +841,7 @@ function looksLikeUnitEntry(text) {
   const known = (s) => { const k = String(s).trim().toUpperCase(); return !!k && (k in cfg.statusName || cfg.assignOptions.some((o) => o.value.toUpperCase() === k) || k in Object.fromEntries(Object.keys(cfg.statusShort).map((n) => [n.toUpperCase(), 1]))); };
   let withStatus = 0;
   for (const p of pieces) {
-    const m = /^([@#]?[\w.-]+)(?::([A-Za-z][A-Za-z ]*?)(?:>(.+))?)?$/.exec(p);
+    const m = /^([@#]?[\w.-]+)(?::([A-Za-z][A-Za-z ]*?)(?:\([^()]*\))?(?:>(.+))?)?$/.exec(p);
     if (!m) return false;
     if (m[2] != null) { if (!known(m[2])) return false; withStatus++; }
   }
@@ -878,8 +941,13 @@ function makeLocationEditor({ initial = null, initialCross = null, showQuickFill
       load(o.loc, Array.isArray(o.loc.crossStreets) && o.loc.crossStreets.length ? o.loc.crossStreets : undefined);
       known.set("");
       onChange();
+      onEnter?.();        // a preset is a complete location: it is applied right away, no Update button needed
     },
   });
+  if (!cfg.locationsReady) {                           // the big list is still on its way
+    known.input.placeholder = L("location.quickLoading");
+    loadLocations().then(() => { known.input.placeholder = L("location.quickPlaceholder"); }).catch(() => { known.input.placeholder = L("location.quickPlaceholder"); });
+  }
 
   // cross-streets: one box per street, "+" adds a box, "−" removes it (shown whatever the location type is)
   const crossRows = [];                       // [{ row, input }]
@@ -1338,10 +1406,12 @@ function buildEditPage(inc) {
     short, status, sec,
     withIncident: status === cfg.removeShort || onThisIncident(short) ? "" : String(cur.id),
   });
-  async function sendUnits(items, okMsg) {
+  // thens: [{ shorts, after }] = statuses to set once the units above have gone through (see splitAfter)
+  async function sendUnits(items, okMsg, thens = null) {
     try {
       await patchUnits(items);
       toast(okMsg);
+      for (const t of thens || []) await setThen(t.shorts, t.after);
     } catch (ex) {
       toast(ex.message, "error");
       await pull().catch(() => {});
@@ -1571,12 +1641,14 @@ function buildEditPage(inc) {
         pair.sec.el.classList.toggle("dirty", pair.sec.get() !== origSec);
       };
       const commit = () => {
-        const s = pair.st.get();
+        const sp = splitAfter(pair.st.get());          // "CLR(ATB)": clear, then set ATB
+        const s = sp.base;
         const c = pair.sec.get();
         if (!s) return;
         if (!pair.st.valid()) { toast(L("editor.unitStatusBad"), "error"); return; }
-        if (s === origStatus && c === origSec) return;
-        sendUnits([unitReq(short, s, c)], L("editor.unitUpdated", { unit: short }));
+        if (sp.error) { toast(sp.error, "error"); return; }
+        if (s === origStatus && c === origSec && !sp.after) return;
+        sendUnits([unitReq(short, s, c)], L("editor.unitUpdated", { unit: short }), sp.after && [{ shorts: [short], after: sp.after }]);
       };
       const pair = statusPair({
         status: origStatus, secondary: origSec, onChange: mark, onStatusCommit: commit, onSecCommit: commit,
@@ -1603,13 +1675,15 @@ function buildEditPage(inc) {
     const typed = addUnit.get();
     if (!typed) return;
     if (!addPair.st.valid()) { toast(L("editor.unitStatusBad"), "error"); return; }
+    const sp = splitAfter(addPair.st.get());
+    if (sp.error) { toast(sp.error, "error"); return; }
     const known = cfg.unitOptions.find((u) => u.value.toLowerCase() === typed.toLowerCase());
     const short = known ? known.value : typed;
     if ((cur.units || []).some((u) => unitShort(u).toLowerCase() === short.toLowerCase() && !isRemoved(u))) {
       toast(L("editor.unitOnIncident", { unit: short }), "error");
       return;
     }
-    if (await sendUnits([unitReq(short, addPair.st.get(), addPair.sec.get())], `${short} added`)) {
+    if (await sendUnits([unitReq(short, sp.base, addPair.sec.get())], `${short} added`, sp.after && [{ shorts: [short], after: sp.after }])) {
       addUnit.set("");
       addPair.st.set("");
       addPair.sec.set("");
@@ -1621,8 +1695,25 @@ function buildEditPage(inc) {
   async function addBulk() {
     const tokens = rawUnitTokens(bulk.input.value);
     if (!tokens.length) { toast(L("editor.bulkErrEmpty"), "error"); return; }
+    // "R51:CLR(ATB)>HOSP": send R51:CLR>HOSP, then (once that went through) set R51 to ATB
+    const parts = tokens.map((t) => ({ ...splitAfter(t), raw: t }));
+    const bad = parts.find((p) => p.error);
+    if (bad) { toast(bad.error, "error"); return; }
     bulk.input.disabled = true;
-    const ok = await send({ units: tokens }, L("editor.bulkDone", { units: tokens.join(", ") }), "", tokens);
+    const sendTokens = parts.map((p) => p.base);
+    // who the follow-ups are for is worked out first: a selector like $ENROUTE matches differently once they are clear
+    const thens = [];
+    for (const p of parts.filter((x) => x.after)) {
+      const shorts = await shortsOfEntries([p.base]);
+      if (shorts.length) thens.push({ shorts, after: p.after });
+    }
+    const ok = await send({ units: sendTokens }, L("editor.bulkDone", { units: sendTokens.join(", ") }), "", sendTokens);
+    if (ok !== false && thens.length) {
+      for (const t of thens) await setThen(t.shorts, t.after);
+      unitStylesAt = Date.now();
+      await fetchUnits();
+      await pull().catch(() => {});
+    }
     bulk.input.disabled = false;
     if (ok !== false) bulk.input.value = "";
     bulk.input.focus();

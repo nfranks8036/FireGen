@@ -20,6 +20,8 @@ public class ConfigIncidentTypes extends MultiObjectConfiguration<IncidentType> 
         super(vars, IncidentType.class, vars.municipality() + "/" + vars.incidentTypesFile());
     }
 
+    private IncidentTypeTag newIncidentTypeTag;
+
     @Override
     public void importObject(JsonElement e) {
         final String NEW_INCIDENT = "NEW_INCIDENT";
@@ -27,15 +29,15 @@ public class ConfigIncidentTypes extends MultiObjectConfiguration<IncidentType> 
         JsonObject object = e.getAsJsonObject();
 
         List<IncidentTypeTagImpl> tags = new ArrayList<>();
-        IncidentTypeTagImpl newTag = null;
+        this.newIncidentTypeTag = null;
         for (JsonElement element : object.getAsJsonArray("tags").asList()) {
             IncidentTypeTagImpl tag = new IncidentTypeTagImpl(element.getAsJsonObject());
             tags.add(tag);
             if (tag.tagName.equalsIgnoreCase(NEW_INCIDENT)) {
-                newTag = tag;
+                newIncidentTypeTag = tag;
             }
         }
-        if (newTag == null) {
+        if (newIncidentTypeTag == null) {
             throw new IllegalStateException("Expected an incident tag with name '" + NEW_INCIDENT + "', found none.");
         }
 
@@ -89,5 +91,9 @@ public class ConfigIncidentTypes extends MultiObjectConfiguration<IncidentType> 
             }
         }
         return null;
+    }
+
+    public IncidentTypeTag newTypeTag() {
+        return newIncidentTypeTag;
     }
 }

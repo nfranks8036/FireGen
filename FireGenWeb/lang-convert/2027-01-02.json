@@ -1,0 +1,6 @@
+{
+  "location": {
+    "quickLoading": "Loading known locations\u2026",
+    "loadFailed": "Couldn't load the known locations: {error}"
+  }
+}

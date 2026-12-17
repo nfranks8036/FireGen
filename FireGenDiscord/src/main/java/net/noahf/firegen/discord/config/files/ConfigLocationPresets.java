@@ -10,9 +10,8 @@ import net.noahf.firegen.discord.incidents.structure.location.IncidentLocationIm
 import net.noahf.firegen.discord.incidents.structure.location.LocationPreset;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class ConfigLocationPresets extends MultiObjectConfiguration<LocationPreset> {
@@ -25,22 +24,46 @@ public class ConfigLocationPresets extends MultiObjectConfiguration<LocationPres
 
     @Override
     public void importObject(JsonElement e) {
+        Map<String, Integer> countsType = new LinkedHashMap<>();
+        Map<String, Integer> countsVenue = new LinkedHashMap<>();
         for (JsonElement entry : e.getAsJsonArray().asList()) {
             LocationPreset preset = new LocationPreset(
-                    entry.getAsJsonObject(), this.getDependencies().get(ConfigVenues.class), this.getDependencies().get(ConfigLocationTypes.class)
+                    entry.getAsJsonObject(),
+                    this.getDependencies().get(ConfigVenues.class),
+                    this.getDependencies().get(ConfigLocationTypes.class)
             );
             this.add(preset);
+            countsType.merge(preset.getType().getId(), 1, Integer::sum);
+            countsVenue.merge(preset.getVenue() != null ? preset.getVenue().getName() : "No Venue", 1, Integer::sum);
         }
 
-        log("Imported " + this.count() + " preset locations.");
+        log("Imported " + this.count() + " preset locations: " +
+                countsType.entrySet().stream()
+                        .map(t -> t.getKey() + " (" + t.getValue() + ")")
+                        .collect(Collectors.joining(", "))
+                + " with venues " +
+                countsVenue.entrySet().stream()
+                .map(t -> t.getKey() + " (" + t.getValue() + ")").collect(Collectors.joining(", ")));
+    }
+
+    private String stringFromPreset(LocationPreset p) {
+        String data = p.getRequiredData(p.getType().getDefaultDataDelimiter());
+        if (p.getCommonName() != null) {
+            return p.getCommonName() + ", " + data;
+        }
+        return data;
     }
 
     public List<String> asAutocompleteStrings() {
-        return Stream.concat(
-                        this.get().stream().map(IncidentLocationImpl::getCommonName).filter(Objects::nonNull),
-                        this.get().stream().map(lp -> String.join(" ", lp.getData()))
-                )
+        return this.get().stream()
+                .map(this::stringFromPreset)
                 .toList();
+    }
+
+    public @Nullable IncidentLocation fromAutocomplete(String text) {
+        return this.get().stream()
+                .filter(p -> stringFromPreset(p).equalsIgnoreCase(text))
+                .findFirst().orElse(null);
     }
 
     public @Nullable IncidentLocation fromAnyName(String text) {

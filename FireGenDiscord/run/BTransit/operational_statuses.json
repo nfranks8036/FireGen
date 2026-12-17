@@ -74,6 +74,13 @@
     },
 
     {
+      "name": "SHIFT CHANGE",
+      "short": "SC",
+      "emoji": "<:SHIFT CHANCE:1499196518475890818>",
+      "style": "LIGHT_YELLOW"
+    },
+
+    {
       "name": "ENROUTE BASE",
       "short": "ENB",
       "emoji": "<:STAND_BY:1499196518475890818>",

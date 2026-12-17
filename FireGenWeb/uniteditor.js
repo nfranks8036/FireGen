@@ -12,6 +12,37 @@
 // What goes in the "status" field. config.json: "unitStatusSendAs": "short" (AVL, ENR) or "name" (IN SERVICE, ENROUTE)
 const statusWire = (short) => (cfg.unitStatusSendAs === "name" ? (cfg.statusName[short] || short) : short);
 
+// "Then" statuses. A status can carry a follow-up in brackets: R51:CLR(ATB)>HOSPITAL means "send R51:CLR>HOSPITAL and,
+// once that has gone through, set R51 to ATB". The follow-up may take its own secondary: CLR(ATB>text).
+// splitAfter("R51:CLR(ATB)>HOSP")  ->  { base: "R51:CLR>HOSP", after: { status: "ATB", sec: "" } }
+//                                    (no brackets: after is null; unknown status: error = a message)
+function knownStatusValue(text) {
+  const k = String(text).trim().toLowerCase();
+  if (!k) return null;
+  const o = [...cfg.assignOptions, ...cfg.opStatuses].find((x) => x.value.toLowerCase() === k || String(cfg.statusName[x.value] || x.sub || "").toLowerCase() === k);
+  return o ? o.value : null;
+}
+function splitAfter(text) {
+  const t = String(text), m = /\(([^()]*)\)?/.exec(t);
+  if (!m) return { base: t.trim(), after: null };
+  const base = (t.slice(0, m.index) + t.slice(m.index + m[0].length)).trim();
+  const [st, ...rest] = (m[1] || "").split(">");
+  const status = knownStatusValue(st);
+  if (!status || !m[0].endsWith(")")) return { base, after: null, error: L("editor.afterBad", { text: m[0] }) };
+  return { base, after: { status, sec: rest.join(">").trim() } };
+}
+// set units to their "then" status (after the clear went through). Resolves; errors are shown as a message.
+async function setThen(shorts, after) {
+  try {
+    await patchUnits(shorts.map((short) => ({ short, status: after.status, sec: after.sec })));
+    toast(L("editor.afterDone", { units: shorts.join(", "), status: cfg.statusName[after.status] || after.status }));
+    return true;
+  } catch (ex) {
+    toast(L("editor.afterFailed", { status: after.status, error: ex.message }), "error");
+    return false;
+  }
+}
+
 // items: [{ short, status, sec, withIncident }]. Units that share a status, secondary and incident
 // go in one request; each distinct combination is its own PATCH. A unit with no status is attached with
 // the "attached" default status (the one whose purpose is UNIT_ATTACHED, usually DISPATCHED).
@@ -713,6 +744,7 @@ function openStatusPicker(anchor, shortsIn) {
     if (assign && secFor(status).length) steps.push(() => stepSecondary(go, next));
     if (assign && offIncident.length && !removing) steps.push(() => stepIncident(go, next, offIncident.length));
     if (!assign && onIncident.length && !skipRemovePrompt()) steps.push(() => stepRemove(go, onIncident, statusName, next));
+    if (assign && cfg.clearNames.has(statusName)) steps.push(() => stepThen(go, next));   // clearing: optionally set a status afterwards
 
     let n = 0;
     function next() { if (n < steps.length) steps[n++](); else send(go, targets); }
@@ -730,6 +762,18 @@ function openStatusPicker(anchor, shortsIn) {
     });
     show(el("div", { class: "upop-title" }, L("unitEditor.secondaryTitle", { status: go.status })), pl.el,
       el("div", { class: "upop-actions" }, el("button", { class: "btn small", type: "button", onclick: () => { go.sec = ""; next(); } }, L("unitEditor.skip"))));
+    pl.focus();
+  }
+
+  // ---- clearing units: optionally set another status once they are clear
+  function stepThen(go, next) {
+    const pl = pickList({
+      placeholder: L("unitEditor.thenSearch"),
+      groups: statusGroups("").slice(0, 1),            // the operational statuses
+      onPick: (v) => { go.then = { status: v, sec: "" }; next(); },
+    });
+    show(el("div", { class: "upop-title" }, L("unitEditor.thenTitle", { unit: label, status: go.status })), pl.el,
+      el("div", { class: "upop-actions" }, el("button", { class: "btn small", type: "button", onclick: () => { go.then = null; next(); } }, L("unitEditor.skip"))));
     pl.focus();
   }
 
@@ -776,6 +820,7 @@ function openStatusPicker(anchor, shortsIn) {
     try {
       await patchUnits(items);
       toast(L("unitEditor.statusSet", { unit: many ? L("unitEditor.nUnits", { n: items.length }) : label, status: cfg.statusName[go.status] || go.status }));
+      if (go.then) await setThen(items.map((i) => i.short), go.then);
       closePicker();
       if (many) { unitSelection.clear(); clearSelectorState(); }
       await reloadUnitsNow();

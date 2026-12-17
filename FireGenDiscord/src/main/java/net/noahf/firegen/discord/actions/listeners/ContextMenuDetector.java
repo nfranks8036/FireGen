@@ -1,8 +1,15 @@
 package net.noahf.firegen.discord.actions.listeners;
 
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.github.ygimenez.method.Pages;
 import com.github.ygimenez.model.InteractPage;
 import com.github.ygimenez.model.Page;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
@@ -29,6 +36,8 @@ import net.noahf.firegen.discord.incidents.messaging.ReceiveMessageSender;
 import net.noahf.firegen.discord.incidents.structure.IncidentImpl;
 import net.noahf.firegen.discord.utilities.ImmutablePair;
 import net.noahf.firegen.discord.utilities.Log;
+import net.noahf.firegen.discord.web.serializers.IncidentSerializer;
+import net.noahf.firegen.discord.web.serializers.SerializerUtils;
 import org.apache.commons.lang3.function.TriFunction;
 import org.jetbrains.annotations.NotNull;
 
@@ -214,148 +223,162 @@ public class ContextMenuDetector extends ListenerAdapter {
     }
 
     public static List<MessageEmbed> createFieldsDisplay(IReplyCallback event, IncidentImpl incident, FireGenVariables vars) {
-        Map<String, StringSelectors> selectors = new HashMap<>();
-        scan(incident, "", selectors, new HashSet<>());
-        List<String> string = new ArrayList<>();
-        for (Map.Entry<String, StringSelectors> selector :  selectors.entrySet()) {
-            string.add((selector.getKey().isEmpty() ? " " : selector.getKey()) + " = `" + String.join("` | `", selector.getValue().asStringSelectors()) + "`");
-        }
+        JsonElement element = SerializerUtils.toJson(incident);
+        Map<String, String> fields = put("Incident", element.getAsJsonObject().asMap());
 
         return List.of(
                 new EmbedBuilder()
-                        .setTitle("Incident Fields (" + string.size() + ")")
-                        .setDescription(DiscordMessages.truncate(String.join("\n", string),
+                        .setTitle("Incident Fields (" + fields.size() + ")")
+                        .setDescription(DiscordMessages.truncate(fields.entrySet().stream().map(e -> e.getKey() + " = " + e.getValue()).collect(Collectors.joining("\n")),
                                 MessageEmbed.DESCRIPTION_MAX_LENGTH, "..."))
                         .setColor(new Color(59, 92, 166))
                         .build()
         );
     }
 
-    private static void scan(
-            Object object,
-            String path,
-            Map<String, StringSelectors> results,
-            Set<Object> visited
-    ) {
-        if (object == null || visited.contains(object)) {
-            return;
-        }
-
-        visited.add(object);
-
-        Class<?> clazz = object.getClass();
-
-        if (object instanceof StringSelectors selector) {
-            results.put(path, selector);
-        }
-
-        for (Method method : clazz.getMethods()) {
-
-            if (method.getParameterCount() != 0) {
+    private static Map<String, String> put(String parentPath, Map<String, JsonElement> elements) {
+        Map<String, String> returned = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> item : elements.entrySet()) {
+            String path = parentPath + "." + item.getKey();
+            JsonElement value = item.getValue();
+            if (value == null || value.isJsonNull() || value.isJsonArray()) {
+                Log.warn("Skipping: " + path);
                 continue;
             }
-
-            if (method.isAnnotationPresent(IgnoreStringSelector.class)) {
+            if (value.isJsonObject()) {
+                returned.putAll(put(path, value.getAsJsonObject().asMap()));
                 continue;
             }
-
-            Class<?> returnType = method.getReturnType();
-
-            try {
-                if (!method.getName().equalsIgnoreCase("toString") && String.class.isAssignableFrom(returnType)) {
-                    StringSelectors selectors = () -> {
-                        try {
-                            return List.of((String) method.invoke(object));
-                        } catch (NullPointerException nullPointerException) {
-                            return List.of(">> NO VALUE SET <<");
-                        } catch (Exception e) {
-                            if (e.getCause().getClass().equals(NullPointerException.class)) {
-                                return List.of(">> NO VALUE SET // CBNULL <<"); //cbnull=caused by null
-                            }
-
-                            Log.warn("Could not invoke " + method.getName() + ": " + e, e);
-                            return null;
-                        }
-                    };
-                    if (selectors.asStringSelectors() == null) {
-                        continue;
-                    }
-                    results.put(path(path, method.getName()), selectors);
-
-                } else if (List.class.isAssignableFrom(returnType) && isListOf(method, String.class) && !method.getName().equalsIgnoreCase("asStringSelectors")) {
-                    @SuppressWarnings({"unchecked"})
-                    List<String> strings = (List<String>) method.invoke(object);
-
-                    if (strings != null) {
-                        StringSelectors selector = () -> List.of(
-                                String.join("`, `", strings)
-                        );
-                        if (selector.asStringSelectors().isEmpty()) {
-                            selector = () -> List.of(">> EMPTY LIST <<");
-                        }
-                        if (selector.asStringSelectors().size() == 1 && selector.asStringSelectors().getFirst().isBlank()) {
-                            selector = () -> List.of(" ");
-                        }
-                        results.put(path(path, method.getName()), selector);
-                    }
-
-                } else if (List.class.isAssignableFrom(returnType) && method.isAnnotationPresent(ToStringListStringSelector.class)) {
-                    @SuppressWarnings("unchecked")
-                    List<Object> children =
-                            (List<Object>) method.invoke(object);
-                    if (children != null) {
-
-                        List<String> asString = new ArrayList<>(children.stream()
-                                .map(Object::toString)
-                                .toList());
-
-                        results.put(
-                                path + "." + method.getName(),
-                                () -> asString
-                        );
-
-                        for (Object child : children) {
-                            scan(
-                                    child,
-                                    path + "." + child.getClass().getSimpleName(),
-                                    results,
-                                    visited
-                            );
-                        }
-                    }
-
-                } else if (StringSelectors.class.isAssignableFrom(returnType)) {
-                    Object child = method.invoke(object);
-
-                    if (child != null) {
-                        String childPath = path(path, returnType.getSimpleName());
-
-                        scan(child, childPath, results, visited);
-                    }
-
-                }
-            } catch (Exception e) {
-                throw new RuntimeException(
-                        "Could not invoke " + method.getName(),
-                        e
-                );
-            }
+            returned.put(path, value.getAsString());
         }
+        return returned;
     }
 
-    private static boolean isListOf(Method method, Class<?> expectedType) {
-        Type genericReturnType = method.getGenericReturnType();
-        if (!(genericReturnType instanceof ParameterizedType parameterizedType)) {
-            return false;
-        }
-
-        Type[] typeArguments = parameterizedType.getActualTypeArguments();
-        if (typeArguments.length != 1) {
-            return false;
-        }
-
-        return typeArguments[0].equals(expectedType);
-    }
+//    private static void scan(
+//            Object object,
+//            String path,
+//            Map<String, StringSelectors> results,
+//            Set<Object> visited
+//    ) {
+//        if (object == null || visited.contains(object)) {
+//            return;
+//        }
+//
+//        visited.add(object);
+//
+//        Class<?> clazz = object.getClass();
+//
+//        if (object instanceof StringSelectors selector) {
+//            results.put(path, selector);
+//        }
+//
+//        for (Method method : clazz.getMethods()) {
+//
+//            if (method.getParameterCount() != 0) {
+//                continue;
+//            }
+//
+//            if (method.isAnnotationPresent(IgnoreStringSelector.class)) {
+//                continue;
+//            }
+//
+//            Class<?> returnType = method.getReturnType();
+//
+//            try {
+//                if (!method.getName().equalsIgnoreCase("toString") && String.class.isAssignableFrom(returnType)) {
+//                    StringSelectors selectors = () -> {
+//                        try {
+//                            return List.of((String) method.invoke(object));
+//                        } catch (NullPointerException nullPointerException) {
+//                            return List.of(">> NO VALUE SET <<");
+//                        } catch (Exception e) {
+//                            if (e.getCause().getClass().equals(NullPointerException.class)) {
+//                                return List.of(">> NO VALUE SET // CBNULL <<"); //cbnull=caused by null
+//                            }
+//
+//                            Log.warn("Could not invoke " + method.getName() + ": " + e, e);
+//                            return null;
+//                        }
+//                    };
+//                    if (selectors.asStringSelectors() == null) {
+//                        continue;
+//                    }
+//                    results.put(path(path, method.getName()), selectors);
+//
+//                } else if (List.class.isAssignableFrom(returnType) && isListOf(method, String.class) && !method.getName().equalsIgnoreCase("asStringSelectors")) {
+//                    @SuppressWarnings({"unchecked"})
+//                    List<String> strings = (List<String>) method.invoke(object);
+//
+//                    if (strings != null) {
+//                        StringSelectors selector = () -> List.of(
+//                                String.join("`, `", strings)
+//                        );
+//                        if (selector.asStringSelectors().isEmpty()) {
+//                            selector = () -> List.of(">> EMPTY LIST <<");
+//                        }
+//                        if (selector.asStringSelectors().size() == 1 && selector.asStringSelectors().getFirst().isBlank()) {
+//                            selector = () -> List.of(" ");
+//                        }
+//                        results.put(path(path, method.getName()), selector);
+//                    }
+//
+//                } else if (List.class.isAssignableFrom(returnType) && method.isAnnotationPresent(ToStringListStringSelector.class)) {
+//                    @SuppressWarnings("unchecked")
+//                    List<Object> children =
+//                            (List<Object>) method.invoke(object);
+//                    if (children != null) {
+//
+//                        List<String> asString = new ArrayList<>(children.stream()
+//                                .map(Object::toString)
+//                                .toList());
+//
+//                        results.put(
+//                                path + "." + method.getName(),
+//                                () -> asString
+//                        );
+//
+//                        for (Object child : children) {
+//                            scan(
+//                                    child,
+//                                    path + "." + child.getClass().getSimpleName(),
+//                                    results,
+//                                    visited
+//                            );
+//                        }
+//                    }
+//
+//                } else if (StringSelectors.class.isAssignableFrom(returnType)) {
+//                    Object child = method.invoke(object);
+//
+//                    if (child != null) {
+//                        String childPath = path(path, returnType.getSimpleName());
+//
+//                        scan(child, childPath, results, visited);
+//                    }
+//
+//                }
+//            } catch (Exception e) {
+//                throw new RuntimeException(
+//                        "Could not invoke " + method.getName(),
+//                        e
+//                );
+//            }
+//        }
+//    }
+//
+//    private static boolean isListOf(Method method, Class<?> expectedType) {
+//        Type genericReturnType = method.getGenericReturnType();
+//        if (!(genericReturnType instanceof ParameterizedType parameterizedType)) {
+//            return false;
+//        }
+//
+//        Type[] typeArguments = parameterizedType.getActualTypeArguments();
+//        if (typeArguments.length != 1) {
+//            return false;
+//        }
+//
+//        return typeArguments[0].equals(expectedType);
+//    }
 
     private static List<MessageEmbed> createIncidentOverviewLong(IReplyCallback event, IncidentImpl incident, FireGenVariables vars) {
         return incident.getMessagingService().get(AdminMessageSender.class).getEmbed(false);
@@ -381,6 +404,7 @@ public class ContextMenuDetector extends ListenerAdapter {
                 .map(Agency::getFormatted)
                 .collect(Collectors.joining(", "))) +
                 "\n**Location** " + f(()->incident.getLocation().format()) +
+                "\n**Cross-streets** " + f(incident::formatCrossStreets) +
                 "\n**Venue** " + f(()->incident.getLocation().getVenue().toString()) +
                 "\n**Narrative** " + f(() -> incident.getNarrative().stream()
                 .map(e -> "`" + vars.formatTime(e.getTime(), false) + "` "

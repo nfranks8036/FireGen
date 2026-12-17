@@ -464,12 +464,13 @@ const conUnitsFrom = (words) => {
   return shorts;
 };
 
-conCmd("status st", "status <units/selector> <STATUS[>secondary]> [inc=<inc>] [--move]",
+conCmd("status st", "status <units/selector> <STATUS[(THEN)][>secondary]> [inc=<inc>] [--move]",
   "Set unit statuses (PATCH /api/units). The units are put on inc=<inc>, or on the selected incident (.) when inc= is left out (not for clear / removed statuses; inc=none sends no incident). --move clears units that are on another incident first.", async (a) => {
     conNeed(a, 2, "status <units/selector> <STATUS[>secondary]> [inc=<inc>]");
     if (!unitsLoaded) await fetchUnits();
-    const stText = a.pos[a.pos.length - 1];
-    const [status, sec] = stText.split(">").map((s) => s.trim());
+    const sp = splitAfter(a.pos[a.pos.length - 1]);      // "CLR(ATB)>secondary": clear, then set ATB
+    if (sp.error) throw new Error(sp.error);
+    const [status, sec] = sp.base.split(">").map((s) => s.trim());
     const units = conUnitsFrom(a.pos.slice(0, -1));
     const body = { units, status: statusWire(status.toUpperCase()) };
     if (sec) body.secondary = sec;
@@ -491,6 +492,11 @@ conCmd("status st", "status <units/selector> <STATUS[>secondary]> [inc=<inc>] [-
       if (!a.flags.has("move")) throw new Error(`${ex.message}\nAdd --move to clear them off their old incident first.`);
       await conSend("PATCH", "/api/units", { units, status: statusWire(cfg.clearShort) });
       await run();
+    }
+    if (sp.after) {
+      const then = { units, status: statusWire(sp.after.status) };
+      if (sp.after.sec) then.secondary = sp.after.sec;
+      if (await conSend("PATCH", "/api/units", then) !== null) conOut(`then → ${sp.after.status}${sp.after.sec ? ">" + sp.after.sec : ""}`);
     }
     conOut(`${units.length} unit${units.length > 1 ? "s" : ""} → ${status.toUpperCase()}${sec ? ">" + sec : ""}${onInc ? `  on incident ${onInc}${a.opts.inc ? "" : "  (the selected one)"}` : ""}`);
     fetchUnits(); await conRefresh();

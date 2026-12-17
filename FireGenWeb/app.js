@@ -108,7 +108,7 @@ async function loadConfig() {
 
   (get("venues.json") || []).forEach((v) => { cfg.venueDisplay[v.name] = v.display || ""; });
 
-  setExamples({ units: get("units.json"), statuses: get("assignment_statuses.json"), locations: get("locations.json") });   // examples in hints
+  setExamples({ units: get("units.json"), statuses: get("assignment_statuses.json") });   // examples in hints
 
   cfg.municipality = get("municipality.json");
   if (cfg.municipality) {

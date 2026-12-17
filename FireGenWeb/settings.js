@@ -11,6 +11,7 @@ const SETTINGS = (() => {
     configPrefix: "",          // normally left empty: the folder name comes from /api/structure/municipality
     userNameField: "name",
     refreshMs: 5000,
+    locationVenueOrder: [],      // venues whose preset locations are listed first, in this order
     maxUnitsShown: 15,
     maxContributorsShown: 3,
     createPath: "/api/incidents/create",
@@ -112,7 +113,7 @@ const SETTINGS = (() => {
   s.examples = {
     exAgency: "AGENCY", exUnit: "UNIT", exUnit2: "UNIT2", exUnit3: "UNIT3", exStatus: "STATUS", exStatus2: "STATUS2", exStatus3: "STATUS3",
     exStatusName2: "STATUS", exSecStatus: "STATUS", exSecondary: "text", exStreet: "Main St", exStreet2: "Oak Ln", exStreet3: "Elm St",
-    exLocType: "ADDRESS", exNumber: "1", exCommon: "Town Hall", exRemove: "REM",
+    exLocType: "ADDRESS", exNumber: "1", exCommon: "Town Hall", exRemove: "REM", exClear: "CLR", exThen: "ATB",
   };
 
   s.lang = flat;
@@ -220,7 +221,7 @@ async function configFolder(fetchFn) {
 // Fills the example values used in hints ({exUnit}, {exAgency}, {exStatus} ...) from the configuration, so the examples are
 // real names of this system. Anything missing keeps its generic default. Call it once the config is loaded.
 //   units: units.json   statuses: assignment_statuses.json   locations: locations.json
-function setExamples({ units = [], statuses = [], locations = [] } = {}) {
+function setExamples({ units = [], statuses = [], locations = [], opStatuses = [] } = {}) {
   const ex = SETTINGS.examples, put = (k, v) => { if (v != null && String(v) !== "") ex[k] = String(v); };
   const agency = units.find((u) => u.type === "$AGENCY" && u.short);
   const plain = units.filter((u) => u.type !== "$AGENCY" && u.short);
@@ -235,6 +236,8 @@ function setExamples({ units = [], statuses = [], locations = [] } = {}) {
   put("exStatus3", st[2]?.short || st[1]?.short || st[0]?.short);
   put("exStatusName2", st[1]?.name || st[0]?.name);
   put("exRemove", statuses.find((x) => x.purpose === "UNIT_REMOVED")?.short || statuses.find((x) => x.name === "REMOVED")?.short);
+  put("exClear", statuses.find((x) => x.purpose === "UNIT_CLEAR")?.short);
+  put("exThen", (opStatuses.find((x) => x.purpose === "UNIT_AVAILABLE_FOR_CALLS") || opStatuses[0])?.short);
   const withSec = st.find((x) => (x.secondaries || []).length);
   put("exSecStatus", withSec?.short || st[1]?.short || st[0]?.short);
   put("exSecondary", withSec?.secondaries?.[0]?.short);

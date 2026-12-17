@@ -10,6 +10,8 @@
   "apiBase": "127.0.0.1:8080",
   "_configPrefix": "Not needed: the folder name used in config file paths (e.g. MontCo) is read from /api/structure/municipality. Only used if that request fails.",
   "configPrefix": "",
+  "_locationVenueOrder": "Preset locations (the quick-fill list) are grouped by venue in this order; venues not listed come after, in the usual order. Names as the locations file writes them, e.g. [\"VIRGINIA TECH\", \"TOWN OF BLACKSBURG\"]. Leave [] for no preference.",
+  "locationVenueOrder": ["VIRGINIA TECH"],
   "_userNameField": "Which field of /api/users/<id> is shown as the username, e.g. \"name\" or \"login\".",
   "userNameField": "name",
   "_refreshMs": "How often the pages re-pull data, in milliseconds (minimum 1000).",

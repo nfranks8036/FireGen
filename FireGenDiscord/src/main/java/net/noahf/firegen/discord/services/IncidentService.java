@@ -21,6 +21,9 @@ import net.noahf.firegen.discord.config.ConfigManager;
 import net.noahf.firegen.discord.config.files.*;
 import net.noahf.firegen.discord.incidents.structure.IncidentImpl;
 import net.noahf.firegen.discord.incidents.structure.location.IncidentLocationImpl;
+import net.noahf.firegen.discord.incidents.structure.location.LocationPreset;
+import net.noahf.firegen.discord.incidents.structure.types.IncidentTypeImpl;
+import net.noahf.firegen.discord.incidents.structure.types.IncidentTypeTagImpl;
 import net.noahf.firegen.discord.incidents.structure.units.*;
 import net.noahf.firegen.discord.users.FireGenUser;
 import net.noahf.firegen.discord.users.Permission;
@@ -183,6 +186,9 @@ public class IncidentService {
         }
 
         String narrative = "Changed Incident Type: " + oldType.getSelectedName() + " --> " + newType.getSelectedName();
+        if (oldType.getTag().equals(Main.config.get(ConfigIncidentTypes.class).newTypeTag())) {
+            narrative = "Set Incident Type: " + newType.getSelectedName();
+        }
         incident.addLog(user, IncidentLogEntry.EntryType.UPDATE, narrative);
         incident.addContributor(user);
 
@@ -206,7 +212,7 @@ public class IncidentService {
         if (input.startsWith("$")) {
             location = extractLocation(input.substring(1));
         } else {
-            location = Main.config.get(ConfigLocationPresets.class).fromAnyName(input);
+            location = Main.config.get(ConfigLocationPresets.class).fromAutocomplete(input);
         }
 
         if (location == null) {
@@ -220,7 +226,10 @@ public class IncidentService {
             location = new IncidentLocationImpl(List.of(input));
         }
 
-        return action.onSubmit(incident, user, location.getType(), location);
+        return action.onSubmit(incident, user, location.getType(), location).onSuccess((l) -> {
+            if (l instanceof LocationPreset preset)
+                Main.actions.getAction(EditCrossStreets.class).onSubmit(incident, user, preset.getCrossStreets());
+        });
     }
     private IncidentLocation extractLocation(String text) {
         String[] typeVsData = text.split(":");

@@ -396,6 +396,12 @@ function casProvide(ctx) {
       return casUnitItems(raw.slice(cut + 1)).map((it) => ({ ...it, insert: raw.slice(0, cut + 1) + it.insert, cont: !it.keep, noSpace: true }));
     }
     case "status": {
+      // inside the brackets of "CLR(ATB)": offer the statuses to set afterwards
+      const open = raw.lastIndexOf("(");
+      if (open >= 0 && raw.indexOf(")", open) < 0) {
+        const t = casLow(raw.slice(open + 1));
+        return casStatusItems().filter((s) => !t || casPrefix(s.label, t) || casMatch(s.desc, t)).map((s) => ({ insert: `${raw.slice(0, open + 1)}${s.label})`, label: s.label, tag: "then " + s.tag, desc: s.desc }));
+      }
       const gt = raw.indexOf(">");
       if (gt >= 0) {
         const base = raw.slice(0, gt);
@@ -491,8 +497,12 @@ function casResolve(kind, value, ctx) {
       return `${casEsc(value)} → ${r.units.length} unit${r.units.length > 1 ? "s" : ""}: ${casEsc(r.units.slice(0, 6).map((u) => u.short + " (" + casUnitStatus(u) + ")").join(", "))}${r.units.length > 6 ? " …" : ""}`;
     }
     if (kind === "status") {
-      const [st, sec] = value.split(">");
+      const thenM = /\(([^()]*)\)/.exec(value);                 // "CLR(ATB)>x": the status to set afterwards
+      const [st, sec] = (thenM ? value.replace(thenM[0], "") : value).split(">");
+      const thenIt = thenM ? casStatusItems().find((s) => casLow(s.label) === casLow(thenM[1].split(">")[0].trim())) : null;
+      if (thenM && !thenIt) return `<span class="bad">${casEsc(thenM[1])} isn't a status I know (the one in brackets is set afterwards)</span>`;
       const it = casStatusItems().find((s) => casLow(s.label) === casLow(st));
+      if (it && thenIt) return `${casEsc(st.toUpperCase())} → ${casEsc(it.desc)}${sec ? " · secondary: " + casEsc(sec) : ""} · then ${casEsc(thenIt.label)} → ${casEsc(thenIt.desc)}`;
       return it ? `${casEsc(st.toUpperCase())} → ${casEsc(it.desc)}${sec ? " · secondary: " + casEsc(sec) : ""}` : `<span class="bad">${casEsc(st)} isn't a status I know</span>`;
     }
     if (kind === "loctype") { const f = casLocFields(value); return f ? `${casEsc(value)} → ${casEsc(f.t.title)}: ${casEsc(f.fields.map((x) => x.title).join(", "))}` : `<span class="bad">${casEsc(value)} isn't a location type</span>`; }

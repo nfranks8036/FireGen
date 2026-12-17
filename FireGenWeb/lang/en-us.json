@@ -240,7 +240,9 @@
     "selectShown": "Select shown",
     "selectClear": "Clear",
     "setStatusSelected": "Set status for selection ▾",
-    "selNoMatches": "No units match that selector."
+    "selNoMatches": "No units match that selector.",
+    "thenTitle": "After {status}: set {unit} to…",
+    "thenSearch": "Then set to… (or skip)"
   },
   "maps": {
     "underConstruction": "Under construction"
@@ -275,7 +277,9 @@
     "crossStreetsPlaceholder": "e.g. {exStreet}",
     "crossStreetsHint": "One street per box. + adds a box, − removes it. No boxes means no cross-streets.",
     "crossStreetsAdd": "Add a cross-street",
-    "crossStreetsRemove": "Remove this cross-street"
+    "crossStreetsRemove": "Remove this cross-street",
+    "quickLoading": "Loading known locations…",
+    "loadFailed": "Couldn't load the known locations: {error}"
   },
   "editor": {
     "requestFailed": "Request failed (HTTP {status})",
@@ -353,11 +357,11 @@
     "status": "Status",
     "statusHint": "Status can't be edited. Closing is final — a closed incident can't be edited.",
     "publishedLabel": "Published",
-    "unitsHint": "Change a unit's status or secondary and press Enter. The secondary can be any text. Remove sends {exRemove}.",
+    "unitsHint": "Change a unit's status or secondary and press Enter. The secondary can be any text. Remove sends {exRemove}. {exClear}({exThen}) clears the unit, then sets {exThen}.",
     "bulkLabel": "Quick add several units",
     "bulkPlaceholder": "{exUnit}:{exStatus}, {exUnit2}:{exStatus2}, @{exAgency}:{exStatus2}, {exUnit3}:{exSecStatus}>{exSecondary}",
     "bulkAdd": "Add all",
-    "bulkHint": "Sent exactly as typed, so selectors work too (e.g. @{exAgency}). Separate with commas: UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY.",
+    "bulkHint": "Sent exactly as typed, so selectors work too (e.g. @{exAgency}). Separate with commas: UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY. A status in brackets is set afterwards: {exUnit}:{exClear}({exThen}) clears, then sets {exThen}.",
     "bulkErrEmpty": "Type some units first, e.g. {exUnit}:{exStatus}, {exUnit2}:{exStatus2}.",
     "bulkErrBad": "Can't read “{token}”. Use UNIT, UNIT:STATUS or UNIT:STATUS>SECONDARY.",
     "bulkErrStatus": "“{token}”: “{status}” isn't a known status.",
@@ -386,7 +390,10 @@
     "narrUnitsBody": "“{text}” looks like units with statuses, which belong in the units quick add box rather than the narrative. Where should it go?",
     "narrUnitsYes": "Yes, put it in the narrative",
     "narrUnitsNo": "No, put it in the units quick add",
-    "narrUnitsCancel": "Cancel, let me reword"
+    "narrUnitsCancel": "Cancel, let me reword",
+    "afterBad": "“{text}” isn't a status I know. Put the status to set afterwards in brackets, e.g. {exUnit}:{exClear}({exThen}).",
+    "afterDone": "{units} → {status}",
+    "afterFailed": "They were cleared, but setting {status} afterwards failed: {error}"
   },
   "create": {
     "narrativePlaceholder": "Initial narrative (optional)",
