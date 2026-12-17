@@ -141,7 +141,12 @@ public class BotManager extends Manager<BotManager> {
         Log.info("Changing municipality from '" + this.municipalityFolder + "' to '" + newMunicipality + "'...");
         this.municipalityFolder = newMunicipality;
         Main.config = new ConfigManager(this).startImport();
+
+        IncidentManager old = Main.incidents;
         Main.incidents = new IncidentManager(Main.config);
+        Main.incidents.commitIncident(old.getIncidents());
+        Main.incidents.addUnitStatuses(old.getAssignments());
+
         this.setStatus();
     }
 

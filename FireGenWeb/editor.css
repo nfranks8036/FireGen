@@ -399,3 +399,6 @@ label u, .sub-label u, .group-title u { text-decoration-thickness: 2px; text-und
 /* a unit's name block in its Unit Editor colours (--rc text, --rb background) */
 .unit-edit-row .uname.styled { color: var(--rc, inherit); background: var(--rb, transparent); padding: 3px 10px; border-radius: 6px; }
 .unit-edit-row .uname.styled .gray { color: inherit; opacity: .75; }
+
+/* the page key (Alt+1 ...) shown small after each tab's name */
+.tabs button[data-key]::after { content: attr(data-key); margin-left: 8px; font-size: 10px; opacity: .55; font-weight: 400; letter-spacing: .02em; }

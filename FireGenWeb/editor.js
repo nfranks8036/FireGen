@@ -13,7 +13,7 @@
 
 // ---- Settings ----------------------------------------------------------
 // These all come from config.json (see settings.js) — edit that file, not this one.
-const CONFIG_PREFIX = SETTINGS.configPrefix;
+let CONFIG_PREFIX = SETTINGS.configPrefix;   // set from /api/structure/municipality when the configuration loads
 const API_BASE = SETTINGS.apiBase;
 const USER_NAME_FIELD = SETTINGS.userNameField;   // which /api/users/<id> field to show as a username
 const CREATE_PATH = SETTINGS.createPath;
@@ -219,6 +219,7 @@ function normalizeConfigs(resp) {
 }
 
 async function loadConfig() {
+  CONFIG_PREFIX = await configFolder(request);
   const all = normalizeConfigs(await request("/api/structure/configs?file=all"));
   // config names are listed without ".json" (older servers: with); either spelling is accepted here
   const get = (name) => all[`${CONFIG_PREFIX}/${name.replace(/\.json$/, "")}`] ?? all[`${CONFIG_PREFIX}/${name.replace(/\.json$/, "")}.json`] ?? [];
@@ -409,26 +410,48 @@ function ensureUsers(list) {
 
 const TEXT_COLORS = {
   DEFAULT: null, BLACK: "#000000", RED: "#ff5a4f", GREEN: "#3ddc84", YELLOW: "#f5c542",
-  BLUE: "#4aa3ff", MAGENTA: "#e06cc0", PINK: "#f06bb0", CYAN: "#36c5d0", WHITE: "#ffffff",
-  GRAY: "#9aa4b2", ORANGE: "#ff8a1f",
+  BLUE: "#4aa3ff", MAGENTA: "#e06cc0", CYAN: "#36c5d0", WHITE: "#ffffff",
   // BRIGHT_*: lighter and more vivid than the plain color
-  BRIGHT_RED: "#ff8f87", BRIGHT_GREEN: "#7dffab", BRIGHT_YELLOW: "#fff07f", BRIGHT_BLUE: "#8fc8ff",
-  BRIGHT_MAGENTA: "#ff8ad8", BRIGHT_PINK: "#ff94cc", BRIGHT_CYAN: "#6ff0fa", BRIGHT_ORANGE: "#ffae5c", BRIGHT_GRAY: "#c3ccd8",
+  BRIGHT_BLACK: "#8b95a1", BRIGHT_RED: "#ff8f87", BRIGHT_GREEN: "#7dffab", BRIGHT_YELLOW: "#fff07f", BRIGHT_BLUE: "#8fc8ff",
+  BRIGHT_MAGENTA: "#ff8ad8", BRIGHT_CYAN: "#6ff0fa", BRIGHT_WHITE: "#ffffff",
+  // the extra colors. The "DARK_" ones are darker than their base but still readable on the dark page
+  GRAY: "#9aa4b2", DARK_GRAY: "#7e8793",
+  ORANGE: "#ff8a1f", DARK_ORANGE: "#e0701a", LIGHT_ORANGE: "#ffb84d",
+  PINK: "#f06bb0", LIGHT_PINK: "#ffaad4", HOT_PINK: "#ff3d9a",
+  PURPLE: "#b366f2", DARK_PURPLE: "#a272e0", LIGHT_PURPLE: "#d7b0ff",
+  LIME: "#9be83d", DARK_GREEN: "#3fa35f", LIGHT_GREEN: "#a5ffb8",
+  TEAL: "#2fc9c4", DARK_CYAN: "#2aa5a5", LIGHT_CYAN: "#b5f5ff",
+  NAVY: "#6b7fe0", DARK_BLUE: "#5b8ae6", LIGHT_BLUE: "#8fd0ff", SKY_BLUE: "#87d7ff",
+  GOLD: "#ffd23d", LIGHT_YELLOW: "#fff3a8",
+  BROWN: "#cf8240", DARK_BROWN: "#b8814a", LIGHT_BROWN: "#dcb78a",
+  // not in the API's list, kept for older configs
+  BRIGHT_PINK: "#ff94cc", BRIGHT_ORANGE: "#ffae5c", BRIGHT_GRAY: "#c3ccd8",
 };
+// Backgrounds: the API names them BACKGROUND_<NAME> (cssColor drops the prefix), e.g. BACKGROUND_BRIGHT_RED.
 const BG_COLORS = {
   DEFAULT: null, BLACK: "#05070a", RED: "#b3261e", GREEN: "#1f8a4c", YELLOW: "#d4a72c",
   BLUE: "#2a5fc0", PURPLE: "#7b3fa0", CYAN: "#1c9aa6", WHITE: "#e8e8e8",
-  FIREFLY_DARK_BLUE: "#0b3a4a", ORANGE: "#a8461a", MARBLE_BLUE: "#4b616a",
-  GREYISH_TURQUOISE: "#5a6f73", GRAY: "#6b7780", INDIGO: "#5c61b0", LIGHT_GRAY: "#8a9696",
   // BRIGHT_*: the same hue as the plain color, but lighter and more vivid (the text on them switches to black or
   // white by itself when that reads better)
-  BRIGHT_RED: "#ee4a3f", BRIGHT_GREEN: "#2fdc78", BRIGHT_YELLOW: "#ffd84a", BRIGHT_BLUE: "#4d8dff",
-  BRIGHT_PURPLE: "#a866dd", BRIGHT_CYAN: "#35dbe8", BRIGHT_ORANGE: "#f27a2c", BRIGHT_GRAY: "#97a3ad",
+  BRIGHT_BLACK: "#5d6670", BRIGHT_RED: "#ee4a3f", BRIGHT_GREEN: "#2fdc78", BRIGHT_YELLOW: "#ffd84a", BRIGHT_BLUE: "#4d8dff",
+  BRIGHT_PURPLE: "#a866dd", BRIGHT_CYAN: "#35dbe8", BRIGHT_WHITE: "#ffffff",
+  GRAY: "#6b7780", DARK_GRAY: "#4a5058",
+  ORANGE: "#ff8700", DARK_ORANGE: "#d75f00", LIGHT_ORANGE: "#ffaf00",
+  PINK: "#ff87ff", LIGHT_PINK: "#ffafd7", HOT_PINK: "#ff0087",
+  DARK_PURPLE: "#5f0087", LIGHT_PURPLE: "#d7afff",
+  LIME: "#87ff00", DARK_GREEN: "#005f00", LIGHT_GREEN: "#87ff87",
+  TEAL: "#00afaf", DARK_CYAN: "#008787", LIGHT_CYAN: "#afffff",
+  NAVY: "#00005f", DARK_BLUE: "#000087", LIGHT_BLUE: "#87d7ff", SKY_BLUE: "#87d7ff",
+  GOLD: "#ffd700", LIGHT_YELLOW: "#ffffaf",
+  BROWN: "#af5f00", DARK_BROWN: "#875f00", LIGHT_BROWN: "#d7af87",
+  // not in the API's list, kept for older configs
+  FIREFLY_DARK_BLUE: "#0b3a4a", MARBLE_BLUE: "#4b616a", GREYISH_TURQUOISE: "#5a6f73", INDIGO: "#5c61b0", LIGHT_GRAY: "#8a9696",
+  BRIGHT_ORANGE: "#f27a2c", BRIGHT_GRAY: "#97a3ad",
 };
 
 function cssColor(name, map) {
   if (!name) return null;
-  const key = String(name).toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+  let key = String(name).toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^BACKGROUND_/, "");   // BACKGROUND_RED -> RED
   if (key in map) return map[key];
   const raw = String(name).trim();
   // unknown name: use it if the browser understands it as a CSS color ("teal", "#abc123", ...)
@@ -547,6 +570,38 @@ document.addEventListener("keydown", (e) => {
   n.focus();
   n.scrollIntoView({ block: "center", behavior: "smooth" });
 });
+// Page keys: Alt+1 Incident Editor, Alt+2 Unit Editor, Alt+3 Console, Alt+4 New Incident. These work on every page (also
+// while typing in a field) once you are logged in. Digits are used so they never clash with the Alt+<letter> field jumps.
+// Puts the cursor in an element that may not exist yet (the page is still opening): tries for up to 2 seconds, once.
+// select = also select the text in it, so typing replaces it.
+function focusSoon(getEl, select) {
+  let tries = 0;
+  const t = setInterval(() => {
+    const x = getEl();
+    if (x && !x.disabled) { clearInterval(t); x.focus(); if (select && x.select) x.select(); }
+    else if (++tries > 40) clearInterval(t);
+  }, 50);
+}
+const PAGE_KEYS = {
+  Digit1: ["tab-incidents", () => { location.hash = "list"; focusSoon(() => document.querySelector("#view tr[data-edit]")); }],   // lands on the first incident; Tab goes down the list
+  Digit2: ["tab-units", () => { location.hash = "units"; focusSoon(() => document.getElementById("unitSelector"), true); }],
+  Digit3: ["tab-console", () => { location.hash = "console"; }],
+  Digit4: ["", () => createIncident()],
+};
+Object.keys(PAGE_KEYS).forEach((k) => { PAGE_KEYS["Numpad" + k.slice(5)] = PAGE_KEYS[k]; });
+document.addEventListener("keydown", (e) => {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const go = PAGE_KEYS[e.code];
+  if (!go || !token || document.querySelector(".umodal")) return;      // not logged in, or a question is open
+  e.preventDefault();
+  go[1]();
+}, true);
+// show the key on each tab (the CSS prints data-key after the tab's name)
+[["tab-incidents", "Digit1"], ["tab-units", "Digit2"], ["tab-console", "Digit3"]].forEach(([id, code]) => {
+  const t = document.getElementById(id);
+  if (t) t.dataset.key = `${MOD_NAME}+${code.slice(5)}`;
+});
+
 const firstInput = (box) => box.querySelector("input:not(:disabled)");
 // A label with the letter of its Alt+<letter> jump key underlined: the first such letter in the text
 // (if the text has none, the key is added in brackets).
@@ -1071,7 +1126,7 @@ Tables.addSort("editList", Tables.incidentSorting);
 
 const listRowAttrs = (i) => {
   const closed = i.status === "CLOSED";   // closed incidents can't be edited
-  return `class="click cat-${category(i)} ${i.status === "PENDING" ? "pending" : ""} ${closed ? "closed" : ""}" ${closed ? "" : `data-edit="${esc(i.id)}" tabindex="0"`}`;
+  return `class="click cat-${category(i)} ${i.status === "PENDING" ? "pending" : ""} ${closed ? "closed" : ""}" ${closed ? "" : `data-edit="${esc(i.id)}" tabindex="1"`}`;
 };
 
 // Status chips + search + count: same bar as the viewer's Incidents / Units pages.
@@ -1094,7 +1149,7 @@ function listToolbar(shownCount) {
       ${Tables.tools("editList")}
       <input id="incSearch" class="search" type="search" placeholder="${LH("incidents.searchPlaceholder")}" value="${esc(incSearch)}" autocomplete="off">
       <span class="gray">${LH("common.countOf", { shown: shownCount, total: vis.length })}</span>
-      <button class="btn primary" data-new>${LH("editor.newIncident")}</button>
+      <button class="btn primary" data-new title="${MOD_NAME}+4">${LH("editor.newIncident")}</button>
     </div>`;
 }
 
@@ -1122,6 +1177,8 @@ function renderList() {
   // keep the search box focused (and the cursor where it was) while the list redraws
   const a = document.activeElement;
   const keep = a && a.id === "incSearch" ? [a.selectionStart, a.selectionEnd] : null;
+  // the same for a focused incident row (Alt+1, Tab): the list redraws every time something on it changes (a unit colour, "5 min ago" ...)
+  const keepRow = wasList && a && a.matches && a.matches("tr[data-edit]") ? a.dataset.edit : null;
 
   const html = `
     <div class="hint" style="margin:0 0 8px">${LH("editor.listHint")}</div>
@@ -1135,6 +1192,11 @@ function renderList() {
   if (wasList) {
     document.querySelectorAll("#view .table-wrap").forEach((w, i) => { if (wrapScroll[i]) w.scrollLeft = wrapScroll[i]; });
     if (window.scrollY !== sy || window.scrollX !== sx) window.scrollTo(sx, sy);
+  }
+
+  if (keepRow != null) {
+    const row = [...document.querySelectorAll("#view tr[data-edit]")].find((r) => r.dataset.edit === keepRow);
+    if (row) row.focus({ preventScroll: true });
   }
 
   if (keep) {
@@ -1223,6 +1285,7 @@ async function createIncident() {
     }
     if (!nid) toast(L("create.createdUnknown"), "error");
     location.hash = nid ? `edit=${nid}` : "list";
+    if (nid) focusSoon(() => (jumpKeys && location.hash === `#edit=${nid}` ? jumpKeys.KeyT() : null), true);   // the new incident opens with its type selected
   } catch (ex) {
     toast(ex.message, "error");
   } finally {

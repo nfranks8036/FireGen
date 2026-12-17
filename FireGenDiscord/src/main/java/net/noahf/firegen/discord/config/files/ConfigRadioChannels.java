@@ -7,6 +7,7 @@ import net.noahf.firegen.api.FireGenVariables;
 import net.noahf.firegen.api.incidents.units.RadioChannel;
 import net.noahf.firegen.discord.config.MultiObjectConfiguration;
 import net.noahf.firegen.discord.incidents.structure.units.RadioChannelImpl;
+import net.noahf.firegen.discord.utilities.errors.FireGenError;
 
 import static net.noahf.firegen.discord.utilities.JsonUtilities.asInt;
 import static net.noahf.firegen.discord.utilities.JsonUtilities.asStr;
@@ -26,6 +27,10 @@ public class ConfigRadioChannels extends MultiObjectConfiguration<RadioChannel> 
             String name = asStr(object, "name");
             String alphaTag = asStr(object, "alpha_tag");
             int talkgroupId = asInt(object, "talkgroup_id");
+
+            if (alphaTag.isEmpty() || alphaTag.length() > 16) {
+                throw new IllegalStateException("Expected Alpha Tag to be between 1 and 16 characters, found " + alphaTag.length());
+            }
 
             RadioChannel channel = new RadioChannelImpl(name, alphaTag, talkgroupId);
 

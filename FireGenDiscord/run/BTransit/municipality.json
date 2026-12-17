@@ -1,7 +1,7 @@
 {
-  "municipality": "Montgomery County",
-  "short": "NRV",
-  "dispatch_name": "New River Valley 911 Regional Authority",
+  "municipality": "Town of Blacksburg",
+  "short": "TOB",
+  "dispatch_name": "Blacksburg Transit",
   "state": {
     "name": "Virginia",
     "abbreviation": "VA"

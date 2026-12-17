@@ -49,6 +49,14 @@ public class IncidentManager {
         this.incidents.add(incident);
     }
 
+    public void commitIncident(List<Incident> incidents) {
+        this.incidents.addAll(incidents);
+    }
+
+    public void addUnitStatuses(Set<UnitAssignment> assignments) {
+        this.assignments.addAll(assignments);
+    }
+
     /**
      * Retrieves an <b>ACTIVE</b> {@link IncidentImpl incident} from the manager by the {@link IncidentImpl#getId() ID}.
      * @param id the identifying number after the year in the incident number

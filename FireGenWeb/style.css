@@ -158,11 +158,10 @@ table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
 /* pending incident rows: the whole line is blue */
 .grid tr.pending td { color: var(--blue); }
 
-/* incident rows by status: pending blue (above), active green, stale dark green, closed gray */
-.grid tr.st-ACTIVE td, .grid tr.st-ACTIVE .sub { color: #3ddc84; }
-.grid tr.st-STALE td, .grid tr.st-STALE .sub { color: #2a9a5a; }
+/* incident rows by status: pending blue (above), active = normal text, stale duller, closed gray */
+.grid tr.st-STALE td, .grid tr.st-STALE .sub { color: color-mix(in srgb, var(--text) 70%, var(--label)); }   /* duller than active */
 .grid tr.st-CLOSED td, .grid tr.st-CLOSED .sub { color: var(--label); }
-.grid tr.st-ACTIVE .sub, .grid tr.st-STALE .sub, .grid tr.st-CLOSED .sub { opacity: .8; }
+.grid tr.st-STALE .sub, .grid tr.st-CLOSED .sub { opacity: .8; }
 
 /* a value with its own line breaks (station, venue) */
 .ml { white-space: pre-line; }

@@ -35,25 +35,28 @@ public class ConfigAssignmentStatuses extends MultiObjectConfiguration<Assignmen
 
         JsonArray tagsArray = root.getAsJsonArray("tags");
         Map<String, List<Secondary>> tags = new HashMap<>();
-        for (JsonElement element : tagsArray.asList()) {
-            JsonObject object = element.getAsJsonObject();
+        if (tagsArray != null) {
+            for (JsonElement element : tagsArray.asList()) {
+                JsonObject object = element.getAsJsonObject();
 
-            String name = asStr(object, "name");
-            JsonArray secondariesArray = object.get("secondaries").getAsJsonArray();
+                String name = asStr(object, "name");
+                JsonArray secondariesArray = object.get("secondaries").getAsJsonArray();
 
-            tags.put(name, secondariesArray.asList().stream()
-                    .map(s -> {
-                        JsonObject secondaryObj = s.getAsJsonObject();
-                        JsonElement emojiElement = element(secondaryObj, "emoji", true);
-                        Emoji emoji = emojiElement != null ? Emoji.fromFormatted(emojiElement.getAsString()) : null;
-                        return new SecondaryImpl(
-                                asStr(secondaryObj, "name"), asStr(secondaryObj, "short"),
-                                emoji
-                        );
-                    })
-                    .map(se -> (Secondary) se)
-                    .toList()
-            );
+                tags.put(name, secondariesArray.asList().stream()
+                        .map(s -> {
+                            JsonObject secondaryObj = s.getAsJsonObject();
+                            JsonElement emojiElement = element(secondaryObj, "emoji", true);
+                            Emoji emoji = emojiElement != null ? Emoji.fromFormatted(emojiElement.getAsString()) : null;
+                            return new SecondaryImpl(
+                                    asStr(secondaryObj, "name"), asStr(secondaryObj, "short"),
+                                    emoji
+                            );
+                        })
+                        .map(se -> (Secondary) se)
+                        .toList()
+                );
+            }
+            log("Imported assignment status tags " + String.join(", ", tags.keySet()));
         }
 
         JsonArray statuses = root.getAsJsonArray("statuses");

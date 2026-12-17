@@ -1,11 +1,33 @@
 {
   "statuses": [
+
+    {
+      "name": "AT BASE",
+      "short": "ATB",
+      "emoji": "<:ATB:1499196518475890818>",
+      "style": "WHITE",
+      "purpose": "UNIT_AVAILABLE_FOR_CALLS"
+    },
+
     {
       "name": "ON ROUTE",
       "short": "ONR",
       "emoji": "<:ON ROUTE:1499196518475890818>",
-      "style": "WHITE",
-      "purpose": "UNIT_AVAILABLE_FOR_CALLS"
+      "style": "WHITE"
+    },
+
+    {
+      "name": "CHARGING BASE",
+      "short": "CHB",
+      "emoji": "<:ON ROUTE:1499196518475890818>",
+      "style": "DARK_GREEN"
+    },
+
+    {
+      "name": "CHARGING ON ROUTE",
+      "short": "ORC",
+      "emoji": "<:ON ROUTE:1499196518475890818>",
+      "style": "LIGHT_GREEN"
     },
 
     {
@@ -17,10 +39,24 @@
     },
 
     {
-      "name": "OUT OF SERVICE",
-      "short": "OOS",
+      "name": "NOT IN SERVICE",
+      "short": "NIS",
       "emoji": "<:OUT_OF_SERVICE:1499196518475890818>",
       "style": "BACKGROUND_WHITE"
+    },
+
+    {
+      "name": "10-7",
+      "short": "10-7",
+      "emoji": "<:NOT ON BUS:1499196518475890818>",
+      "style": "BRIGHT_RED"
+    },
+
+    {
+      "name": "STANDING BY",
+      "short": "10-11",
+      "emoji": "<:STANDING BY:1499196518475890818>",
+      "style": "BACKGROUND_GOLD"
     },
 
     {
@@ -34,28 +70,14 @@
       "name": "MAINTENANCE HOLD",
       "short": "HOL",
       "emoji": "<:MAINTENANCE HOLD:1499196518475890818>",
-      "style": "BRIGHT_BLUE"
+      "style": "BACKGROUND_BROWN"
     },
 
     {
       "name": "ENROUTE BASE",
       "short": "ENB",
       "emoji": "<:STAND_BY:1499196518475890818>",
-      "style": "BRIGHT_GREEN"
-    },
-
-    {
-      "name": "AT BASE",
-      "short": "ATB",
-      "emoji": "<:ATB:1499196518475890818>",
-      "style": "WHITE"
-    },
-
-    {
-      "name": "STAND BY",
-      "short": "STB",
-      "emoji": "<:STAND_BY:1499196518475890818>",
-      "style": "BRIGHT_GREEN"
+      "style": "GOLD"
     }
   ]
 }

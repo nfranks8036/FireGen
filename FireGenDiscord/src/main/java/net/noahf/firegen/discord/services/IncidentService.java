@@ -89,7 +89,7 @@ public class IncidentService {
 
         // ---------- incident contributors // begin list ----------
         incident.addContributor(user);
-        incident.addLog(user, IncidentLogEntry.EntryType.STATUS, "New Incident: " + incident.getType().getSelectedName());
+        incident.addLog(user, IncidentLogEntry.EntryType.STATUS, "Incident Created: " + incident.getType().getSelectedName());
 
         response = ServiceResponse.returnAUnlessBFail(response, _editIncident(user, incident, new IncidentEditRequest(
                 null, request.location, request.units, request.timestamp,

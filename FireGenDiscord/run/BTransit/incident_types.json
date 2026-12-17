@@ -5,32 +5,24 @@
     {"name": "MVC", "tag": "MOTOR_VEHICLE_CRASH"},
     {"name": "HIT & RUN", "tag": "MOTOR_VEHICLE_CRASH"},
 
-    {"name": "FIRE ALARM", "tag": "FIRE"},
-    {"name": "CARBON MONOXIDE ALARM", "tag": "FIRE"},
-    {"name": "GAS LEAK", "tag": "FIRE"},
-    {"name": "STRUCTURE FIRE", "tag": "FIRE"},
-    {"name": "VEHICLE FIRE", "tag": "FIRE"},
-    {"name": "BRUSH FIRE", "tag": "FIRE"},
-    {"name": "DUMPSTER FIRE", "tag": "FIRE"},
-    {"name": "CHIMNEY FIRE", "tag": "FIRE"},
-    {"name": "ELECTRICAL FIRE", "tag": "FIRE"},
-    {"name": "OTHER FIRE", "tag": "FIRE"},
+    {"name": "CRIME IN PROGRESS", "tag": "TRANSIT"},
+    {"name": "EMERGENCY", "tag": "TRANSIT"},
+    {"name": "SUPERVISOR REQUEST", "tag": "TRANSIT"},
+    {"name": "POLICE REQUEST", "tag": "TRANSIT"},
+    {"name": "EMS REQUEST", "tag": "TRANSIT"},
+    {"name": "FIRE DEPT REQUEST", "tag": "TRANSIT"},
+    {"name": "EMERGENCY SERVICES REQUEST", "tag": "TRANSIT"},
+    {"name": "FULL BUS", "tag": "TRANSIT"},
+    {"name": "SWAP BUS", "tag": "TRANSIT"},
+    {"name": "SICK BUS", "tag": "TRANSIT"},
+    {"name": "ILL/INJURED PASSENGER", "tag": "TRANSIT"},
+    {"name": "DEVIATION REQUEST", "tag": "TRANSIT"},
+    {"name": "RELIEF OPERATOR REQUEST", "tag": "TRANSIT"},
+    {"name": "REVERSE REQUEST", "tag": "TRANSIT"},
+    {"name": "FOUND ITEM", "tag": "TRANSIT"},
+    {"name": "LOOKING FOR ITEM", "tag": "TRANSIT"},
+    {"name": "REMOVE PASSENGER REQUEST", "tag": "TRANSIT"},
 
-    {"name": "ELECTRICAL HAZARD", "tag": "FIRE"},
-    {"name": "ILLEGAL BURN", "tag": "FIRE"},
-    {"name": "SMOKE INVESTIGATION", "tag": "FIRE"},
-    {"name": "ELEVATOR ENTRAPMENT", "tag": "FIRE"},
-    {"name": "WILDFIRE", "tag": "FIRE"},
-
-    {"name": "SPILL / LEAK", "tag": "FIRE"},
-    {"name": "ODOR INVESTIGATION", "tag": "FIRE"},
-    {"name": "HAZMAT", "tag": "FIRE"},
-
-    {"name": "ASSIST FIRE AGENCY", "tag": "FIRE"},
-    {"name": "FIRE STANDBY", "tag": "FIRE"},
-    {"name": "FIRE SERVICE CALL", "tag": "FIRE"},
-
-    {"name": "DOMESTIC", "tag": "POLICE_WITH_WEAPON"},
     {"name": "FIGHT", "tag": "POLICE_WITH_WEAPON"},
     {"name": "ROBBERY", "tag": "POLICE_WITH_WEAPON"},
     {"name": "BURGLARY", "tag": "POLICE_WITH_WEAPON"},
@@ -48,11 +40,8 @@
     {"name": "TERRORISTIC THREAT", "tag": "POLICE_WITH_WEAPON"},
     {"name": "RIOT", "tag": "POLICE_WITH_WEAPON"},
 
-    {"name": "EMERGENCY OFFICER ASSIST", "tag": "POLICE"},
-    {"name": "EMERGENCY RESPONDER ASSIST", "tag": "POLICE"},
     {"name": "ACTIVE SHOOTER", "tag": "POLICE"},
     {"name": "ACTIVE GUNFIGHT", "tag": "POLICE"},
-    {"name": "FELONY TRAFFIC STOP", "tag": "POLICE"},
     {"name": "DISCHARGED FIREARM", "tag": "POLICE"},
     {"name": "ARMED SUBJECT", "tag": "POLICE"},
     {"name": "BOMB THREAT", "tag": "POLICE"},
@@ -69,10 +58,8 @@
     {"name": "LOCK OUT", "tag": "POLICE"},
     {"name": "KEYS LOCKED IN VEHICLE", "tag": "POLICE"},
     {"name": "TRAFFIC HAZARD", "tag": "POLICE"},
-    {"name": "INTOXICATED PERSON", "tag": "POLICE"},
+    {"name": "INTOXICATED PASSENGER", "tag": "POLICE"},
     {"name": "INTOXICATED DRIVER", "tag": "POLICE"},
-    {"name": "DRUGS / NARCOTICS INVESTIGATION", "tag": "POLICE"},
-    {"name": "PROTECTIVE ORDER", "tag": "POLICE"},
     {"name": "WEAPONS VIOLATION", "tag": "POLICE"},
     {"name": "ROAD RAGE", "tag": "POLICE"},
     {"name": "NOISE COMPLAINT", "tag": "POLICE"},
@@ -86,19 +73,15 @@
     {"name": "STRAY ANIMAL", "tag": "POLICE"},
     {"name": "ANIMAL COMPLAINT", "tag": "POLICE"},
     {"name": "ANIMAL AT LARGE", "tag": "POLICE"},
-    {"name": "DOG BARKING", "tag": "POLICE"},
+    {"name": "DOG", "tag": "POLICE"},
+    {"name": "SPIDER", "tag": "POLICE"},
     {"name": "SNAKE", "tag": "POLICE"},
     {"name": "BEAR", "tag": "POLICE"},
     {"name": "LIVESTOCK COMPLAINT", "tag": "POLICE"},
     {"name": "PARKING COMPLAINT", "tag": "POLICE"},
-    {"name": "911 OPEN LINE", "tag": "POLICE"},
-    {"name": "SEX OFFENSE", "tag": "POLICE"},
     {"name": "LOST PROPERTY", "tag": "POLICE"},
     {"name": "FOUND PROPERTY", "tag": "POLICE"},
     {"name": "PROPERTY DAMAGE", "tag": "POLICE"},
-    {"name": "RESIDENTIAL BURGLAR ALARM", "tag": "POLICE"},
-    {"name": "COMMERCIAL BURGLAR ALARM", "tag": "POLICE"},
-    {"name": "BUSINESS ALARM", "tag": "POLICE"},
     {"name": "HARASSMENT", "tag": "POLICE"},
     {"name": "THREATS", "tag": "POLICE"},
     {"name": "LOST PET", "tag": "POLICE"},
@@ -110,34 +93,12 @@
     {"name": "INTERNET CRIMES", "tag": "POLICE"},
     {"name": "ORDINANCE VIOLATION", "tag": "POLICE"},
     {"name": "INDECENT EXPOSURE", "tag": "POLICE"},
-    {"name": "STALKING", "tag": "POLICE"},
-    {"name": "MISUSE OF 911", "tag": "POLICE"},
 
     {"name": "BOLO", "tag": "POLICE"},
-    {"name": "TRAFFIC STOP", "tag": "POLICE"},
-    {"name": "TRAFFIC ENFORCEMENT", "tag": "POLICE"},
-    {"name": "DIRECT TRAFFIC", "tag": "POLICE"},
-    {"name": "RADAR / CHECKPOINT", "tag": "POLICE"},
-    {"name": "VEHICLE PURSUIT", "tag": "POLICE"},
-    {"name": "PURSUIT", "tag": "POLICE"},
-    {"name": "FOLLOW-UP", "tag": "POLICE"},
-    {"name": "INMATE TRANSPORT", "tag": "POLICE"},
-    {"name": "ESCORT FUNERAL", "tag": "POLICE"},
-    {"name": "ESCORT EMERGENCY VEHICLE", "tag": "POLICE"},
-    {"name": "ESCORT CIVILIAN", "tag": "POLICE"},
-    {"name": "SECURITY CHECK", "tag": "POLICE"},
-    {"name": "DORM CHECK", "tag": "POLICE"},
-    {"name": "EXTRA PATROL", "tag": "POLICE"},
-    {"name": "FOOT PATROL", "tag": "POLICE"},
-    {"name": "WARRANT SERVICE", "tag": "POLICE"},
-    {"name": "COURT SERVICE", "tag": "POLICE"},
-    {"name": "SPECIAL ASSIGNMENT", "tag": "POLICE"},
 
     {"name": "ASSIST CITIZEN", "tag": "POLICE"},
     {"name": "ASSIST MOTORIST", "tag": "POLICE"},
-    {"name": "ASSIST POLICE AGENCY", "tag": "POLICE"},
-    {"name": "EVENT POLICING", "tag": "POLICE"},
-    {"name": "POLICE SERVICE CALL", "tag": "POLICE"},
+    {"name": "ASSIST NRV", "tag": "POLICE"},
 
     {"name": "ABDOMINAL PAIN", "tag": "EMS"},
     {"name": "ALLERGIC REACTION", "tag": "EMS"},
@@ -177,49 +138,42 @@
     {"name": "UNKNOWN MEDICAL PROBLEM", "tag": "EMS"},
     {"name": "INTER-FACILITY MEDICAL TRANSPORT", "tag": "EMS"},
 
-    {"name": "ASSIST EMS AGENCY", "tag": "EMS"},
     {"name": "LIFT ASSIST", "tag": "EMS"},
     {"name": "EMS STANDBY", "tag": "EMS"},
     {"name": "EMS SERVICE CALL", "tag": "EMS"},
 
-    {"name": "AUTOMATED CRASH NOTIFICATION", "tag": "GENERIC"},
     {"name": "CHILD LOCKED IN VEHICLE", "tag": "GENERIC"},
     {"name": "CIVIL ADVICE", "tag": "GENERIC"},
     {"name": "TECHNICAL RESCUE", "tag": "GENERIC"},
     {"name": "SEARCH AND RESCUE", "tag": "GENERIC"},
     {"name": "INFO", "tag": "GENERIC"},
     {"name": "ASSAULT", "tag": "GENERIC"},
-    {"name": "ASSAULT W/ INJURIES", "tag": "GENERIC"},
+    {"name": "ASSAULT W/INJURIES", "tag": "GENERIC"},
     {"name": "MASS CASUALTY INCIDENT", "tag": "GENERIC"},
-    {"name": "ALARM TESTING", "tag": "GENERIC"},
     {"name": "AIRPLANE CRASH", "tag": "GENERIC"},
     {"name": "EXPLOSION", "tag": "GENERIC"},
-
-    {"name": "TRAINING", "tag": "GENERIC"},
-
-    {"name": "COMMUNITY EVENT", "tag": "GENERIC"},
-    {"name": "COMMUNITY EVENT - PARK WALK AND TALK", "tag": "GENERIC"},
-    {"name": "COMMUNITY EVENT - EDUCATION", "tag": "GENERIC"},
-    {"name": "COMMUNITY EVENT - RECREATION", "tag": "GENERIC"},
-    {"name": "COMMUNITY EVENT - TRAINING", "tag": "GENERIC"},
-    {"name": "COMMUNITY EVENT - OUT OF JURISDICTION", "tag": "GENERIC"},
 
     {"name": "TEST CALL", "tag":  "GENERIC"}
   ],
 
   "tags": [
     {
+      "name": "TRANSIT",
+      "priorities": ["BT 1", "BT 2", "BT 3"],
+      "qualifiers": null
+    },
+    {
       "name": "POLICE",
-      "priorities": ["PD 1", "PD 2", "PD 3", "PD HBP"],
+      "priorities": ["PD 1", "PD 2", "PD 3"],
       "qualifiers": null
     },
     {
       "name": "POLICE_WITH_WEAPON",
-      "priorities": ["PD 1", "PD 2", "PD 3", "PD HBP"],
+      "priorities": ["PD 1", "PD 2", "PD 3"],
       "qualifiers": {
         "required": false,
         "unique": true,
-        "syntax": "{T} W/ {Q}",
+        "syntax": "{T} W/{Q}",
         "list": ["WEAPON", "INJURIES"]
       }
     },
@@ -227,12 +181,7 @@
     {
       "name": "EMS",
       "priorities": ["EMS 1"],
-      "qualifiers": {
-        "required": false,
-        "unique": true,
-        "syntax": "{T}, {Q}",
-        "list": ["OMEGA", "ALPHA", "BRAVO", "CHARLIE", "DELTA", "ECHO"]
-      }
+      "qualifiers": null
     },
 
     {
@@ -240,25 +189,15 @@
       "priorities": ["FIRE 1", "FIRE 2"],
       "qualifiers": null
     },
-    {
-      "name": "FIRE_QUALIFIERS",
-      "priorities": ["FIRE 1", "FIRE 2"],
-      "qualifiers": {
-        "required": true,
-        "unique": true,
-        "syntax": "{Q} {T}",
-        "list": ["RESIDENTIAL", "COMMERCIAL", "OUTSIDE"]
-      }
-    },
 
     {
       "name": "MOTOR_VEHICLE_CRASH",
       "priorities": ["MVC 1"],
       "qualifiers": {
-        "required": true,
+        "required": false,
         "unique": true,
-        "syntax": "{T} W/ {Q}",
-        "list": ["PROPERTY DAMAGE", "INJURIES", "SERIOUS INJURIES"]
+        "syntax": "{T} {Q}",
+        "list": ["W/BUS", "W/INJURIES"]
       }
     },
 

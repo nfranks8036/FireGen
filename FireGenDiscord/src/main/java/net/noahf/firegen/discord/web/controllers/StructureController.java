@@ -2,6 +2,7 @@ package net.noahf.firegen.discord.web.controllers;
 
 import net.noahf.firegen.discord.Main;
 import net.noahf.firegen.discord.config.SingleObjectConfiguration;
+import net.noahf.firegen.discord.config.files.ConfigMunicipality;
 import net.noahf.firegen.discord.utilities.errors.ErrorCode;
 import net.noahf.firegen.discord.web.api.ApiResponse;
 import org.springframework.http.HttpStatus;
@@ -65,6 +66,11 @@ public class StructureController {
                 ResponseEntity.ok()
                         .lastModified(soonestTime)
         );
+    }
+
+    @GetMapping("/municipality")
+    public ResponseEntity<ApiResponse<?>> municipality() {
+        return ApiResponse.ok(Main.bot.getMunicipalityFolder());
     }
 
     @GetMapping("/errors")

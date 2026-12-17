@@ -1305,9 +1305,199 @@
       "Perry St"
     ],
     "venue": "VIRGINIA TECH",
+    "common_name": "Maroon Bay 1",
+    "type": "ADDRESS",
+    "cross_streets": ["Stanger St", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Maroon Bay 2",
+    "type": "ADDRESS",
+    "cross_streets": ["Stanger St", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Maroon Bay 3",
+    "type": "ADDRESS",
+    "cross_streets": ["Stanger St", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Maroon Bay 4",
+    "type": "ADDRESS",
+    "cross_streets": ["Stanger St", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Maroon Bay 5",
+    "type": "ADDRESS",
+    "cross_streets": ["Stanger St", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Maroon Bay 6",
+    "type": "ADDRESS",
+    "cross_streets": ["Stanger St", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Maroon Bay 7",
+    "type": "ADDRESS",
+    "cross_streets": ["Stanger St", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Maroon Bay 8",
+    "type": "ADDRESS",
+    "cross_streets": ["Stanger St", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Maroon Bay 9",
+    "type": "ADDRESS",
+    "cross_streets": ["Stanger St", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Maroon On-Route Charger",
+    "type": "ADDRESS",
+    "cross_streets": ["Stanger St", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
     "common_name": "Transit Center, Orange Loop",
     "type": "ADDRESS",
     "cross_streets": []
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Orange Bay 10",
+    "type": "ADDRESS",
+    "cross_streets": ["West Campus Dr", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Orange Bay 11",
+    "type": "ADDRESS",
+    "cross_streets": ["West Campus Dr", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Orange Bay 12",
+    "type": "ADDRESS",
+    "cross_streets": ["West Campus Dr", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Orange Bay 13",
+    "type": "ADDRESS",
+    "cross_streets": ["West Campus Dr", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Orange Bay 14",
+    "type": "ADDRESS",
+    "cross_streets": ["West Campus Dr", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Orange Bay 15",
+    "type": "ADDRESS",
+    "cross_streets": ["West Campus Dr", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Orange Bay 16",
+    "type": "ADDRESS",
+    "cross_streets": ["West Campus Dr", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Orange Bay 17",
+    "type": "ADDRESS",
+    "cross_streets": ["West Campus Dr", "Prices Fork Rd"]
+  },
+  {
+    "data": [
+      "1324",
+      "Perry St"
+    ],
+    "venue": "VIRGINIA TECH",
+    "common_name": "Orange On-Route Charger",
+    "type": "ADDRESS",
+    "cross_streets": ["West Campus Dr", "Prices Fork Rd"]
   },
   {
     "data": [

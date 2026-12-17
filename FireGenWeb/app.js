@@ -1,6 +1,6 @@
 // ---- Settings ----------------------------------------------------------
 // These all come from config.json (see settings.js) — edit that file, not this one.
-const CONFIG_PREFIX = SETTINGS.configPrefix;
+let CONFIG_PREFIX = SETTINGS.configPrefix;   // set from /api/structure/municipality when the configuration loads
 const API_BASE = SETTINGS.apiBase;
 const USER_NAME_FIELD = SETTINGS.userNameField;
 const REFRESH_MS = SETTINGS.refreshMs;
@@ -78,6 +78,7 @@ function normalizeConfigs(resp) {
 }
 
 async function loadConfig() {
+  CONFIG_PREFIX = await configFolder(api);
   const all = normalizeConfigs(await api("/api/structure/configs?file=all"));
   // config names are listed without ".json" (older servers: with); either spelling is accepted here
   const get = (name) => all[`${CONFIG_PREFIX}/${name.replace(/\.json$/, "")}`] ?? all[`${CONFIG_PREFIX}/${name.replace(/\.json$/, "")}.json`];
@@ -169,26 +170,48 @@ function ensureUsers(list) {
 
 const TEXT_COLORS = {
   DEFAULT: null, BLACK: "#000000", RED: "#ff5a4f", GREEN: "#3ddc84", YELLOW: "#f5c542",
-  BLUE: "#4aa3ff", MAGENTA: "#e06cc0", PINK: "#f06bb0", CYAN: "#36c5d0", WHITE: "#ffffff",
-  GRAY: "#9aa4b2", ORANGE: "#ff8a1f",
+  BLUE: "#4aa3ff", MAGENTA: "#e06cc0", CYAN: "#36c5d0", WHITE: "#ffffff",
   // BRIGHT_*: lighter and more vivid than the plain color
-  BRIGHT_RED: "#ff8f87", BRIGHT_GREEN: "#7dffab", BRIGHT_YELLOW: "#fff07f", BRIGHT_BLUE: "#8fc8ff",
-  BRIGHT_MAGENTA: "#ff8ad8", BRIGHT_PINK: "#ff94cc", BRIGHT_CYAN: "#6ff0fa", BRIGHT_ORANGE: "#ffae5c", BRIGHT_GRAY: "#c3ccd8",
+  BRIGHT_BLACK: "#8b95a1", BRIGHT_RED: "#ff8f87", BRIGHT_GREEN: "#7dffab", BRIGHT_YELLOW: "#fff07f", BRIGHT_BLUE: "#8fc8ff",
+  BRIGHT_MAGENTA: "#ff8ad8", BRIGHT_CYAN: "#6ff0fa", BRIGHT_WHITE: "#ffffff",
+  // the extra colors. The "DARK_" ones are darker than their base but still readable on the dark page
+  GRAY: "#9aa4b2", DARK_GRAY: "#7e8793",
+  ORANGE: "#ff8a1f", DARK_ORANGE: "#e0701a", LIGHT_ORANGE: "#ffb84d",
+  PINK: "#f06bb0", LIGHT_PINK: "#ffaad4", HOT_PINK: "#ff3d9a",
+  PURPLE: "#b366f2", DARK_PURPLE: "#a272e0", LIGHT_PURPLE: "#d7b0ff",
+  LIME: "#9be83d", DARK_GREEN: "#3fa35f", LIGHT_GREEN: "#a5ffb8",
+  TEAL: "#2fc9c4", DARK_CYAN: "#2aa5a5", LIGHT_CYAN: "#b5f5ff",
+  NAVY: "#6b7fe0", DARK_BLUE: "#5b8ae6", LIGHT_BLUE: "#8fd0ff", SKY_BLUE: "#87d7ff",
+  GOLD: "#ffd23d", LIGHT_YELLOW: "#fff3a8",
+  BROWN: "#cf8240", DARK_BROWN: "#b8814a", LIGHT_BROWN: "#dcb78a",
+  // not in the API's list, kept for older configs
+  BRIGHT_PINK: "#ff94cc", BRIGHT_ORANGE: "#ffae5c", BRIGHT_GRAY: "#c3ccd8",
 };
+// Backgrounds: the API names them BACKGROUND_<NAME> (cssColor drops the prefix), e.g. BACKGROUND_BRIGHT_RED.
 const BG_COLORS = {
   DEFAULT: null, BLACK: "#05070a", RED: "#b3261e", GREEN: "#1f8a4c", YELLOW: "#d4a72c",
   BLUE: "#2a5fc0", PURPLE: "#7b3fa0", CYAN: "#1c9aa6", WHITE: "#e8e8e8",
-  FIREFLY_DARK_BLUE: "#0b3a4a", ORANGE: "#a8461a", MARBLE_BLUE: "#4b616a",
-  GREYISH_TURQUOISE: "#5a6f73", GRAY: "#6b7780", INDIGO: "#5c61b0", LIGHT_GRAY: "#8a9696",
   // BRIGHT_*: the same hue as the plain color, but lighter and more vivid (the text on them switches to black or
   // white by itself when that reads better)
-  BRIGHT_RED: "#ee4a3f", BRIGHT_GREEN: "#2fdc78", BRIGHT_YELLOW: "#ffd84a", BRIGHT_BLUE: "#4d8dff",
-  BRIGHT_PURPLE: "#a866dd", BRIGHT_CYAN: "#35dbe8", BRIGHT_ORANGE: "#f27a2c", BRIGHT_GRAY: "#97a3ad",
+  BRIGHT_BLACK: "#5d6670", BRIGHT_RED: "#ee4a3f", BRIGHT_GREEN: "#2fdc78", BRIGHT_YELLOW: "#ffd84a", BRIGHT_BLUE: "#4d8dff",
+  BRIGHT_PURPLE: "#a866dd", BRIGHT_CYAN: "#35dbe8", BRIGHT_WHITE: "#ffffff",
+  GRAY: "#6b7780", DARK_GRAY: "#4a5058",
+  ORANGE: "#ff8700", DARK_ORANGE: "#d75f00", LIGHT_ORANGE: "#ffaf00",
+  PINK: "#ff87ff", LIGHT_PINK: "#ffafd7", HOT_PINK: "#ff0087",
+  DARK_PURPLE: "#5f0087", LIGHT_PURPLE: "#d7afff",
+  LIME: "#87ff00", DARK_GREEN: "#005f00", LIGHT_GREEN: "#87ff87",
+  TEAL: "#00afaf", DARK_CYAN: "#008787", LIGHT_CYAN: "#afffff",
+  NAVY: "#00005f", DARK_BLUE: "#000087", LIGHT_BLUE: "#87d7ff", SKY_BLUE: "#87d7ff",
+  GOLD: "#ffd700", LIGHT_YELLOW: "#ffffaf",
+  BROWN: "#af5f00", DARK_BROWN: "#875f00", LIGHT_BROWN: "#d7af87",
+  // not in the API's list, kept for older configs
+  FIREFLY_DARK_BLUE: "#0b3a4a", MARBLE_BLUE: "#4b616a", GREYISH_TURQUOISE: "#5a6f73", INDIGO: "#5c61b0", LIGHT_GRAY: "#8a9696",
+  BRIGHT_ORANGE: "#f27a2c", BRIGHT_GRAY: "#97a3ad",
 };
 
 function cssColor(name, map) {
   if (!name) return null;
-  const key = String(name).toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+  let key = String(name).toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^BACKGROUND_/, "");   // BACKGROUND_RED -> RED
   if (key in map) return map[key];
   const raw = String(name).trim();
   // unknown name: use it if the browser understands it as a CSS color ("teal", "#abc123", ...)
@@ -575,7 +598,7 @@ Tables.define("incidents", [
 Tables.addSort("incidents", Tables.incidentSorting);
 
 const incidentRowAttrs = (i) =>
-  `class="click cat-${category(i)} st-${String(i.status).replace(/[^A-Za-z0-9_-]/g, "_")} ${i.status === "PENDING" ? "pending" : ""} ${freshIds.has(String(i.id)) ? "fresh" : ""}" data-id="${esc(i.id)}" tabindex="0"`;
+  `class="click cat-${category(i)} st-${String(i.status).replace(/[^A-Za-z0-9_-]/g, "_")} ${i.status === "PENDING" ? "pending" : ""} ${freshIds.has(String(i.id)) ? "fresh" : ""}" data-id="${esc(i.id)}" tabindex="1"`;   // tab order: the incidents first, then the filters / search (tabindex 1 comes before the page's tabindex 0 controls)
 
 function incidentTable() {
   const q = incSearch.trim().toLowerCase();

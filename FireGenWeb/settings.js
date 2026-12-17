@@ -8,7 +8,7 @@ const SETTINGS = (() => {
     language: "en-us",
     languages: ["en-us"],
     apiBase: "127.0.0.1:8080",
-    configPrefix: "MontCo",
+    configPrefix: "",          // normally left empty: the folder name comes from /api/structure/municipality
     userNameField: "name",
     refreshMs: 5000,
     maxUnitsShown: 15,
@@ -201,6 +201,21 @@ const L = SETTINGS.t;
 const LH = SETTINGS.tHtml;
 const LB = SETTINGS.tBold;
 const LX = SETTINGS.label;
+
+// The folder name used in the config paths (e.g. "MontCo" in "MontCo/units.json"). The API says it itself:
+// GET /api/structure/municipality answers {"response": "MontCo"}. config.json's "configPrefix" is only a fallback for
+// when that request fails. Asked once; fetchFn is the page's own request function (it returns the "response" part).
+let configFolderCache = null;
+async function configFolder(fetchFn) {
+  if (configFolderCache) return configFolderCache;
+  try {
+    const r = await fetchFn("/api/structure/municipality");
+    const v = typeof r === "string" ? r : r && typeof r === "object" ? (r.folder ?? r.prefix ?? r.name) : null;
+    if (v && String(v).trim()) return (configFolderCache = SETTINGS.configPrefix = String(v).trim());
+  } catch { /* fall back to config.json below */ }
+  if (SETTINGS.configPrefix) return SETTINGS.configPrefix;
+  throw new Error(L("config.noFolder"));
+}
 
 // Fills the example values used in hints ({exUnit}, {exAgency}, {exStatus} ...) from the configuration, so the examples are
 // real names of this system. Anything missing keeps its generic default. Call it once the config is loaded.
