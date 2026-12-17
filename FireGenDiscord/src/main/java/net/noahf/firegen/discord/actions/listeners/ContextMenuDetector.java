@@ -241,9 +241,12 @@ public class ContextMenuDetector extends ListenerAdapter {
         for (Map.Entry<String, JsonElement> item : elements.entrySet()) {
             String path = parentPath + "." + item.getKey();
             JsonElement value = item.getValue();
-            if (value == null || value.isJsonNull() || value.isJsonArray()) {
+            if (value == null || value.isJsonNull()) {
                 Log.warn("Skipping: " + path);
                 continue;
+            }
+            if (value.isJsonArray()) {
+                returned.putAll(put(path, value.getAsJsonObj));
             }
             if (value.isJsonObject()) {
                 returned.putAll(put(path, value.getAsJsonObject().asMap()));
