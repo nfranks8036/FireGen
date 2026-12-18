@@ -27,6 +27,9 @@ body {
 
 .mono { font-variant-numeric: tabular-nums; }
 .gray { color: var(--label); }
+.loc-note { font-size: .85em; margin-left: 4px; }
+.cross-pill { --sc: #c4cbd6; font-size: 13px; margin-left: 22px; vertical-align: middle; position: relative; top: -2px; }
+.cross-pill::before { display: none; }
 
 /* ---------- Top bar ---------- */
 .topbar {

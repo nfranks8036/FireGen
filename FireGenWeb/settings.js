@@ -318,6 +318,11 @@ const typeText = (inc) => caseText("incidentType", typeLabel(inc));   // the typ
 // Cross-streets as one string ("Main St & Oak Ln"); empty when there are none.
 const crossText = (i) => (Array.isArray(i?.crossStreets) ? i.crossStreets : []).map((c) => String(c).trim()).filter(Boolean).join(" & ");
 
+// True when an incident has cross-streets but no location of its own: lists and the viewer then show the
+// cross-streets as its location, with a "cross-street" note.
+const locIsCross = (i) => !!crossText(i) && !splitLocation(i?.location).address;
+const crossNoteHtml = (i) => (locIsCross(i) ? ` <span class="gray loc-note">${esc(L("incident.crossStreetNote"))}</span>` : "");
+
 // ---- Text case for user-typed text (config.json "textCase") -------------------
 // kind: address | commonName | venue | crossStreets | narrative | incidentType | unitName | unitLongName | assignmentStatus | operationalStatus
 function caseText(kind, text) {

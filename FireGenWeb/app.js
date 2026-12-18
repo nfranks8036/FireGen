@@ -924,9 +924,11 @@ function detailsTab(i) {
     <div class="group">
       ${lines.length
         ? `<div class="big orange" data-xp="location">${lines.map((t) => `<div>${esc(t)}</div>`).join("")}</div>`
-        : `<div class="big orange" data-xp="location"><span class="gray">${LH("incident.noLocation")}</span></div>`}
+        : cross.length
+          ? `<div class="big orange" data-xp="location"><div>${esc(caseText("crossStreets", cross.join(" & ")))}<span class="pill cross-pill">${esc(L("incident.crossStreetPill"))}</span></div></div>`
+          : `<div class="big orange" data-xp="location"><span class="gray">${LH("incident.noLocation")}</span></div>`}
       <div class="fields">
-        ${cross.length ? field(L("incident.crossStreets"), esc(caseText("crossStreets", cross.join(" & "))), "cross") : ""}
+        ${cross.length && lines.length ? field(L("incident.crossStreets"), esc(caseText("crossStreets", cross.join(" & "))), "cross") : ""}
         ${loc.venue ? field(L("incident.venue"), ml(caseText("venue", loc.venue)), "location") : ""}
       </div>
     </div>`;

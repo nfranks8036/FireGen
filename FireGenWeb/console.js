@@ -216,7 +216,7 @@ function conSelect(id, pinned) {
 function conSelDesc(id) {
   const i = id && incidents.find((x) => String(x.id) === String(id));
   if (!i) return !id ? "" : incidents.length ? "not in the loaded list" : "loading…";
-  const loc = (typeof splitLocation === "function" ? splitLocation(i.location).address : "") || "";
+  const loc = (typeof splitLocation === "function" ? splitLocation(i.location).address : "") || (typeof crossText === "function" ? crossText(i) : "");
   return [typeLabel(i), i.status, loc].filter(Boolean).join(" · ");
 }
 function conPaintSel() {
@@ -418,23 +418,24 @@ conCmd("cross", "cross <inc> <street> [<street> …]   (cross <inc> -  clears th
   if (res !== null) { conOut(streets.length ? "cross-streets set" : "cross-streets cleared"); await conRefresh(); }
 });
 
-conCmd("loc location", "loc <inc> <type id> <field> [<field> …] [common=…] [venue=…]   |   loc types   |   loc <inc> {json}",
+conCmd("loc location", "loc <inc> <type id> <field> [<field> …] [common=…] [venue=…]   |   loc types   |   loc <inc> -  (clears it)   |   loc <inc> {json}",
   "Set the location. Fields are the location type's fields in order (loc types shows them).", async (a) => {
     if (a.pos[0] === "types") {
       conOut(cfg.locTypes.map((t) => `${String(t.id).padEnd(18)} ${t.title}  —  ${dataFieldsOf(t).map((f) => f.title).join(", ")}`).join("\n") || "No location types loaded.");
       return;
     }
-    conNeed(a, 2, "loc <inc> <type id> <field> …");
+    conNeed(a, 2, "loc <inc> <type id> <field> …   (loc <inc> -  clears the location)");
     const inc = conFindInc(a.pos[0]);
     let body;
     if (a.json.length) body = a.json[0];
+    else if (a.pos.length === 2 && (a.pos[1] === "-" || a.pos[1].toLowerCase() === "none" || a.pos[1].toLowerCase() === "clear")) body = { type: "CUSTOM", data: [], commonName: null, venue: null };
     else {
       const t = cfg.locTypes.find((x) => String(x.id).toLowerCase() === a.pos[1].toLowerCase()) || locTypeByTitle(a.pos[1]);
       if (!t) throw new Error(`No location type "${a.pos[1]}". See: loc types`);
       body = { type: t.id, data: a.pos.slice(2), commonName: a.opts.common || "", venue: a.opts.venue || "" };
     }
     const res = await conSend("PATCH", `${conIncPath(inc)}/location`, body);
-    if (res !== null) { conTake(res); conOut("location updated"); await conRefresh(); }
+    if (res !== null) { conTake(res); conOut(body.data && !body.data.length && !body.commonName && !body.venue ? "location cleared" : "location updated"); await conRefresh(); }
   });
 
 // unit lists

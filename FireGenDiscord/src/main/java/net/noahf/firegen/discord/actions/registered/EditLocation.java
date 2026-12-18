@@ -151,6 +151,9 @@ public class EditLocation implements ButtonAction, StringDropdownAction, ModalAc
         incident.setLocation(location);
 
         String narrative = "Location Updated: " + location.format().toUpperCase();
+        if (location.format().isEmpty()) {
+            narrative = "Location Cleared";
+        }
 
         incident.addContributor(user);
         incident.addLog(user, IncidentLogEntryImpl.EntryType.UPDATE, narrative);

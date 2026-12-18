@@ -1,0 +1,9 @@
+{
+  "incident": {
+    "crossStreetNote": "cross-street"
+  },
+  "editor": {
+    "locationCleared": "Location cleared",
+    "locationHint": "Needs the CHANGE_LOCATION permission (USE_CUSTOM_LOCATION for the custom type). Asterisk (*) = required. Leave the location empty to clear it; cross-streets can be set on their own."
+  }
+}

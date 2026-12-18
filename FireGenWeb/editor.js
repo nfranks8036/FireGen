@@ -890,12 +890,9 @@ const crossList = (v) => (Array.isArray(v) ? v : String(v ?? "").split(","))
 function locPartSig(loc) {
   const data = [...(loc?.data || [])].map((s) => String(s).trim());
   while (data.length && data[data.length - 1] === "") data.pop();
-  return JSON.stringify({
-    type: loc?.type ?? null,
-    data,
-    commonName: (loc?.commonName || "").trim() || null,
-    venue: (loc?.venue || "").trim() || null,
-  });
+  const commonName = (loc?.commonName || "").trim() || null, venue = (loc?.venue || "").trim() || null;
+  const empty = !data.length && !commonName && !venue;      // no location at all: the type doesn't matter
+  return JSON.stringify({ type: empty ? null : loc?.type ?? null, data, commonName, venue });
 }
 // ... and with the cross-streets added (same shape as JSON.stringify(locEditor.read()))
 function locSigOf(loc, cross) {
@@ -904,6 +901,8 @@ function locSigOf(loc, cross) {
 // the location part of what locEditor.read() returns
 const locPartOf = (r) => ({ type: r.type, data: r.data, commonName: r.commonName, venue: r.venue });
 const hasLocation = (r) => !!(r.data.length || r.commonName || r.venue);
+// what is sent to reset a location to nothing (the same shape the server gives an incident without one)
+const NO_LOCATION = { type: "CUSTOM", data: [], commonName: null, venue: null };
 
 function frow(label, control, hint) {
   return el("div", { class: "frow" }, el("label", {}, label), el("div", { class: "ctl" }, control, hint ? el("div", { class: "hint" }, hint) : null));
@@ -1097,7 +1096,7 @@ function makeLocationEditor({ initial = null, initialCross = null, showQuickFill
     validate,
     set: load,
     get cross() { return crossRows.length ? crossRows[0].input : addCrossRow(); },   // Alt+C: first box (made if there is none)
-    sig: () => JSON.stringify(read()),
+    sig: () => { const r = read(); return locSigOf(r, r.crossStreets); },
     isEmpty: () => { const r = read(); return !r.data.length && !r.commonName && !r.venue && !r.crossStreets.length; },
   };
 }
@@ -1172,7 +1171,7 @@ Tables.define("editList", [
         <div><div class="tname">${esc(typeText(i))}</div><div class="sub">${esc(ago(i.time))} · #${esc(incNumber(i))}</div></div>
       </div>
     </td>` },
-  { id: "location", label: L("columns.incidents.location"), width: 22, min: 170, cell: (i) => { const a = listAddress(i); return `<td>${a ? esc(a) : dash}</td>`; } },
+  { id: "location", label: L("columns.incidents.location"), width: 22, min: 170, cell: (i) => { const a = listAddress(i); return `<td>${a ? esc(a) + crossNoteHtml(i) : dash}</td>`; } },
   { id: "common", label: L("columns.incidents.common"), width: 17, min: 140, cell: (i) => `<td>${esc(splitLocation(i.location).common)}</td>` },
   { id: "units", label: L("columns.incidents.units"), width: 21, min: 180, cell: (i) => `<td><div class="chips">${unitChips(i)}</div></td>` },
   { id: "actions", label: L("columns.incidents.actions"), width: 10, min: 110, locked: true, cell: (i) => `<td>${i.status === "CLOSED" ? `<button class="btn small" data-reopen="${esc(i.id)}">${LH("editor.reopen")}</button>` : `<button class="btn small" data-edit="${esc(i.id)}">${LH("editor.edit")}</button>`}</td>` },
@@ -1589,17 +1588,19 @@ function buildEditPage(inc) {
   async function applyLocation() {
     if (cur.status === "CLOSED" || !locDirty()) return;
     const r = locEditor.read();
-    const locChanged = JSON.stringify(locPartOf(r)) !== locPartSig(cur.location);
+    const locChanged = locPartSig(locPartOf(r)) !== locPartSig(cur.location);
     const crossChanged = JSON.stringify(r.crossStreets) !== JSON.stringify(crossList(cur.crossStreets));
     if (!locChanged && !crossChanged) return;
 
-    if (locChanged) {
+    // nothing entered = reset the location to nothing (no validation); cross-streets can be set alone
+    const clearing = locChanged && !hasLocation(r);
+    if (locChanged && !clearing) {
       const errors = locEditor.validate();
       if (errors.length) { toast(errors[0], "error"); return; }
     }
     locApply.disabled = true;
     let ok = true;
-    if (locChanged) ok = await send(locPartOf(r), L("editor.locationUpdated"), "/location");
+    if (locChanged) ok = await send(clearing ? NO_LOCATION : locPartOf(r), L(clearing ? "editor.locationCleared" : "editor.locationUpdated"), "/location");
     if (ok && crossChanged) await send(r.crossStreets, L("editor.crossStreetsUpdated"), "/cross-streets");
     updateLocState();
   }

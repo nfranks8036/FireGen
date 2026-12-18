@@ -246,7 +246,9 @@ public class ContextMenuDetector extends ListenerAdapter {
                 continue;
             }
             if (value.isJsonArray()) {
-                returned.putAll(put(path, value.getAsJsonObj));
+//                returned.putAll(put(path, value.));
+                returned.put(path, "[JsonArray array]");
+                continue;
             }
             if (value.isJsonObject()) {
                 returned.putAll(put(path, value.getAsJsonObject().asMap()));

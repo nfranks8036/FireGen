@@ -164,7 +164,9 @@
     "staleSince": "Stale since {at}",
     "closesAt": "Closes at {at}",
     "closeDue": "Close due since {at}",
-    "lastUpdated": "Updated"
+    "lastUpdated": "Updated",
+    "crossStreetNote": "cross-street",
+    "crossStreetPill": "CROSS STREETS"
   },
   "notFound": {
     "incidentTitle": "Incident Not Found",
@@ -341,7 +343,7 @@
     "reasonNotSaved": "Re-opened, but the reason wasn't saved: {message}",
     "updateLocation": "Update Location",
     "groupLocation": "Location",
-    "locationHint": "Needs the CHANGE_LOCATION permission (USE_CUSTOM_LOCATION for the custom type). Asterisk (*) = required.",
+    "locationHint": "Needs the CHANGE_LOCATION permission (USE_CUSTOM_LOCATION for the custom type). Asterisk (*) = required. Leave the location empty to clear it; cross-streets can be set on their own.",
     "unapplied": "Unapplied changes — press Enter in a field, or click Update Location.",
     "noUnits": "No units on this incident.",
     "unitOnIncident": "{unit} is already on this incident — change its status in the list above.",
@@ -393,7 +395,8 @@
     "narrUnitsCancel": "Cancel, let me reword",
     "afterBad": "“{text}” isn't a status I know. Put the status to set afterwards in brackets, e.g. {exUnit}:{exClear}({exThen}).",
     "afterDone": "{units} → {status}",
-    "afterFailed": "They were cleared, but setting {status} afterwards failed: {error}"
+    "afterFailed": "They were cleared, but setting {status} afterwards failed: {error}",
+    "locationCleared": "Location cleared"
   },
   "create": {
     "narrativePlaceholder": "Initial narrative (optional)",
